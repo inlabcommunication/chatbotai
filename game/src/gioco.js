@@ -6,7 +6,7 @@ import mappa from './mappa.json';
 import { masseria, sgombra } from './masseria.js';
 import { monumenti, sgombraCastello, CASTELLO, LOCOMOTIVA } from './monumenti.js';
 import { MISSIONI } from './missioni.js';
-import { attivita } from './attivita.js';
+import { attivita, ATTIVITA } from './attivita.js';
 import { vestiNico, animaNico } from './nico.js';
 import { cartone, testona } from './stile.js';
 import { OutlineEffect } from 'three/examples/jsm/effects/OutlineEffect.js';
@@ -489,7 +489,7 @@ stato.missione ||= 0;
 let tappa = 0, resta = 0, colpi = 0, serve = 0;
 const missione = () => MISSIONI[stato.missione];
 const meta = () => missione() && mete[missione().tappe[tappa].dove];
-const allaMeta = () => { const m = meta(), p = corpoAttivo().position; return m && Math.hypot(p.x - m[0], p.z - m[1]) < 7; };
+const allaMeta = () => { const m = meta(), p = corpoAttivo().position; return m && Math.hypot(p.x - m[0], p.z - m[1]) < 10; };
 function avanza(dice) {
   const m = missione(); tappa++;
   if (tappa >= m.tappe.length) { stato.soldi += m.premio; stato.missione++; tappa = 0; resta = 0; dillo(`Missione "${m.nome}" completata: +${m.premio} €. ${dice || ''}`); return; }
@@ -577,6 +577,12 @@ function sali() {
   guida = c; c.v = 0; omino.visible = false; vista = c.rotation.y;
 }
 const vicino = () => luoghi.find((l) => { const p = corpoAttivo().position; return Math.hypot(p.x - l.pos[0], p.z - l.pos[1]) < 6; });
+const SALUTI = {
+  ottica: 'Mariangela: ciao Nico! Per te non c\'è ancora niente.',
+  arteoro: 'Stefano: ciao Nico! Ripassa più avanti.',
+  diram: 'Gianmarco: ciao Nico! Oggi nessuna consegna per ora.',
+  padel: 'Il campo è libero più tardi.',
+};
 function azione() {
   if (pausa) return;
   if (!guida) gesto = 1.4;
@@ -588,7 +594,13 @@ function azione() {
     if (t.colpi) return miniGioco(t.testo, t.colpi);
     return avanza(t.dice);
   }
-  if (!l) return dillo('Qui non c\'è niente da fare.');
+  if (!l) {
+    // Fuori missione i titolari rispondono lo stesso, e dicono cosa fare ora
+    const p = corpoAttivo().position;
+    const qui = ATTIVITA.find((n) => n.id in SALUTI && Math.hypot(p.x - mete[n.id][0], p.z - mete[n.id][1]) < 10);
+    const ora = missione() ? ` Adesso: ${missione().tappe[tappa].testo}.` : '';
+    return dillo((qui ? SALUTI[qui.id] : 'Qui non c\'è niente da fare.') + ora);
+  }
   if (guida) return dillo('Scendi prima dalla macchina.');
   if (stelle) return dillo('Prima semina i carabinieri!');
   if (l.id === 'sacramento') {
