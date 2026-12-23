@@ -7,6 +7,7 @@ import { masseria, sgombra } from './masseria.js';
 import { monumenti, sgombraCastello, CASTELLO, LOCOMOTIVA } from './monumenti.js';
 import { MISSIONI } from './missioni.js';
 import { attivita } from './attivita.js';
+import { vestiNico } from './nico.js';
 import { cartone, testona } from './stile.js';
 import { OutlineEffect } from 'three/examples/jsm/effects/OutlineEffect.js';
 mappa.edifici = mappa.edifici.filter(sgombra).filter(sgombraCastello);
@@ -405,25 +406,8 @@ let salvato = null;
 try { salvato = JSON.parse(localStorage.getItem('palagianello') || 'null'); } catch {}
 const stato = salvato || { soldi: 20, energia: 50, caffe: 0 };
 const [px, pz] = salvato ? luoghi[1].pos : suStrada(0, 0);
-// Il protagonista: felpa nera col cappuccio, occhiali tondi, capelli castani e barba corta
-const omino = persona(0x16161a, 0x202229, tessuto(0x3a2618), true);
-{
-  const testa = omino.corpo, barba = tessuto(0x33241a), montatura = new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.25 });
-  for (const x of [-0.072, 0.072]) {
-    pezzo(new THREE.TorusGeometry(0.052, 0.011, 8, 24), montatura, x, 1.815, 0.177, testa);
-    pezzo(new THREE.SphereGeometry(0.014, 8, 8), montatura, x, 1.815, 0.163, testa);
-    pezzo(new THREE.BoxGeometry(0.06, 0.014, 0.02), barba, x, 1.882, 0.163, testa); // sopracciglia
-    pezzo(new THREE.BoxGeometry(0.012, 0.012, 0.17), montatura, x * 2.3, 1.825, 0.095, testa); // stanghette
-  }
-  pezzo(new THREE.BoxGeometry(0.045, 0.012, 0.012), montatura, 0, 1.825, 0.18, testa);
-  pezzo(new THREE.SphereGeometry(0.028, 10, 8), pelle, 0, 1.775, 0.172, testa); // naso
-  pezzo(new THREE.SphereGeometry(0.174, 20, 10, 0, 6.29, 2.05, 1.1), barba, 0, 1.79, 0.004, testa);
-  pezzo(new THREE.BoxGeometry(0.09, 0.018, 0.02), barba, 0, 1.738, 0.168, testa); // baffi
-  pezzo(new THREE.SphereGeometry(0.09, 14, 10), tessuto(0x3a2618), 0, 1.965, 0.045, testa).scale.set(1.25, 0.55, 1.3); // ciuffo
-  pezzo(new THREE.TorusGeometry(0.17, 0.07, 10, 24), tessuto(0x16161a), 0, 1.57, -0.06, testa).rotation.x = Math.PI / 2 - 0.35; // cappuccio
-  for (const x of [-0.06, 0.06]) pezzo(new THREE.CylinderGeometry(0.008, 0.008, 0.24, 6), tessuto(0x55565c), x, 1.36, 0.175, testa); // lacci
-}
-testona(omino, pezzo, true);
+// Il protagonista: il modello 3D di Nico
+const omino = persona(0x16161a, 0x202229, scuro, true);
 omino.position.set(px, 0, pz);
 const posto = [4, -4, 3.5, -3.5].flatMap((d) => [[px, pz + d], [px + d, pz]]).find(([x, z]) => libero(x, z, 1.2)) || [px, pz];
 const miaAuto = macchina(0x0d3f8f); miaAuto.position.set(posto[0], 0, posto[1]);
@@ -675,6 +659,7 @@ function guidaAuto(c, av, sx, dt) {
 
 const orologio = new THREE.Clock(); let tempo = 0, passo = 0, ultimoStile = 0;
 cartone(scena);
+vestiNico(omino, () => cartone(scena));
 const premuto = (a, b) => (tasti[a] || tasti[b] ? 1 : 0);
 renderer.setAnimationLoop(() => {
   const dt = Math.min(orologio.getDelta(), 0.05); tempo += dt; fermoDa += dt;
