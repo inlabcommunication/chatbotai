@@ -226,7 +226,8 @@ for p in parti:
     o = p['o']; gi = {g.name: g for g in o.vertex_groups}; ng = {g.index: g.name for g in o.vertex_groups}; me_ = gi.get('spine_03') or o.vertex_groups.new(name='spine_03')
     for v in o.data.vertices:
         r_ = math.hypot(v.co.x, v.co.y - O['neck_01'].y); k = max(0, min(1, (v.co.z - O['upperarm_l'].z - .035) / .03)) * max(0, min(1, (.24 - r_) / .05))
-        if v.co.z > O['upperarm_l'].z + .03 and r_ > .125: q_ = (.125 + (r_ - .125) * .4) / r_; v.co.x *= q_; v.co.y = O['neck_01'].y + (v.co.y - O['neck_01'].y) * q_
+        kz = max(0, min(1, (v.co.z - O['upperarm_l'].z - .055) / .035))
+        if kz and r_ > .13: q_ = (.13 + (r_ - .13) * (1 - .5 * kz)) / r_; v.co.x *= q_; v.co.y = O['neck_01'].y + (v.co.y - O['neck_01'].y) * q_
         if k <= 0: continue
         via = 0
         for g in [(ng[g.group], g.weight) for g in v.groups]:
@@ -238,14 +239,14 @@ for az in C.get('extra', []):
     k = {x: (QUOTE.get(y, y) if isinstance(y, str) and x == 'z' else y) for x, y in az.items() if x != 'fai'}; AZIONI[az['fai']](**k)
 
 # strati: quello sotto rientra e sparisce dove e' coperto con margine
-SOPRA = {'scarpe': ('pantaloni', 'completo'), 'pantaloni': ('maglia', 'abito', 'grembiule'), 'maglia': ('abito', 'grembiule'), 'completo': ('grembiule',), 'abito': ('grembiule',)}
+SOPRA = {'pelle': ('maglia', 'completo', 'abito', 'pantaloni'), 'scarpe': ('pantaloni', 'completo'), 'pantaloni': ('maglia', 'abito', 'grembiule'), 'maglia': ('abito', 'grembiule'), 'completo': ('grembiule',), 'abito': ('grembiule',)}
 for p in list(parti):
     for t in SOPRA.get(p['tipo'], ()):
         if not di(t): continue
         ts = bvh(di(t)); bm = bmesh.new(); bm.from_mesh(p['o'].data); bm.normal_update(); G_ = {}
         for v in bm.verts:
-            n = v.normal.copy(); k = (t == 'grembiule'); d = Vector((0, -1, 0)) if k and n.y < -.1 else n; h = ts.ray_cast(v.co - d * .03, d, .09)
-            if h[0] and (p['tipo'] != 'pantaloni' or t != 'maglia' or v.co.z > O['pelvis'].z - .16): G_[v] = d * max(.004, min(.03, .038 - h[3]))
+            n = v.normal.copy(); k = (t == 'grembiule'); d = Vector((0, -1, 0)) if k and n.y < -.1 else Vector((v.co.x, v.co.y - O['pelvis'].y, 0)).normalized() if p['tipo'] == 'pantaloni' and t == 'maglia' else n; h = ts.ray_cast(v.co - d * .03, d, .09)
+            if h[0] and (p['tipo'] != 'pelle' or v.co.z < O['neck_01'].z - .01) and (p['tipo'] != 'pantaloni' or t != 'maglia' or v.co.z > O['pelvis'].z - .16): G_[v] = d * max(.004, min(.03, .038 - h[3]))
         for v, n in G_.items(): v.co -= n
         cop = {f for f in bm.faces if all(v in G_ for v in f.verts)}
         for _ in range(2): cop = {f for f in cop if all(g in cop for v in f.verts for g in v.link_faces)}
@@ -253,7 +254,7 @@ for p in list(parti):
         orlo = [v.co.copy() for v in bm.verts if v not in G_ and any(e.other_vert(v) in G_ for e in v.link_edges)]
         if orlo:
             from mathutils.kdtree import KDTree
-            kd = KDTree(len(orlo)); [kd.insert(c, i) for i, c in enumerate(orlo)]; kd.balance(); cop = {f for f in cop if kd.find(f.calc_center_median())[2] > (.07 if t == 'abito' else .035)}
+            kd = KDTree(len(orlo)); [kd.insert(c, i) for i, c in enumerate(orlo)]; kd.balance(); cop = {f for f in cop if kd.find(f.calc_center_median())[2] > (.07 if t == 'abito' else .045 if p['tipo'] == 'pelle' else .035)}
         if cop: bmesh.ops.delete(bm, geom=list(cop), context='FACES')
         bm.to_mesh(p['o'].data); bm.free()
 # lenti degli occhiali: via (resta la montatura); piedi: via se le scarpe sono chiuse
@@ -278,8 +279,8 @@ for p in parti:
     for f in bm.faces:
         c = f.calc_center_median(); n = f.normal
         for r in RAGGI:
-            if r.dot(n) > .08 and tutto.ray_cast(c + n * .0012 + r * .0008, r, .28)[0] is None: vis.add(f); break
-    for i in range(3 if p['tipo'] == 'pelle' else 1): vis |= {g for f in vis if not (i and f.calc_center_median().z > O['head'].z - .02) for v in f.verts for g in v.link_faces}
+            if r.dot(n) > .08 and tutto.ray_cast(c + n * .0012 + r * .0008, r, .16)[0] is None: vis.add(f); break
+    for i in range(3 if p['tipo'] == 'pelle' else 2): vis |= {g for f in vis if not (i and f.calc_center_median().z > O['head'].z - .02) for v in f.verts for g in v.link_faces}
     q = [f for f in bm.faces if f not in vis]
     if len(q) < len(bm.faces): bmesh.ops.delete(bm, geom=q, context='FACES')
     bm.to_mesh(o.data); bm.free()

@@ -5,7 +5,7 @@ import { S as ST } from './strati.js';
 export const LATO = 120; // lato di un pezzo di mondo
 const PX = .25, NR = LATO / PX; // mappa dei tipi di suolo: un punto ogni 25 cm
 // strato e tinta di ogni tipo di suolo
-const VESTE = { asfalto: [ST.asfalto, 1, 1, 1], basole: [ST.basole, 1.02, 1, .96], cordolo: [ST.cordolo, 1.1, 1.08, 1.02], marciapiede: [ST.marciapiede, 1.12, 1.1, 1.06], piazza: [ST.basole, 1.12, 1.1, 1.05], vialetto: [ST.cotto, .98, .95, .92], sterrato: [ST.terra, 1.1, 1.05, .98], campo: [ST.erba, 1, 1, 1], prato: [ST.erba, 1, 1, .95], cemento: [ST.cemento, 1.05, 1.02, .96], orto: [ST.terra, 1, 1, 1], bordo: [ST.cordolo, .95, .94, .9] };
+const VESTE = { asfalto: [ST.asfalto, 1, 1, 1], basole: [ST.basole, 1.02, 1, .96], cordolo: [ST.cordolo, .8, .79, .75], marciapiede: [ST.marciapiede, 1.12, 1.1, 1.06], piazza: [ST.basole, 1.12, 1.1, 1.05], vialetto: [ST.cotto, .98, .95, .92], sterrato: [ST.terra, 1.1, 1.05, .98], campo: [ST.erba, 1, 1, 1], prato: [ST.erba, 1, 1, .95], cemento: [ST.cemento, 1.05, 1.02, .96], orto: [ST.terra, 1, 1, 1], bordo: [ST.cordolo, .62, .61, .58] };
 export async function creaTerreno() {
   const [pt, ps] = await Promise.all([pacco('mondo/terreno'), pacco('mondo/suolo')]), [vt, vs] = await Promise.all([vettori(pt), vettori(ps)]);
   const { x0: X0, z0: Z0, passo: S, nx: NX, nz: NZ } = pt.meta, H = new Float32Array(NX * NZ);

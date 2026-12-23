@@ -129,6 +129,7 @@ export function vicino(t, c, M, ox, oz) {
   tetto(t, c, ox, oz, true); const cima = c.falde ? c.gronda : c.alto;
   for (const w of c.pareti) {
     parete(t, c, w, w.fori, w.y0, cima, ox, oz); if (w.k < 2 || w.L < .5) continue; const u = c.u, sv = w.k === 3 || c.u.zona === 'campagna';
+    { const d = .62, V = (x, y) => t.punto(w.x + w.dx * x - w.nx * d - ox, y, w.z + w.dz * x - w.nz * d - oz, w.nx, 0, w.nz, x, -y, ST.intonaco, [.2, .18, .16], 200); /* fondoScuro */ t.quad(V(.1, w.y0), V(w.L - .1, w.y0), V(w.L - .1, cima - .1), V(.1, cima - .1)); }
     if (c.zoccolo && sv) { let x = 0; const y0 = Math.min(w.ga, w.gb) - .1, yt = Math.max(u.y, (w.ga + w.gb) / 2) + c.zoccolo; for (const f of [...w.fori.filter(f => f.y < yt - .02).sort((a, b) => a.x - b.x), null]) { const b = f ? f.x - f.l / 2 - .16 : w.L; if (b > x) fascia(t, c, w, x, b, y0, yt, .045, ox, oz); x = f ? f.x + f.l / 2 + .16 : 0; } }
     if (c.marca && sv) for (let i = 1; i < u.piani; i++) fascia(t, c, w, 0, w.L, u.y + u.pt + (i - 1) * u.pi - .2, u.y + u.pt + (i - 1) * u.pi - .02, .07, ox, oz, undefined, undefined, false);
     if (sv && !c.falde && c.cornice) { const y = c.gronda; if (c.cornice === 1) { fascia(t, c, w, -.02, w.L + .02, y - .34, y - .2, .08, ox, oz); fascia(t, c, w, -.02, w.L + .02, y - .2, y - .08, .17, ox, oz); fascia(t, c, w, -.02, w.L + .02, y - .08, y + .02, .27, ox, oz); } else fascia(t, c, w, -.02, w.L + .02, y - .14, y + .02, c.cornice * .5, ox, oz, c.strato, c.col.map(v => v * 1.03)); }

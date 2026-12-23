@@ -12,7 +12,7 @@ G=4
 def tondo(base,righe,chiaro):
     n=128*G; y,x=np.mgrid[0:n,0:n]/(n-1)*2-1; r=np.hypot(x,y); im=np.ones((n,n,3))*base
     if righe=='faro':
-        im=im*(.62+.38*np.cos(r*5.2)[...,None]**2); a=np.arctan2(y,x); im*= (.90+.10*np.sign(np.cos(x*46)))[...,None]; im*=(.93+.07*np.sign(np.cos(a*16)))[...,None]; im=np.where((r<.24)[...,None],np.clip(im*1.5+.12,0,1),im); im=np.where((r<.12)[...,None],[1,.98,.9],im); im=np.where((r>.93)[...,None],im*.55,im)
+        im=im*(.62+.38*np.cos(r*5.2)[...,None]**2); a=np.arctan2(y,x); im*= (.90+.10*np.sign(np.cos(x*46)))[...,None]; im*=(.93+.07*np.sign(np.cos(a*16)))[...,None]; im=np.where((r<.24)[...,None],np.clip(im*1.5+.12,0,1),im); im=np.where((r<.12)[...,None],[1,.98,.9],im); im=np.where((r>.93)[...,None],im*.9,im)
     else:
         im=im*(.72+.28*np.abs(np.cos(x*22))[...,None])*(.8+.2*np.abs(np.cos(y*22))[...,None]); im=im+chiaro*np.exp(-r*r*3)[...,None]
     return Image.fromarray((np.clip(im,0,1)*255).astype(np.uint8)).resize((128,128),Image.LANCZOS)

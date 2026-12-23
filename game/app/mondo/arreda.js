@@ -5,7 +5,8 @@ export function arreda(T, rete) {
   const cose = new Map(), metti = (n, x, z, r = 0, o = {}) => { const id = T.pezzoDi(x, z); let l = cose.get(id); if (!l) cose.set(id, l = []); const y = o.y ?? T.suolo(x, z); l.push({ n, x, y, z, r, ...o }); return true; };
   const presi = new Map(), libero = (x, z, d) => { const i = Math.floor(x / 8), j = Math.floor(z / 8); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const p of presi.get((i + a) + ',' + (j + b)) || []) if (Math.hypot(p[0] - x, p[1] - z) < Math.max(d, p[2])) return false; return true; }, occupa = (x, z, d) => { const k = Math.floor(x / 8) + ',' + Math.floor(z / 8); (presi.get(k) || presi.set(k, []).get(k)).push([x, z, d]); };
   const paese = (x, z) => x > -430 && x < 460 && z > -640 && z < 460, rialzo = (x, z) => ['marciapiede', 'piazza', 'cordolo'].includes(T.tipo(x, z)); const o = {};
-  // passaggi pedonali: niente ostacoli li vicino
+  // passaggi pedonali: niente doppioni incrociati, niente ostacoli li vicino
+  { const buone = []; for (const q of rete.zebre) { const x = (q[0] + q[2]) / 2, z = (q[1] + q[3]) / 2; if (!buone.some(b => Math.hypot((b[0] + b[2]) / 2 - x, (b[1] + b[3]) / 2 - z) < (Math.abs(Math.sin(b[4] - q[4])) > .35 ? (b[5] + q[5]) / 2 + 1.2 : 5))) buone.push(q); } rete.zebre = buone; }
   for (const [x1, z1, x2, z2] of rete.zebre) occupa((x1 + x2) / 2, (z1 + z2) / 2, 4);
   for (const n of rete.nodi) if (n.archi.length > 2) occupa(n.x, n.z, 5);
   // cartelli agli incroci

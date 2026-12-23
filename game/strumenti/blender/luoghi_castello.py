@@ -96,7 +96,7 @@ def costruisci(B):
             W=Parete(B,p[i],p[(i+1)%len(p)]); m=W.p(W.L/2,0,.6); lib=not dentro((m.x,m.z),[(x,z) for x,z in giro(quad)]) ; fuori.append(lib)
             F=[dict(u=W.L/2,v=6.8,w=.95,h=1.6,arco='tondo',prof=.45,nu=2,dav=1)] if W.L>5 and lib else []
             W.muro([(0,S),(W.L,S),(W.L,h),(0,h)],T5,F); [W.mostra(f,.18,.08,'pietra') for f in F]; 
-            if lib and not B.lod: W.cantonali(h-.7,'pietra',.7,.62,.045,'ab',S+.5) if W.L>3 else None
+            if lib and not B.lod: W.cantonali(h-.7,'pietra',.8,.86,.045,'ab',S+.5) if W.L>3 else None
         scarpa(p,S,.75); B.cornicione(p,S,TORO,'pietra',True,.92); B.cornicione(p,h-.62,BECC,'pietra',True,.95)
         e=dentro_di(p,-.32); B.cornicione(e,h,[(0,0),(0,.95),(-.45,.95),(-.45,0)],T5,True); B.merli(e,h+.95,T5,True,.9,.65,.85,.45)
         i2=dentro_di(p,.15); c=(sum(a for a,b in i2)/len(i2),sum(b for a,b in i2)/len(i2)); n=len(i2)

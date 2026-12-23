@@ -8,10 +8,10 @@ def statua(B,P,u,v,h=1.7,w=-.05):
     if B.lod: return
     q=P.p(u,v,w); k=h/1.7
     def T(x,y,z): a=P.d*x*1.0+P.n*z*.8; return q+a*k+SU*y*k
-    B.tornio((0,0,0),[(.30,0),(.31,.05),(.27,.12),(.24,.45),(.225,.8),(.24,1.05),(.27,1.22),(.22,1.36),(.10,1.42),(.075,1.46)],'pietra',14,lambda x,y,z:T(x*(1+.07*math.sin(5*math.atan2(z,x)+y*3)),y,z*(1+.07*math.sin(5*math.atan2(z,x)+y*3))))
+    B.tornio((0,0,0),[(.30,0),(.31,.05),(.27,.12),(.24,.45),(.225,.8),(.24,1.05),(.27,1.22),(.22,1.36),(.10,1.42),(.075,1.46)],'pietra',10,lambda x,y,z:T(x*(1+.07*math.sin(5*math.atan2(z,x)+y*3)),y,z*(1+.07*math.sin(5*math.atan2(z,x)+y*3))))
     B.tornio((0,0,0),[(0,1.44),(.07,1.46),(.105,1.54),(.11,1.62),(.085,1.70),(0,1.74)],'pietra',12,lambda x,y,z:T(x,y,z+.02)); 
     for s in (-1,1): B.tubo(T(s*.25,1.28,0),T(s*.30,.98,.10),.065*k,'pietra',7); B.tubo(T(s*.30,.98,.10),T(s*.08,1.02,.28),.055*k,'pietra',7)
-def vaso_p(B,c,k=1,m='pietra'): B.tornio(c,[(.16*k,0),(.16*k,.06*k),(.07*k,.12*k),(.08*k,.18*k),(.20*k,.34*k),(.22*k,.52*k),(.15*k,.62*k),(.17*k,.68*k),(.08*k,.78*k),(.05*k,.98*k),(0,1.02*k)],m,9)
+def vaso_p(B,c,k=1,m='pietra'): B.tornio(c,[(.16*k,0),(.16*k,.06*k),(.07*k,.12*k),(.08*k,.18*k),(.20*k,.34*k),(.22*k,.52*k),(.15*k,.62*k),(.17*k,.68*k),(.08*k,.78*k),(.05*k,.98*k),(0,1.02*k)],m,7)
 def croce(B,x,y,z,h=1.5): B.scatola(x-.03,x+.03,y,y+h,z-.03,z+.03,'ferro'); B.scatola(x-.33*h/1.5,x+.33*h/1.5,y+h*.62,y+h*.62+.06,z-.03,z+.03,'ferro')
 def spirale(c,r0,r1,giri,a0,v=1,n=30): return [(c[0]+v*(r0+(r1-r0)*i/n)*math.cos(a0+2*pi*giri*i/n),c[1]+(r0+(r1-r0)*i/n)*math.sin(a0+2*pi*giri*i/n)) for i in range(n+1)]
 def costruisci(B):
@@ -34,7 +34,7 @@ def costruisci(B):
     P.mostra(por,.30,.12,'pietra',dav=False,chiave=True)
     if not B.lod:
         for s in (-1,1): # colonne del portale
-            q=P.p(C+s*1.62,0,.36); P.box(C+s*1.62-.32,C+s*1.62+.32,0,.75,0,.68,'pietra',.03); B.tornio((q.x,q.y+.75,q.z),[(.27,0),(.27,.05),(.22,.09),(.24,.14),(.205,.2),(.215,1.2),(.18,3.1),(.21,3.14),(.185,3.2),(.24,3.42),(.28,3.46),(.28,3.52)],'pietra',18); P.box(C+s*1.62-.33,C+s*1.62+.33,4.27,4.42,0,.70,'pietra',.02)
+            q=P.p(C+s*1.62,0,.36); P.box(C+s*1.62-.32,C+s*1.62+.32,0,.75,0,.68,'pietra',.03); B.tornio((q.x,q.y+.75,q.z),[(.27,0),(.27,.05),(.22,.09),(.24,.14),(.205,.2),(.215,1.2),(.18,3.1),(.21,3.14),(.185,3.2),(.24,3.42),(.28,3.46),(.28,3.52)],'pietra',14); P.box(C+s*1.62-.33,C+s*1.62+.33,4.27,4.42,0,.70,'pietra',.02)
     P.box(C-1.95,C+1.95,4.42,4.80,0,.62,'pietra',.02); P.fascia(C-2.0,C+2.0,4.80,[(0,0),(.66,0),(.72,.08),(.80,.12),(.80,.22),(0,.30)],'pietra')
     arcf=lambda a0,a1,r,cy:[(C+r*math.cos(a0+(a1-a0)*i/10),cy+r*math.sin(a0+(a1-a0)*i/10)) for i in range(11)]
     P.curva(arcf(pi*.86,pi*.73,2.0,4.25),.26,0,.55,'pietra'); P.curva(arcf(pi*.14,pi*.27,2.0,4.25),.26,0,.55,'pietra')
@@ -44,7 +44,7 @@ def costruisci(B):
     B.cornicione([(-L,-1.2),(-L,0),(L,0),(L,-1.2)],S+H1,CORN,'pietra')
     if not B.lod:
         for s in (-1,1): P.box(C+s*4.68-.95,C+s*4.68+.95,H1+.12,H1+.62,.05,.40,'pietra',.03); P.box(C+s*2-.36,C+s*2+.36,H1+.12,H1+.62,.05,.32,'pietra',.03)
-        for i in range(32): u=.2+i*(2*L-.4)/31; P.box(u-.08,u+.08,H1+.47,H1+.60,.1,.33,'pietra')
+        for i in range(24): u=.2+i*(2*L-.4)/23; P.box(u-.08,u+.08,H1+.47,H1+.60,.1,.33,'pietra')
     # ordine superiore con finestrone tondo, volute, coronamento mistilineo
     V0=H1+1.0; U=3.35; P2=Parete(B,(-U,-.12),(U,-.12),S); c=U; H2=V0+4.3
     oc=dict(u=c,v=V0+1.25,w=1.95,h=1.95,arco='cerchio',prof=.45,nu=2,trav=[.975],telaio='ferro')
@@ -124,7 +124,7 @@ def costruisci(B):
     B.tornio((cx,18.6,cz),[(1.72,0),(1.72,.35),(1.5,.42),(1.5,1.9),(1.62,1.96),(1.74,2.1),(1.74,2.22),(1.5,2.3)],'pietra',8,giro=(pi/8,2*pi+pi/8))
     if not B.lod:
         for i in range(8): a=i*pi/4; d=V((math.cos(a),0,math.sin(a))); t=d.cross(SU); c0=V((cx,19.55,cz))+d*(1.5*math.cos(pi/8)+.02); B.f([c0+t*.24*math.cos(k)+SU*(.42*math.sin(k)) for k in [2*pi*j/14 for j in range(14)]],'buio',d)
-    B.tornio((cx,20.88,cz),[(1.5,0),(1.52,.25),(1.45,.7),(1.24,1.2),(.9,1.62),(.5,1.9),(.26,2.0),(.26,2.5),(.34,2.55),(.30,2.66),(.12,2.9),(.14,3.05),(0,3.2)],'pietra',16); croce(B,cx,24.0,cz,1.5)
+    B.tornio((cx,20.88,cz),[(1.5,0),(1.52,.25),(1.45,.7),(1.24,1.2),(.9,1.62),(.5,1.9),(.26,2.0),(.26,2.5),(.34,2.55),(.30,2.66),(.12,2.9),(.14,3.05),(0,3.2)],'pietra',14); croce(B,cx,24.0,cz,1.5)
     # sagrato e gradini
     for i in range(6): d=.36*i; B.scatola(-4.4-d,4.4+d,0,S-.15*i,-0.0,2.2+d,'pietra',.02,senza='bz') ; B.piani.append([-4.4-d,0,4.4+d,2.2+d,round(S-.15*i,2)])
     B.piani.reverse()

@@ -35,7 +35,7 @@ def volante(p,c,incl,r=.185):
     R=np.array(Matrix.Rotation(math.radians(incl),3,'X')); via=[(math.cos(a)*r,0,math.sin(a)*r) for a in np.arange(28)*2*math.pi/28]; L=[tubo(p,via,cerchio(.0135,7),'plastica','volante',True,60,(0,1,0))]
     for a in (0,math.pi,-math.pi/2): e=(math.cos(a),0,math.sin(a)); L.append(tubo(p,[(e[0]*.03,.028,e[2]*.03),(e[0]*.10,.018,e[2]*.10),(e[0]*(r-.004),0,e[2]*(r-.004))],[(-.016,-.004),(.016,-.004),(.016,.004),(-.016,.004)],'plastica','volante',ang=40,su=(0,1,0)))
     via=[(0,y,0) for y in(-.0,.012,.05)]; L.append(tubo(p,via,[cerchio(.045,14),cerchio(.055,14),cerchio(.05,14)],'plastica','volante',ang=50)); L.append(tubo(p,[(0,.04,0),(0,.30,0)],cerchio(.022,8),'plastica','volante'))
-    q=unisci(L); q.v=q.v@R.T+np.array(c); q.nn=q.nn@R.T; return q
+    q=unisci(L); g_=np.array([-1,-1,1.]); q.v=(q.v*g_)@R.T+np.array(c); q.nn=(q.nn*g_)@R.T; return q   # piantone in avanti, corona verso chi guida
 def capote(p,via,l,h,dest='capote'):
     """capote ripiegata: fascio di pieghe lungo una via"""
     n=len(via); m=22; sez=[]
@@ -103,7 +103,7 @@ def esporta(nome,p,C,A,meta,origini,immv=None,vern=None):
         if padre: x.parent=padre; x.matrix_parent_inverse=padre.matrix_world.inverted(); x.matrix_basis=mw; bpy.context.view_layer.update(); w=x.matrix_world.copy(); x.matrix_parent_inverse=Matrix(); x.matrix_basis=padre.matrix_world.inverted()@w
         return x
     vicino=bpy.data.objects.new('vicino',None); S.objects.link(vicino); tri=0; ch=0; N={}
-    for nd in ['carrozzeria','porta_as','porta_ad','volante','sterzo','cavalletto','lampeggianti','ruota_a','ruota_p']:
+    for nd in ['carrozzeria','porta_as','porta_ad','volante','sterzo','cavalletto','lampeggianti','carico','ruota_a','ruota_p']:
         k=p.nd==('corpo' if nd=='carrozzeria' else nd)
         o=origini.get(nd,((0,0,0),))
         if not k.any():
@@ -118,9 +118,9 @@ def esporta(nome,p,C,A,meta,origini,immv=None,vern=None):
             e=nodo('ruota_'+s,None,(origini['ruota_'+s],),vicino); x=bpy.data.objects.new('gomma_'+s,me); S.objects.link(x); x.parent=e; tri+=len(me.polygons); ch+=len(me.materials)
             if s[1]=='d': x.rotation_euler=(0,0,math.pi)
     # lontano: pelle esterna ridotta, ruote semplici, due soli materiali
-    q=p.prendi(np.isin(p.nd,('corpo','porta_as','porta_ad','sterzo'))&~np.isin(p.d,INT+('fondo','volante'))); kq=np.array([not str(d).startswith('int:') for d in q.d]); q=q.prendi(kq); q.d=q.d.copy(); q.nd=np.full(len(q.f),'corpo',object); q.ob=np.zeros(len(q.f),int); q.d[q.d=='vetro']='vetroscuro'
+    q=p.prendi(np.isin(p.nd,('corpo','porta_as','porta_ad','sterzo','lampeggianti'))&~np.isin(p.d,INT+('fondo','volante'))); kq=np.array([not str(d).startswith('int:') for d in q.d]); q=q.prendi(kq); q.d=q.d.copy(); q.nd=np.full(len(q.f),'corpo',object); q.ob=np.zeros(len(q.f),int); q.d[q.d=='vetro']='vetroscuro'
     C2=np.unique(q.cp); 
-    sz={c:np.linalg.norm(np.ptp(q.v[q.f[q.cp==c]].reshape(-1,3),axis=0)) for c in C2}; big=np.array([sz[c]>C.get('lontmin',.22) or c==-1 for c in q.cp]); q=q.prendi(big); tet=C.get('lonttri',1150); q=semplifica(q,np.ones(len(q.f),bool),min(1,tet/len(q.f)),50)
+    sz={c:np.linalg.norm(np.ptp(q.v[q.f[q.cp==c]].reshape(-1,3),axis=0)) for c in C2}; lm=C.get('lontmin',.12); big=np.array([sz[c]>lm or c==-1 for c in q.cp]); q=sagoma(q.prendi(big),C.get('lonttri',1200),C.get('cuci',.006),doppi=C.get('doppi',False))
     if C.get('tipo')!='moto':
         L=[q]
         for s in ('as','ad','ps','pd'):
@@ -185,8 +185,10 @@ def auto(nome,C):
         if k.any(): z=p.v[p.f[k]].reshape(-1,3); y=np.percentile(z[:,1],1); w=z[np.abs(z[:,1]-y)<.12]; O[s]=((e*(np.percentile(np.abs(w[:,0]),90)-.035),y+.015,(z[:,2].min()+min(1,z[:,2].max()))/2),)
     # volante
     k=p.nd=='volante'
-    if C.get('volante') and not isinstance(C['volante'],dict): c,inc=C['volante']; c=np.array(c)+sp; inc=-abs(inc); p=unisci([p.prendi(~k),volante(p,c,inc,C.get('rvol',.185))])
+    if C.get('volante') and not isinstance(C['volante'],dict): c,inc=C['volante']; c=np.array(c)+sp; inc=abs(inc); p=unisci([p.prendi(~k),volante(p,c,inc,C.get('rvol',.185))])
     else: z=p.v[p.f[k]].reshape(-1,3); c=(z.min(0)+z.max(0))/2; u,_,vt=np.linalg.svd(np.unique(np.round(z-z.mean(0),4),axis=0),full_matrices=False); nn=vt[2]; nn=nn if nn[1]>0 else -nn; inc=math.degrees(math.atan2(-nn[2]*-1,nn[1])); c[0]=np.median([z[:,0].min(),z[:,0].max()])
+    if 'incvol' in C:   # il volante del modello e' fuso col piantone: conta solo la corona
+        inc=C['incvol']; z=p.v[p.f[p.nd=='volante']].reshape(-1,3); a=math.radians(inc); h=z@np.array([0,math.cos(a),math.sin(a)]); w=z[h>h.max()-.04]; c=(w.min(0)+w.max(0))/2
     O['volante']=((c[0],c[1],c[2]),np.array(Matrix.Rotation(math.radians(inc),3,'X')))
     # sedile del guidatore: raggio verso il basso dietro il volante
     from mathutils.bvhtree import BVHTree

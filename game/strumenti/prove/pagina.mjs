@@ -1,0 +1,3 @@
+// Apre una pagina di prova senza disegnare: serve alle prove automatiche
+import { build } from 'esbuild'; import { apri, servi } from '../browser.mjs';
+export async function pagina(file, o = {}) { const b = await build({ entryPoints: [file], bundle: true, write: false, format: 'iife', logLevel: 'error', sourcemap: 'inline' }), s = await servi('.', { '/index.html': '<!doctype html><meta charset=utf-8><body style="margin:0"><script src="/x.js"></script>', '/x.js': b.outputFiles[0].text }), br = await apri({ w: o.w || 320, h: o.h || 200, ...o }), P = br.pagina; P.setDefaultTimeout(o.attesa || 110000); await P.goto(s.url); await P.waitForFunction(() => window.pronto); return { P, errori: br.errori, chiudi: async () => { await br.chiudi(); s.chiudi(); } }; }

@@ -1,0 +1,57 @@
+// Una persona vera: corpo, vestiti tinti, movimenti registrati mescolati fra loro (fermo, cammina, corre, scatta) e azioni.
+import * as THREE from 'three';
+import { modello, copia } from '../motore/caricatore.js';
+const cl = THREE.MathUtils.clamp, SFERA = new THREE.Sphere(new THREE.Vector3(0, .95, 0), 1.7), SU = /spine_0[23]|neck|head|clavicle|arm_|hand_|thumb|index|middle|ring|pinky/;
+let ANIM = null; const tagliate = new Map();
+export async function preparaMovimenti() { if (ANIM) return ANIM; const m = await modello('persone/animazioni'); ANIM = { clip: new Map(m.animazioni.map(c => [c.name, c])), meta: m.meta.clip }; return ANIM; }
+export const movimento = n => ANIM?.meta[n];
+/** la stessa animazione adatta allo scheletro (i passanti non hanno le dita); su=true tiene solo dalla vita in su */
+function clipPer(nome, ossa, tipo, su) {
+  const k = nome + '|' + tipo + '|' + (su ? 1 : 0); let c = tagliate.get(k); if (c) return c; const o = ANIM.clip.get(nome); if (!o) { console.warn('movimento mancante', nome); return null; }
+  c = new THREE.AnimationClip(k, o.duration, o.tracks.filter(t => { const b = t.name.slice(0, t.name.lastIndexOf('.')); return ossa.has(b) && (!su || SU.test(b)); })); tagliate.set(k, c); return c;
+}
+export function tingi(m, t = {}) {
+  const u = m.userData.tinte = { uMaglia: { value: new THREE.Color(t.maglia || '#fff') }, uPantaloni: { value: new THREE.Color(t.pantaloni || '#fff') }, uCapelli: { value: new THREE.Color(t.capelli || '#fff') } };
+  m.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uMaglia,uPantaloni,uCapelli;').replace('#include <color_fragment>', '#ifdef USE_COLOR\n vec3 qT=step(.5,vColor.rgb); diffuseColor.rgb*=mix(vec3(1.),uMaglia,qT.r)*mix(vec3(1.),uPantaloni,qT.g)*mix(vec3(1.),uCapelli,qT.b);\n#elif defined(USE_COLOR_ALPHA)\n vec3 qT=step(.5,vColor.rgb); diffuseColor.rgb*=mix(vec3(1.),uMaglia,qT.r)*mix(vec3(1.),uPantaloni,qT.g)*mix(vec3(1.),uCapelli,qT.b);\n#endif'); };
+  m.customProgramCacheKey = () => 'persona-tinte'; return m;
+}
+const scegli = (l, f) => l?.length ? l[Math.floor(f() * l.length) % l.length] : undefined;
+export class Persona {
+  static async crea(nome, o = {}) { const [m] = await Promise.all([modello('persone/' + nome), preparaMovimenti()]); return new Persona(nome, m, o); }
+  constructor(nome, m, o = {}) {
+    this.nome = nome; this.meta = m.meta; this.g = copia(m); this.donna = m.meta.sesso === 'f'; this.anziano = m.meta.eta === 'anziano'; const ossa = this.ossa = new Map(), caso = o.caso || Math.random; this.lod = [null, null]; const T = m.meta.tinte || {}, tinte = this.tinte = o.tinte || { maglia: scegli(T.maglia, caso), pantaloni: scegli(T.pantaloni, caso), capelli: scegli(T.capelli, caso) }; const mat = new Map();
+    this.g.traverse(n => { if (n.isBone || (!n.isMesh && n.name)) ossa.set(n.name, n); if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; n.boundingSphere = SFERA; n.frustumCulled = !o.sempre; let x = mat.get(n.material); if (!x) { x = n.material.clone(); x.alphaTest = x.alphaTest || .5; x.transparent = false; if (x.vertexColors) tingi(x, tinte); mat.set(n.material, x); } n.material = x; let p = n, l = 0; while (p && p !== this.g) { if (p.name === 'lod1') l = 1; p = p.parent; } this.lod[l] = n; } });
+    this.materiali = [...mat.values()]; this.tipo = ossa.has('index_01_l') ? 'piene' : 'ridotte'; this.mx = new THREE.AnimationMixer(this.g); this.az = new Map(); this.vel = 0; this.lato = 0; this.fase = caso(); this.corrente = null; this.sopraN = null; this.tempoA = 0; this.accumulo = 0; this.vedi = 0; this.livello(0); this.g.userData.persona = this;
+    const D = this.donna, A = this.anziano; this.base = { fermo: o.fermo || (D ? 'fermo_donna' : caso() < .5 ? 'fermo' : 'fermo_2'), cammina: o.cammina || (A ? 'cammina_anziano' : D ? 'cammina_donna' : caso() < .25 && o.passante ? 'cammina_tasche' : 'cammina'), corri: D ? 'corri_donna' : 'corri', scatta: 'scatta' }; this.guardia = false;
+  }
+  livello(l) { if (this.vedi === l && this.pronto) return; this.pronto = true; this.vedi = l; if (this.lod[0]) this.lod[0].visible = l === 0 || (l === 1 && !this.lod[1]); if (this.lod[1]) this.lod[1].visible = l === 1; this.g.visible = l < 2; }
+  #a(nome, su) { const k = nome + (su ? '^' : ''); let a = this.az.get(k); if (a) return a; const c = clipPer(nome, this.ossa, this.tipo, su); if (!c) return null; const x = this.mx.clipAction(c); x.enabled = true; x.play(); x.weight = 0; x.timeScale = 0; a = { x, w: 0, v: 0, r: 8, m: ANIM.meta[nome], d: c.duration, nome, su }; this.az.set(k, a); return a; }
+  /** fa un'azione. o: {fade, ritmo, da, ciclo, tieni (resta sull'ultima posa), poi: f(), su: solo dalla vita in su} */
+  fai(nome, o = {}) {
+    const a = this.#a(nome, o.su); if (!a) { o.poi?.(); return 0; } if (o.su) { if (this.sopraA && this.sopraA !== a) this.sopraA.v = 0; this.sopraA = a; } else { if (this.azione && this.azione !== a) { this.azione.v = 0; } this.azione = a; }
+    a.t = o.da ?? 0; a.ritmo = o.ritmo ?? 1; a.ciclo = o.ciclo ?? a.m.ciclo; a.tieni = !!o.tieni; a.poi = o.poi || null; a.v = 1; a.r = 1 / Math.max(.01, o.fade ?? .18); a.finita = false; a.pesoSu = o.su ? 24 : 1; a.eventi = o.eventi ? o.eventi.map(e => ({ ...e, fatto: false })) : null; if (o.subito) a.w = 1; return a.d / a.ritmo;
+  }
+  /** torna a camminare/stare fermo */
+  smetti(fade = .2, su = false) { const a = su ? this.sopraA : this.azione; if (a) { a.v = 0; a.r = 1 / Math.max(.01, fade); a.poi = null; } if (su) this.sopraA = null; else this.azione = null; }
+  facendo(n) { return n ? this.azione?.nome === n || this.sopraA?.nome === n : !!this.azione; }
+  get tempo() { return this.azione ? this.azione.t : 0; }
+  /** velocita in avanti e di lato (m/s) decidono il passo */
+  muovi(v, lato = 0) { this.vel = v; this.lato = lato; }
+  aggiorna(dt, d = 0) {
+    // chi e' lontano si aggiorna meno spesso
+    this.accumulo += dt; const ogni = d > 60 ? .12 : d > 30 ? .06 : 0; if (this.accumulo < ogni) return; dt = this.accumulo; this.accumulo = 0; const B = this.base, pesi = {}, v = Math.abs(this.vel), L = Math.abs(this.lato), via = this.azione && this.azione.v ? 1 : 0; let f = 0, S = 0;
+    if (v < .08 && L < .08) pesi[this.guardia ? 'guardia' : B.fermo] = 1; else if (L > v) { pesi[this.lato > 0 ? 'passo_sx' : 'passo_dx'] = 1; } else if (this.vel < 0) pesi.indietro = 1; else { const vc = ANIM.meta[B.cammina].velocita, vr = ANIM.meta[B.corri].velocita, vs = ANIM.meta[B.scatta].velocita; if (v < vc * .45) { const k = cl(v / (vc * .45), 0, 1); pesi[this.guardia ? 'guardia' : B.fermo] = 1 - k; pesi[B.cammina] = k; } else if (v < vc * 1.25) pesi[B.cammina] = 1; else if (v < vr * .85) { const k = (v - vc * 1.25) / (vr * .85 - vc * 1.25); pesi[B.cammina] = 1 - k; pesi[B.corri] = k; } else if (v < vr * 1.12) pesi[B.corri] = 1; else { const k = cl((v - vr * 1.12) / (vs - vr * 1.12), 0, 1); pesi[B.corri] = 1 - k; pesi[B.scatta] = k; } }
+    for (const n in pesi) { const m = ANIM.meta[n]; if (m.velocita) { f += pesi[n] * cl((L > v ? L : v) / m.velocita, .35, 2.2) / m.durata; S += pesi[n]; } } const fPrima = this.fase; if (S > .01) this.fase += dt * f / S; if (S > .5 && this.suPasso && Math.floor(fPrima * 2) !== Math.floor(this.fase * 2)) this.suPasso(this, v); this.fase %= 1;
+    for (const n in pesi) { const a = this.#a(n); if (a && a !== this.azione) { a.v = pesi[n] * (via ? 0 : 1); a.r = 7; a.base = true; } } for (const a of this.az.values()) if (a.base && !(a.nome in pesi) && a !== this.azione) a.v = 0;
+    for (const a of this.az.values()) {
+      a.w += cl(a.v - a.w, -dt * a.r, dt * a.r); if (a.base && a !== this.azione && a !== this.sopraA) { const m = a.m; if (m.velocita) a.x.time = (((this.fase + (m.passi?.[0] || 0) / m.durata) % 1 + 1) % 1) * a.d; else { a.t = ((a.t || 0) + dt) % a.d; a.x.time = a.t; } if (this.azione === a) a.base = false; }
+      else if (a.t !== undefined && (a.w > 0 || a.v > 0)) { a.base = false; const p = a.t; a.t += dt * a.ritmo; if (a.eventi) for (const e of a.eventi) if (!e.fatto && a.t >= e.t) { e.fatto = true; e.f(); } if (a.t >= a.d) { if (a.ciclo) a.t %= a.d; else { a.t = a.d - 1e-4; if (!a.finita) { a.finita = true; const g = a.poi; a.poi = null; if (!a.tieni) { if (this.azione === a) this.smetti(.22); else if (this.sopraA === a) this.smetti(.22, true); } g?.(); } } } a.x.time = Math.max(0, a.t); }
+      a.x.weight = a.w * (a.su ? a.pesoSu : 1); a.x.enabled = a.w > .002; }
+    this.mx.update(dt); if (this.guarda) this.#testa(dt);
+  }
+  /** gira la testa verso un punto del mondo (Vector3) */
+  #testa(dt) { const h = this.ossa.get('head') || this.ossa.get('neck_01'); if (!h) return; const p = this.guarda.isVector3 ? this.guarda : this.guarda.pos; if (!p) return; const dx = p.x - this.g.position.x, dz = p.z - this.g.position.z; let a = Math.atan2(dx, dz) - this.g.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a)); const d = Math.hypot(dx, dz), giu = cl(((p.y ?? this.g.position.y) - this.g.position.y) / Math.max(1, d), -.5, .5), ok = Math.abs(a) < 1.9 && d < 14; this.tg = (this.tg || 0) + (cl(ok ? a : 0, -1.15, 1.15) - (this.tg || 0)) * Math.min(1, dt * 6); this.tp = (this.tp || 0) + ((ok ? -giu : 0) - (this.tp || 0)) * Math.min(1, dt * 6); h.rotation.y += this.tg * .75; h.rotation.x += this.tp * .6; }
+  /** mette un oggetto in mano; ritorna una funzione per toglierlo */
+  inMano(o, lato = 'r', pos = [0, -.09, .02], rot = [0, 0, 0]) { const m = this.ossa.get('hand_' + lato); if (!m) return () => { }; o.position.set(...pos); o.rotation.set(...rot); m.add(o); return () => o.removeFromParent(); }
+  via() { this.mx.stopAllAction(); this.mx.uncacheRoot(this.g); this.g.removeFromParent(); for (const m of this.materiali) m.dispose(); this.g.traverse(n => { if (n.isSkinnedMesh) n.skeleton.dispose(); }); }
+}

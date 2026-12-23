@@ -58,9 +58,9 @@ export function creaCielo(scena, renderer, opz = {}) {
       const notte = 1 - sm(a, -9, 1); u.uNotte.value = notte; cielo.notte = notte; cielo.altezza = a; cielo.ora = ora;
       const lunare = a < -1; sole.color.lerpColors(A.sole, B.sole, f); sole.intensity = lunare ? .35 * notte : mix(A.i, B.i, f); if (lunare) sole.color.set('#9db8ff');
       k.d = lunare ? u.uLuna.value : dir; k.alto = Math.max(k.d.y, .09);
-      riemp.intensity = mix(A.amb, B.amb, f) * .28; riemp.color.copy(u.uZenit.value).lerp(C('#ffffff'), .35); riemp.groundColor.set('#b89a72').multiplyScalar(mix(A.amb, B.amb, f));
+      riemp.intensity = mix(A.amb, B.amb, f) * .28; riemp.color.copy(u.uZenit.value).lerp(C('#fff4e4'), .72); riemp.groundColor.set('#b89a72').multiplyScalar(mix(A.amb, B.amb, f));
       scena.fog.color.lerpColors(A.neb, B.neb, f); cielo.esposizione = mix(A.esp, B.esp, f); renderer.toneMappingExposure = cielo.esposizione;
-      if (Math.abs(ora - ultima) > .12) { ultima = ora; grigio(zAmb.value, u.uZenit.value, .5, 1.15); grigio(oAmb.value, u.uOriz.value, .25, 1.05); terra.material.color.set('#a08a6c').multiplyScalar(Math.max(.02, mix(A.amb, B.amb, f) * 1.05)); const n = pm.fromScene(sfera, .03, .1, 100); amb?.dispose(); amb = n; scena.environment = n.texture; scena.environmentIntensity = 1; }
+      if (Math.abs(ora - ultima) > .12) { ultima = ora; grigio(zAmb.value, u.uZenit.value, .78, 1.5); grigio(oAmb.value, u.uOriz.value, .55, 1.1); zAmb.value.r *= 1.06; zAmb.value.b *= .97; terra.material.color.set('#a08a6c').multiplyScalar(Math.max(.02, mix(A.amb, B.amb, f) * 1.05)); const n = pm.fromScene(sfera, .03, .1, 100); amb?.dispose(); amb = n; scena.environment = n.texture; scena.environmentIntensity = 1; }
       cielo.segui(cielo.centro); return cielo;
     },
     centro: new THREE.Vector3(),

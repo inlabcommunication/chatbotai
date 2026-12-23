@@ -34,7 +34,7 @@ def costruisci(B):
         # orologio a doppia faccia, panche, lanterne
         for s in (-1,1): c=V((0,S+2.95,hz+1.6+s*.07)); B.f([c+V((.3*math.cos(t),.3*math.sin(t),0)) for t in [2*pi*j/20 for j in range(20)]],'bianco',(0,0,s)); B.tubo(c+V((0,0,s*.005)),c+V((.12,.14,s*.005)),.012,'ferro',4); B.tubo(c+V((0,0,s*.005)),c+V((-.02,.25,s*.005)),.009,'ferro',4)
         B.tornio((0,0,0),[(.33,-.075),(.33,.075)],'ferro',20,lambda x,yy,z:V((x,S+2.95+z,hz+1.6+yy))); B.tubo((0,S+3.28,hz+1.6),(0,S+3.75,hz+1.6),.025,'ferro')
-        for x in (-6.4,6.4,-1.65): 
+        for x in (-3.24,3.24,9.7): 
             for k in range(4): B.scatola(x-.9,x+.9,S+.44,S+.47,hz+.25+k*.11,hz+.33+k*.11,'legno',.008)
             for k in range(3): B.scatola(x-.9,x+.9,S+.6+k*.13,S+.7+k*.13,hz+.14,hz+.17,'legno',.008)
             for s in (-.75,.75): B.scatola(x+s-.025,x+s+.025,S,S+.44,hz+.2,hz+.62,'ferro'); B.scatola(x+s-.025,x+s+.025,S+.44,S+.95,hz+.17,hz+.21,'ferro')

@@ -250,3 +250,30 @@ def ammorbidisci(p,sel,giri=3,ang=35):
             if len(w): r[i,j]=n[w[:,0],w[:,1]].sum(0)+A[w[:,0],w[:,1]].sum(0)*.8
         n=r/(np.linalg.norm(r,axis=2,keepdims=True)+1e-12)
     p.nn=p.nn.copy(); p.nn[k]=n; return p
+
+def sagoma(p,tet,cuci=.006,ang=50,doppi=False):
+    """versione da lontano: butta le facce che da fuori non si vedono, cuce tutto in un'unica pelle e la riduce"""
+    import bmesh; from mathutils.bvhtree import BVHTree
+    q=p.v[p.f]; c=q.mean(1); n=np.cross(q[:,1]-q[:,0],q[:,2]-q[:,0]); n/=np.linalg.norm(n,axis=1,keepdims=True)+1e-12; B=BVHTree.FromPolygons(p.v.tolist(),p.f.tolist()); W=[]
+    for z in(-.04,.06,.25,.55): W+=[(math.cos(a+z*5)*math.sqrt(1-z*z),math.sin(a+z*5)*math.sqrt(1-z*z),z) for a in np.arange(20)*math.pi/10]
+    W=np.array(W+[(0,0,1)]); W/=np.linalg.norm(W,axis=1,keepdims=True); vis=np.zeros(len(c),bool)
+    dop=np.array([doppi and str(d)=='vetroscuro' for d in p.d])
+    for i in range(len(c)):
+        s=0
+        for w in W[(np.abs(W@n[i]) if dop[i] else W@n[i])>.08]:
+            if B.ray_cast(c[i]+n[i]*(.003 if w@n[i]>0 else -.003),w)[0] is None:
+                s+=1
+                if s>1: vis[i]=True; break
+    p=p.prendi(vis); D=np.unique(p.d.astype(str)); ix={d:i for i,d in enumerate(D)}; bm=bmesh.new(); u=bm.loops.layers.uv.new('u'); g=np.unique(p.f); V={int(i):bm.verts.new(p.v[i]) for i in g}
+    for t,uv,d in zip(p.f,p.uv,p.d):
+        try: f=bm.faces.new([V[int(i)] for i in t])
+        except ValueError: continue
+        f.material_index=ix[str(d)]
+        for l,a in zip(f.loops,uv): l[u].uv=a
+    bmesh.ops.remove_doubles(bm,verts=bm.verts[:],dist=cuci); me=bpy.data.meshes.new('sg'); bm.to_mesh(me); bm.free()
+    for d in D: me.materials.append(bpy.data.materials.new('sg_'+d))
+    o=bpy.data.objects.new('sg',me); bpy.context.scene.collection.objects.link(o); m=o.modifiers.new('d','DECIMATE'); m.ratio=min(1,tet/max(1,len(me.polygons))); o2=o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); o2.calc_loop_triangles(); T=o2.loop_triangles; k=len(T)
+    v=np.empty(len(o2.vertices)*3); o2.vertices.foreach_get('co',v); v=v.reshape(-1,3); f=np.empty(k*3,int); T.foreach_get('vertices',f); l=np.empty(k*3,int); T.foreach_get('loops',l); mi=np.empty(k,int); T.foreach_get('material_index',mi); uv=np.empty(len(o2.loops)*2); o2.uv_layers[0].uv.foreach_get('vector',uv); f=f.reshape(-1,3); uv=uv.reshape(-1,2)[l].reshape(-1,3,2)
+    L=[]; nn=normali(v,f,ang)
+    for i in np.unique(mi): j=mi==i; q=nuovo(p,v,f[j],D[i],'corpo',ang,uv[j]); q.nn=nn[j]; L.append(q)
+    bpy.data.objects.remove(o); print('sagoma',vis.sum(),'->',k); return unisci(L)
