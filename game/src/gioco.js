@@ -401,7 +401,8 @@ auto.v = 0; return auto;
 }
 
 // Partenza: centro del paese. Si riparte da Sacramento se c'è un salvataggio.
-const salvato = JSON.parse(localStorage.getItem('palagianello') || 'null');
+let salvato = null;
+try { salvato = JSON.parse(localStorage.getItem('palagianello') || 'null'); } catch {}
 const stato = salvato || { soldi: 20, energia: 50, caffe: 0 };
 const [px, pz] = salvato ? luoghi[1].pos : suStrada(0, 0);
 // Il protagonista: felpa nera col cappuccio, occhiali tondi, capelli castani e barba corta
@@ -606,7 +607,7 @@ function azione() {
   if (guida) return dillo('Scendi prima dalla macchina.');
   if (stelle) return dillo('Prima semina i carabinieri!');
   if (l.id === 'sacramento') {
-    stato.energia = 100; localStorage.setItem('palagianello', JSON.stringify(stato));
+    stato.energia = 100; try { localStorage.setItem('palagianello', JSON.stringify(stato)); } catch {}
     return dillo('Hai mangiato e dormito. Partita salvata!');
   }
   if (stato.soldi < 1) return dillo('Non hai i soldi per il caffè.');
