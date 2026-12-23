@@ -424,7 +424,7 @@ me.materials.append(mt); me.polygons.foreach_set('material_index', np.zeros(nf, 
 lenti = [k for k, p in enumerate(parti) if p.get('lenti')]
 me.polygons.foreach_set('use_smooth', np.ones(nf, bool)); me.normals_split_custom_set_from_vertices([tuple(x / (np.linalg.norm(x) or 1)) for x in nor])
 # ---------- lod1
-ol = o.copy(); ol.data = o.data.copy(); ol.name = 'lod1'; bpy.context.scene.collection.objects.link(ol); via = {k for k, p in enumerate(parti) if p['tipo'] == 'ciglia'}
+ol = o.copy(); ol.data = o.data.copy(); ol.name = 'lod1'; bpy.context.scene.collection.objects.link(ol); via = {k for k, p in enumerate(parti) if p['tipo'] in ('ciglia', 'occhiali')}
 bm = bmesh.new(); bm.from_mesh(ol.data); L = bm.faces.layers.int['parte']; bmesh.ops.delete(bm, geom=[f for f in bm.faces if f[L] // 2 in via], context='FACES'); bm.to_mesh(ol.data); bm.free(); decima(ol, C.get('lod1', 1500))
 arm = rig
 for x in (o, ol):

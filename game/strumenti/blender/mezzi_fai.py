@@ -174,7 +174,8 @@ def auto(nome,C):
         if not b or not a.any(): continue
         dx=np.array([-e*b,0,0]); B=bordi(p,a,est(p)&(p.nd=='corpo')) if C.get('porta') else libero(p,a)
         if C.get('bordofin') : B=[l for l in B if C['bordofin'](l[0]) and C['bordofin'](l[1])]
-        L+=[risvolto(p,B,dx,'vernice',s),risvolto(p,B,dx,'vernice','corpo',True)]
+        cz=C.get('cintura',.9)+.03; alti=[l for l in B if min(l[0][2],l[1][2])>cz]; B=[l for l in B if min(l[0][2],l[1][2])<=cz]   # sui montanti, sottili, il risvolto e' corto
+        for g_,d_ in((B,dx),(alti,dx*.22)): L+=[risvolto(p,g_,d_,'vernice',s),risvolto(p,g_,d_,'vernice','corpo',True)]
     p=unisci(L)
     if 'dopo' in C: p=C['dopo'](p)
     sp=np.array([0,-m0,0]); p.v=p.v+sp; O={'ruota':np.array(P0)+sp,'carrozzeria':((0,0,0),)}

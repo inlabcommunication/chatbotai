@@ -1,11 +1,11 @@
 [
  {
-  "nome": "MakeHuman / MPFB (corpo di base, bersagli del viso, pesi delle ossa)",
+  "nome": "MakeHuman / MPFB: corpo di base, bersagli del viso, pesi delle ossa",
   "autore": "MakeHuman Community",
-  "licenza": "CC0 (risorse; programma GPL usato solo come strumento)",
+  "licenza": "CC0",
   "url": "https://static.makehumancommunity.org/mpfb.html",
   "modifiche": "corpi generati con misure nostre, ridotti e uniti in un solo atlante",
-  "file": "risorse/persone/*.json"
+  "file": "risorse/persone/"
  },
  {
   "nome": "aethelraed_flapper_dress",
@@ -16,12 +16,12 @@
   "file": "risorse/persone/ruolo-nonna.json"
  },
  {
-  "nome": "bob02",
+  "nome": "braid01",
   "autore": "makehuman_system",
   "licenza": "CC0",
   "url": "http://www.makehumancommunity.org",
   "modifiche": "ricolorato, ridotto, unito all'atlante della persona",
-  "file": "risorse/persone/donna03.json"
+  "file": "risorse/persone/eroe-d3.json"
  },
  {
   "nome": "culturalibre_hair_02",
@@ -70,14 +70,6 @@
   "url": "http://www.makehumancommunity.org/node/1450",
   "modifiche": "ricolorato, ridotto, unito all'atlante della persona",
   "file": "risorse/persone/nico.json, risorse/persone/eroe-u1.json"
- },
- {
-  "nome": "elvs_jeans_straight_leg",
-  "autore": "Elvaerwyn",
-  "licenza": "CC-BY",
-  "url": "http://www.makehumancommunity.org/node/1802",
-  "modifiche": "ricolorato, ridotto, unito all'atlante della persona",
-  "file": "risorse/persone/uomo03.json"
  },
  {
   "nome": "elvs_lara_tank1",
@@ -277,7 +269,7 @@
   "licenza": "CC-BY",
   "url": "http://www.makehumancommunity.org/node/746",
   "modifiche": "ricolorato, ridotto, unito all'atlante della persona",
-  "file": "risorse/persone/nico.json, risorse/persone/eroe-u4.json"
+  "file": "risorse/persone/nico.json"
  },
  {
   "nome": "mindfront_male_trousers_2",
@@ -320,14 +312,6 @@
   "file": "risorse/persone/donna05.json, risorse/persone/eroe-d2.json, risorse/persone/ruolo-padellista_donna.json"
  },
  {
-  "nome": "punkduck_alpha7_curly2",
-  "autore": "punkduck",
-  "licenza": "CC-BY",
-  "url": "http://www.makehumancommunity.org/node/477",
-  "modifiche": "ricolorato, ridotto, unito all'atlante della persona",
-  "file": "risorse/persone/eroe-d3.json"
- },
- {
   "nome": "punkduck_female_short_jeans",
   "autore": "punkduck",
   "licenza": "CC-BY",
@@ -349,7 +333,7 @@
   "licenza": "CC-BY",
   "url": "http://www.makehumancommunity.org/node/1655",
   "modifiche": "ricolorato, ridotto, unito all'atlante della persona",
-  "file": "risorse/persone/uomo02.json, risorse/persone/eroe-u1.json, risorse/persone/eroe-u2.json"
+  "file": "risorse/persone/uomo02.json, risorse/persone/uomo03.json, risorse/persone/eroe-u1.json, risorse/persone/eroe-u2.json, risorse/persone/eroe-u4.json"
  },
  {
   "nome": "punkduck_running_shoes_01",
@@ -357,7 +341,7 @@
   "licenza": "CC-BY",
   "url": "http://www.makehumancommunity.org/node/570",
   "modifiche": "ricolorato, ridotto, unito all'atlante della persona",
-  "file": "risorse/persone/uomo06.json"
+  "file": "risorse/persone/uomo06.json, risorse/persone/eroe-u4.json"
  },
  {
   "nome": "punkduck_sleeveless_shirt",
@@ -389,7 +373,7 @@
   "licenza": "CC0",
   "url": "http://www.makehumancommunity.org/node/2477",
   "modifiche": "ricolorato, ridotto, unito all'atlante della persona",
-  "file": "risorse/persone/donna01.json, risorse/persone/ruolo-carabiniera.json, risorse/persone/ruolo-nonna.json"
+  "file": "risorse/persone/donna01.json, risorse/persone/donna06.json, risorse/persone/ruolo-carabiniera.json, risorse/persone/ruolo-nonna.json"
  },
  {
   "nome": "shoes01",
@@ -424,14 +408,6 @@
   "file": "risorse/persone/uomo02.json"
  },
  {
-  "nome": "shoes06",
-  "autore": "makehuman_system",
-  "licenza": "CC0",
-  "url": "http://www.makehumancommunity.org",
-  "modifiche": "ricolorato, ridotto, unito all'atlante della persona",
-  "file": "risorse/persone/eroe-u4.json"
- },
- {
   "nome": "short01",
   "autore": "makehuman_system",
   "licenza": "CC0",
@@ -446,14 +422,6 @@
   "url": "http://www.makehumancommunity.org",
   "modifiche": "ricolorato, ridotto, unito all'atlante della persona",
   "file": "risorse/persone/nico.json, risorse/persone/uomo06.json, risorse/persone/eroe-u4.json, risorse/persone/ruolo-padellista.json"
- },
- {
-  "nome": "short03",
-  "autore": "makehuman_system",
-  "licenza": "CC0",
-  "url": "http://www.makehumancommunity.org",
-  "modifiche": "ricolorato, ridotto, unito all'atlante della persona",
-  "file": "risorse/persone/donna04.json"
  },
  {
   "nome": "short04",
@@ -509,7 +477,7 @@
   "licenza": "CC0",
   "url": "http://www.makehumancommunity.org/node/1669",
   "modifiche": "ricolorato, ridotto, unito all'atlante della persona",
-  "file": "risorse/persone/eroe-d4.json"
+  "file": "risorse/persone/donna03.json, risorse/persone/eroe-d4.json"
  },
  {
   "nome": "toigo_curled_under_bob",
@@ -517,7 +485,7 @@
   "licenza": "CC0",
   "url": "http://www.makehumancommunity.org/node/1677",
   "modifiche": "ricolorato, ridotto, unito all'atlante della persona",
-  "file": "risorse/persone/donna06.json, risorse/persone/ruolo-ottica.json"
+  "file": "risorse/persone/donna04.json, risorse/persone/ruolo-ottica.json"
  },
  {
   "nome": "toigo_female_suit_2",

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { AutoVista, schede } from './auto.js'; import { Telaio, appoggia } from './telaio.js';
 const _p = new THREE.Vector3(), _q = new THREE.Quaternion(), caso = n => { const s = Math.sin(n * 91.7 + 13.1) * 43758.5453; return s - Math.floor(s); };
-export const COMUNI = [['utilitaria', 24], ['cittadina', 20], ['compatta', 17], ['media', 14], ['suv', 10], ['berlina', 9], ['furgone', 5], ['cinquecento', 4], ['ape', 5], ['scooter', 7]];
+export const COMUNI = [['utilitaria', 24], ['cittadina', 20], ['compatta', 17], ['media', 14], ['suv', 10], ['berlina', 9], ['furgone', 5], ['cinquecento', 4], ['ape', 5], ['vespa', 7]];
 export function scegliTipo(k, S, no = []) { const L = COMUNI.filter(([n]) => S[n] && !no.includes(n)); let t = k * L.reduce((a, b) => a + b[1], 0); for (const [n, w] of L) if ((t -= w) <= 0) return n; return L[0][0]; }
 let numero = 1;
 export class Veicolo {

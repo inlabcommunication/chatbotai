@@ -1,7 +1,7 @@
 // Pagina di prova del gioco intero, comandata da strumenti/scena.mjs
-import * as THREE from 'three'; import { BASE, progresso } from './motore/caricatore.js'; import { creaMondo } from './nucleo.js';
+import * as THREE from 'three'; import { BASE, progresso } from './motore/caricatore.js'; import { creaMondo } from './nucleo.js'; import { accendi } from './moduli.js';
 BASE.url = '/risorse/'; const attesa = ms => new Promise(r => setTimeout(r, ms));
-window.avvia = async o => { const t = document.createElement('canvas'); document.body.append(t); const G = await creaMondo({ tela: t, foto: true, ...o, opz: { effetti: false, ...(o.opz || {}) } }); return { errori: progresso.errori }; };
+window.avvia = async o => { const t = document.createElement('canvas'); document.body.append(t); const ui = document.createElement('div'); ui.id = 'ui'; ui.style.cssText = 'position:fixed;inset:0;pointer-events:none'; document.body.append(ui); const G = await creaMondo({ tela: t, ui, foto: true, ...o, opz: { effetti: false, ...(o.opz || {}) } }); await accendi(G, o.moduli); return { errori: progresso.errori, guasti: G.guasti }; };
 /** fa passare s secondi di gioco; tasti = azioni tenute premute, colpi = premute una volta */
 window.gioca = async (s, tasti = [], colpi = [], dt = 1 / 30) => { const C = G.comandi; for (const a of [...C.tenuti]) if (!tasti.includes(a)) C.molla(a); for (const a of tasti) C.premi(a); for (const a of colpi) { C.premi(a); } let n = 0; for (let t = 0; t < s; t += dt) { G.passo(dt); if (!n++) for (const a of colpi) C.molla(a); if (n % 10 === 0) await attesa(0); } const P = G.giocatore; return { stato: P.stato, x: +P.pos.x.toFixed(2), y: +P.pos.y.toFixed(2), z: +P.pos.z.toFixed(2), v: +(P.auto ? P.auto.v : P.v).toFixed(2), auto: P.auto?.nome, salute: Math.round(P.salute), az: P.persona.azione?.nome, veicoli: G.veicoli.tutti.length }; };
 window.esegui = f => new Function('G', 'THREE', 'return (' + f + ')')(G, THREE);
