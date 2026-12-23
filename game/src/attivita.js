@@ -55,7 +55,12 @@ export function attivita({ scena, mete, strade, dentro, libero, trama, persona, 
     if (a.chi) {
       const o = persona(a.maglia, 0x2a2d34);
       o.position.set(px + nx * 2.2 - nz * 1.5, 0, pz + nz * 2.2 + nx * 1.5); o.rotation.y = Math.atan2(-nx, -nz);
-      cartello(a.chi, o.position.x, 2.6, o.position.z, 0.22);
+      if (a.chi === 'Mariangela') { // capelli lunghi
+        const capelli = m(0x3a2214);
+        const cupola = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 10, 0, 6.29, 0, 1.6), capelli); cupola.position.set(0, 1.82, -0.02); o.corpo.add(cupola);
+        scatola(o.corpo, 0.36, 0.5, 0.12, capelli, 0, 1.6, -0.14);
+      }
+      cartello(a.chi, o.position.x, 2.35, o.position.z, 0.11);
     }
     if (a.furgone) {
       const f = new THREE.Group(); scena.add(f);
