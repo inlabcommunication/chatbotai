@@ -13,7 +13,7 @@ export function vestiNico(omino, poi) {
     posa.rotation.y = Math.PI; posa.scale.setScalar(SCALA); posa.add(dritto);
     posa.updateMatrixWorld(true);
     const pezzi = [];
-    posa.traverse((o) => { if (o.isMesh) { if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals(); o.castShadow = true; pezzi.push(o); } });
+    posa.traverse((o) => { if (o.isMesh) { if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals(); o.castShadow = true; o.material.userData.originale = true; pezzi.push(o); } });
 
     const corpo = new THREE.Group();
     const perni = (nomi, y) => ['left', 'right'].map((lato) => {

@@ -11,7 +11,7 @@ function toon(m) {
   const t = new THREE.MeshToonMaterial({ gradientMap: scala, map: m.map, color: m.color.clone(), vertexColors: m.vertexColors, side: m.side, transparent: m.transparent, opacity: m.opacity });
   if (m.emissive) { t.emissive = m.emissive; t.emissiveIntensity = m.emissiveIntensity; }
   const hsl = t.color.getHSL({});
-  if (hsl.s > 0.08) t.color.setHSL(hsl.h, Math.min(1, hsl.s * 1.35), Math.min(0.92, hsl.l * 1.15 + 0.03));
+  if (hsl.s > 0.08 && !m.userData.originale) t.color.setHSL(hsl.h, Math.min(1, hsl.s * 1.35), Math.min(0.92, hsl.l * 1.15 + 0.03));
   if (t.transparent) t.userData.outlineParameters = senzaContorno;
   fatti.set(m, t); fatti.set(t, t); return t;
 }
