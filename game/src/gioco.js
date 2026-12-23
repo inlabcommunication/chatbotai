@@ -686,6 +686,18 @@ function disegnaMini(p) {
   punto(p, p.x, p.z, '#c0392b', 8);
 }
 
+// Nome della via in cui ti trovi: la più vicina entro 14 metri
+const vie = mappa.strade.filter((s) => s.n);
+function distanza(p, a, b) {
+  const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((p.x - a[0]) * dx + (p.z - a[1]) * dz) / (dx * dx + dz * dz || 1)));
+  return Math.hypot(p.x - a[0] - dx * t, p.z - a[1] - dz * t);
+}
+function mostraVia(p) {
+  let nome = '', minima = 14;
+  for (const s of vie) for (let i = 1; i < s.p.length; i++) { const d = distanza(p, s.p[i - 1], s.p[i]); if (d < minima) { minima = d; nome = s.n; } }
+  if ($('via').textContent !== nome) $('via').textContent = nome;
+}
+
 function guidaAuto(c, av, sx, dt) {
   const frena = tasti.Space;
   if (frena) c.v *= Math.max(0, 1 - dt * 4);
@@ -797,6 +809,7 @@ renderer.setAnimationLoop(() => {
   const testo = allaMeta() ? 'Missione: premi AZIONE (E)' : l && !guida && performance.now() >= finoA && (l === 'sacramento' || sbloccata(l)) ? `${l === 'sacramento' ? 'Casa tua' : LIBERE[l].nome + ' (1 €)'}: premi AZIONE (E)` : performance.now() < finoA ? avviso : '';
   $('msg').textContent = testo; $('msg').style.display = testo ? '' : 'none';
   disegnaMini(p);
+  mostraVia(p);
   if (tempo - ultimoStile > 0.5) { ultimoStile = tempo; cartone(scena); }
   contorni.render(scena, camera);
 });
