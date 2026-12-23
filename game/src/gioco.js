@@ -15,17 +15,17 @@ document.body.prepend(renderer.domElement);
 const scena = new THREE.Scene();
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.95;
-scena.fog = new THREE.Fog(0xe9bd94, 140, 750);
+scena.fog = new THREE.Fog(0xc9dcec, 180, 800);
 const camera = new THREE.PerspectiveCamera(60, 1, 0.5, 1500);
 const ridimensiona = () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
 addEventListener('resize', ridimensiona); ridimensiona();
 const riflessi = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
 const cielo = new THREE.Mesh(new THREE.SphereGeometry(1200, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false,
   vertexShader: 'varying vec3 v; void main(){ v = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-  fragmentShader: 'varying vec3 v; void main(){ float h = clamp(normalize(v).y, 0.0, 1.0); gl_FragColor = vec4(mix(vec3(0.95,0.62,0.36), vec3(0.16,0.26,0.52), pow(h,0.6)), 1.0); #include <colorspace_fragment> }'.replace(' #include <colorspace_fragment> ', '\n#include <colorspace_fragment>\n') }));
+  fragmentShader: 'varying vec3 v; void main(){ float h = clamp(normalize(v).y, 0.0, 1.0); gl_FragColor = vec4(mix(vec3(0.60,0.72,0.84), vec3(0.09,0.25,0.62), pow(h,0.6)), 1.0); #include <colorspace_fragment> }'.replace(' #include <colorspace_fragment> ', '\n#include <colorspace_fragment>\n') }));
 scena.add(cielo);
-scena.add(new THREE.HemisphereLight(0xc4ccf0, 0x8a6448, 1.25));
-const sole = new THREE.DirectionalLight(0xffc891, 2.9); scena.add(sole, sole.target);
+scena.add(new THREE.HemisphereLight(0xcfe3ff, 0x8a7458, 1.3));
+const sole = new THREE.DirectionalLight(0xffe6bd, 2.6); scena.add(sole, sole.target);
 sole.castShadow = true; sole.shadow.mapSize.set(2048, 2048); sole.shadow.bias = -0.0004; sole.shadow.normalBias = 0.05;
 Object.assign(sole.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, near: 1, far: 400 });
 
@@ -47,7 +47,7 @@ function piano(poligono, y, materiale) {
   g.rotateX(-Math.PI / 2); g.translate(0, y, 0);
   const m = new THREE.Mesh(g, materiale); m.receiveShadow = true; scena.add(m);
 }
-const suolo = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), suoloReale('#9a805f', 600, 0.09));
+const suolo = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), suoloReale('#9c7453', 600, 0.09));
 suolo.rotation.x = -Math.PI / 2; suolo.position.y = -0.1; suolo.receiveShadow = true; scena.add(suolo);
 const prato = suoloReale('#57703a', 0.12, 0.12);
 mappa.verde.forEach((p) => piano(p, 0.02, prato));
@@ -112,7 +112,7 @@ function facciata(k, terra, tipo = 0) {
     k.fillStyle = '#0003'; for (let y = 66; y < 214; y += 12) { k.fillRect(52, y, 22, 4); k.fillRect(182, y, 22, 4); }
   }
 }
-const tinte = [0xffffff, 0xfff0d4, 0xf6d9ae, 0xf4c3a6, 0xf3e9c4, 0xe9eef0].map((c) => new THREE.Color(c));
+const tinte = [0xffffff, 0xfffaf0, 0xfff3dd, 0xffffff, 0xf7ead0, 0xf2f4f4].map((c) => new THREE.Color(c));
 const alti = [[], [], []], bassi = [], tetti = [];
 const rilievi = { solette: [], ferro: [], roba: [] };
 // Scatola orientata come il muro: u lungo il muro, f in fuori
@@ -132,7 +132,7 @@ function muro(a, b, y0, y1, n, colore) {
   return tinge(g, colore);
 }
 mappa.edifici.forEach((e, i) => {
-  const piani = e.h ? Math.max(1, Math.round(e.h / 3)) : 1 + (i * 7 % 3 ? 1 : 0), h = piani * 3 + 0.4;
+  const piani = e.h ? Math.max(1, Math.round(e.h / 3)) : (i % 5 ? 2 : 1), h = piani * 3 + 0.4;
   const colore = tinte[i % tinte.length];
   let area = 0; e.p.forEach(([x, z], k) => { const [X, Z] = e.p[(k + 1) % e.p.length]; area += x * Z - X * z; });
   const p = area > 0 ? e.p : [...e.p].reverse();
@@ -297,7 +297,7 @@ mappa.edifici.push(...monumenti({ scena, trama, grana }));
 const colline = new THREE.CylinderGeometry(1100, 1100, 1, 180, 1, true);
 const c0 = colline.attributes.position;
 for (let i = 0; i < c0.count; i++) { const a = Math.atan2(c0.getZ(i), c0.getX(i)); c0.setY(i, c0.getY(i) > 0 ? 45 + 18 * Math.sin(a * 5) + 9 * Math.sin(a * 13 + 1) : -5); }
-const orizzonte = new THREE.Mesh(colline, new THREE.MeshBasicMaterial({ color: 0x9d8a9e, side: THREE.BackSide, fog: false }));
+const orizzonte = new THREE.Mesh(colline, new THREE.MeshBasicMaterial({ color: 0x8ea6bf, side: THREE.BackSide, fog: false }));
 scena.add(orizzonte);
 
 function pezzo(geometria, materiale, x, y, z, padre) {
@@ -689,7 +689,7 @@ renderer.setAnimationLoop(() => {
     }
   }
   const p = corpoAttivo().position, d = guida ? 9 + Math.abs(guida.v) * 0.12 : 4.8;
-  sole.position.set(p.x - 100, 55, p.z + 45); sole.target.position.copy(p); cielo.position.copy(p); orizzonte.position.set(p.x, 0, p.z);
+  sole.position.set(p.x + 60, 90, p.z + 40); sole.target.position.copy(p); cielo.position.copy(p); orizzonte.position.set(p.x, 0, p.z);
   // La telecamera si avvicina se un edificio la coprirebbe
   const oriz = Math.cos(alzo) * d;
   let k = 1.2; while (k < oriz && !dentro(p.x - Math.sin(vista) * (k + 0.6), p.z - Math.cos(vista) * (k + 0.6))) k += 0.4;
