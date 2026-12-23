@@ -951,9 +951,9 @@ const tel = telefono({
     registra(); dillo(`${a.nome} comprata: ti aspetta alla Masseria.`);
   },
   pianta: (tela2) => {
-    const k = tela2.getContext('2d'), sc = 520 / 1800, ox = 260, oz = 130;
+    const k = tela2.getContext('2d');
     k.fillStyle = '#e9e4d8'; k.fillRect(0, 0, 520, 520); k.save();
-    k.translate(ox, oz); k.scale(sc * 0.72, sc * 0.72);
+    k.translate(250, 150); k.scale(0.145, 0.145);
     k.strokeStyle = '#888'; for (const v of mappa.strade) { k.lineWidth = v.w; k.beginPath(); v.p.forEach(([x, z], j) => (j ? k.lineTo(x, z) : k.moveTo(x, z))); k.stroke(); }
     const bollo = (q, colore) => { k.fillStyle = colore; k.beginPath(); k.arc(q[0], q[1], 40, 0, 7); k.fill(); };
     bollo(mete.sacramento, '#2ecc71'); bollo(mete.mixo, '#ffb300'); if (meta()) bollo(meta(), '#ff2d95');
@@ -1108,7 +1108,7 @@ renderer.setAnimationLoop(() => {
   if (editor) {
     editor.giro += dt * 0.6; provvisorio.rotation.y = editor.giro;
     const p = omino.position;
-    camera.position.set(p.x - 0.9, 1.45, p.z - 2.9); camera.lookAt(p.x - 0.9, 0.95, p.z);
+    camera.position.set(p.x + 0.85, 1.45, p.z - 2.9); camera.lookAt(p.x + 0.85, 0.95, p.z);
     omino.rotation.y = Math.PI;
     omino.visible = true;
     contorni.render(scena, camera); return;

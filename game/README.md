@@ -11,11 +11,16 @@ Su telefono: leva a sinistra (tutta spinta = corsa), trascina lo schermo per la 
 Mappa: © OpenStreetMap contributors (ODbL). Per aggiornarla: `python3 mappa.py estratto.osm`.
 
 ## Modalità
-- **Ospite:** sei Nico, esplori e provi tutte le attività. Non salva nulla.
-- **Storia:** scegli nome e felpa (personaggio provvisorio). Missioni, soldi, auto; si salva a Masseria Sacramento e in automatico.
+- **Ospite:** sei Nico, esplori e provi le attività. Non salva nulla.
+- **Storia:** crei il tuo personaggio e giochi 10 capitoli; poi la vita continua libera. Si salva su questo dispositivo.
 
-## Stato
-- Fase 1 (menu, modalità, salvataggio locale, auto riutilizzabili): fatta.
-- Account online (Supabase o simile): **non attivo**. `src/salvataggio.js` è l'unico punto da sostituire.
-- Da fare: editor del personaggio, Nico guida e capitoli, Chiedi a Nico, modelli GLB degli abitanti e dei luoghi.
-- Da confermare: posizioni delle attività, permessi per nomi e personaggi.
+## Dove sono le cose (`src/`)
+`storia.js` capitoli e dialoghi · `vita.js` bisogni, abilità, attività, eventi, prezzi · `avatar.js` personaggio ed editor ·
+`telefono.js` app · `salvataggio.js` salvataggi (unico punto da sostituire per l'account online) · `gioco.js` il resto.
+Modello di Nico: `modelli/nico.glb`.
+
+## Provvisorio o mancante
+- Personaggio del giocatore e abitanti: pupazzi, in attesa di modelli GLB nello stile di Nico.
+- Account online e pannello statistiche: non realizzati (servono database, sito e privacy).
+- Posizioni delle attività (in particolare Sublime Tentazione e InLab): inventate, da correggere.
+- Nessuna prova su telefoni veri.
