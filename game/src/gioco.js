@@ -710,7 +710,7 @@ function prepara(dati, daOspite) {
 const menu = schermata({
   nuova: (nome, felpa) => { prepara({ nome, felpa }, false); registra(); incontraNico(nome); },
   continua: () => { prepara(carica() || {}, false); dillo(`Bentornato${stato.nome ? ', ' + stato.nome : ''}!`); },
-  ospite: () => { prepara({}, true); dillo('Sei Nico: esplora il paese e prova le attività.'); },
+  ospite: () => { prepara({}, true); dillo('Esplora il paese e prova le attività.'); },
   qualita: (q) => {
     renderer.setPixelRatio(Math.min(devicePixelRatio, { bassa: 1, media: 1.5, alta: 2 }[q] || 2));
     sole.castShadow = q !== 'bassa'; contorniAttivi = q === 'alta';
