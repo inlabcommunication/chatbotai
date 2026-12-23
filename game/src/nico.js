@@ -7,8 +7,9 @@ const ALTEZZA = 1.95;
 const UNA_VOLTA = { Jump: 0.74, Punch: 0.35, Interact: 1.4 }; // durata in gioco, secondi
 
 let mixer = null, azioni = {}, attuale = null;
+export let nico = null;
 
-export function vestiNico(omino) {
+export function vestiNico(omino, pronto) {
   new GLTFLoader().parse(dati.slice().buffer, '', ({ scene, animations }) => {
     scene.traverse((o) => {
       if (!o.isMesh) return;
@@ -30,10 +31,8 @@ export function vestiNico(omino) {
         a.timeScale = clip.duration / UNA_VOLTA[clip.name];
       }
     }
-    // Il vecchio corpo resta nascosto: se il modello non si carica, si gioca con quello
-    for (const o of omino.children) o.visible = false;
-    omino.add(posa);
-    passa('Idle');
+    omino.add(posa); nico = posa;
+    passa('Idle'); pronto();
   }, (e) => console.error(e));
 }
 

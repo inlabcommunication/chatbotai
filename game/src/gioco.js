@@ -7,7 +7,9 @@ import { masseria, sgombra } from './masseria.js';
 import { monumenti, sgombraCastello, CASTELLO, LOCOMOTIVA } from './monumenti.js';
 import { MISSIONI } from './missioni.js';
 import { attivita, ATTIVITA } from './attivita.js';
-import { vestiNico, animaNico } from './nico.js';
+import { vestiNico, animaNico, nico } from './nico.js';
+import { carica, scrivi } from './salvataggio.js';
+import { schermata } from './schermata.js';
 import { cartone, testona } from './stile.js';
 import { OutlineEffect } from 'three/examples/jsm/effects/OutlineEffect.js';
 mappa.edifici = mappa.edifici.filter(sgombra).filter(sgombraCastello);
@@ -369,6 +371,7 @@ function persona(cMaglia, cPantaloni, cCapelli = scuro, senzaTesta = false) {
   pezzo(new THREE.CapsuleGeometry(0.23, 0.38, 4, 12), giacca, 0, 1.24, 0, corpo).scale.z = 0.7;
   pezzo(new THREE.SphereGeometry(0.17, 14, 10), pelle, 0, 1.79, 0, corpo);
   pezzo(new THREE.SphereGeometry(0.182, 14, 8, 0, 6.29, 0, 1.4), cCapelli, 0, 1.81, -0.015, corpo).rotation.x = -0.35;
+  corpo.traverse((o) => { if (o.material === giacca) o.userData.felpa = true; });
   g0.corpo = corpo; if (!senzaTesta) testona(g0, pezzo); return g0;
 }
 function cammina(g, fase, ampiezza) {
@@ -402,10 +405,10 @@ auto.v = 0; auto.tinta = tinta; return auto;
 }
 
 // Partenza: centro del paese. Si riparte da Sacramento se c'è un salvataggio.
-let salvato = null;
-try { salvato = JSON.parse(localStorage.getItem('palagianello') || 'null'); } catch {}
-const stato = salvato || { soldi: 20, energia: 50, caffe: 0 };
-const [px, pz] = salvato ? luoghi[1].pos : suStrada(0, 0);
+const nuovoStato = () => ({ soldi: 20, energia: 50, caffe: 0, missione: 0, auto: [] });
+const stato = nuovoStato();
+let ospite = true, inMenu = true;
+const [px, pz] = suStrada(0, 0);
 // Il protagonista: il modello 3D di Nico
 const omino = persona(0x16161a, 0x202229, scuro, true);
 omino.position.set(px, 0, pz);
@@ -413,10 +416,8 @@ const posto = [4, -4, 3.5, -3.5].flatMap((d) => [[px, pz + d], [px + d, pz]]).fi
 const miaAuto = macchina(0x0d3f8f); miaAuto.position.set(posto[0], 0, posto[1]);
 // Le auto che hai preso restano tue; quelle lasciate a Sacramento si ritrovano alla riapertura
 const mie = [];
-for (const a of stato.auto || []) {
-  const c = a.mia ? miaAuto : macchina(a.t);
-  c.position.set(a.x, 0, a.z); c.rotation.y = a.r; if (!a.mia) mie.push(c);
-}
+// In storia giochi col tuo personaggio (modello provvisorio), da ospite con Nico
+const provvisorio = persona(0x2e6b8f, 0x333a4a); omino.add(provvisorio);
 
 // Grafo delle strade, per traffico, passanti e carabinieri
 const nodi = new Map();
@@ -493,7 +494,7 @@ const faroMeta = new THREE.Mesh(new THREE.CylinderGeometry(2, 2, 40, 20, 1, true
 scena.add(faroMeta);
 stato.missione ||= 0;
 let tappa = 0, resta = 0, colpi = 0, serve = 0;
-const missione = () => MISSIONI[stato.missione];
+const missione = () => (ospite ? undefined : MISSIONI[stato.missione]);
 const meta = () => missione() && mete[missione().tappe[tappa].dove];
 const allaMeta = () => { const m = meta(), p = corpoAttivo().position; return m && Math.hypot(p.x - m[0], p.z - m[1]) < 10; };
 function avanza(dice) {
@@ -507,7 +508,8 @@ function miniGioco(titolo, n) {
   $('gioco').style.display = 'flex';
 }
 
-let guida = null, pausa = false, avviso = '', finoA = 0;
+let contorniAttivi = true;
+let guida = null, pausa = true, avviso = '', finoA = 0;
 const dillo = (t) => { avviso = t; finoA = performance.now() + 4000; };
 dillo('Vai da Mixò (giallo) per un caffè. A Sacramento (verde) si salva.');
 const corpoAttivo = () => guida || omino;
@@ -515,6 +517,8 @@ const corpoAttivo = () => guida || omino;
 // Comandi
 const tasti = {}; const leva = { x: 0, y: 0 };
 addEventListener('keydown', (e) => {
+  if (inMenu) return;
+  if (e.code === 'Escape') return apriMenu();
   tasti[e.code] = true;
   if (e.code === 'Space') e.preventDefault();
   if (e.repeat) return;
@@ -601,11 +605,13 @@ const SALUTI = {
 };
 // Il posto in cui ti trovi (le attività hanno un raggio comodo di 10 metri)
 const qui = () => { const p = corpoAttivo().position; return Object.keys(LIBERE).find((id) => Math.hypot(p.x - mete[id][0], p.z - mete[id][1]) < 10); };
-const sbloccata = (id) => stato.missione > LIBERE[id].dopo;
+const sbloccata = (id) => ospite || stato.missione > LIBERE[id].dopo;
 
 // Salvataggio automatico di soldi e progressi; le auto si registrano solo dormendo a casa
-function registra() { try { localStorage.setItem('palagianello', JSON.stringify(stato)); return true; } catch { return false; } }
+// Gli ospiti non salvano mai, per non toccare la partita di chi gioca la storia
+function registra() { return !ospite && scrivi(stato); }
 function salva() {
+  if (ospite) return dillo('Da ospite non si salva. Crea il tuo personaggio dal menu ☰.');
   const [sx, sz] = mete.sacramento;
   stato.energia = 100;
   stato.auto = [miaAuto, ...mie].filter((c) => Math.hypot(c.position.x - sx, c.position.z - sz) < 45)
@@ -615,9 +621,10 @@ function salva() {
 }
 let scommessa = null;
 function scommetti(id) {
-  if (stato.soldi < 1) return dillo('Ti serve 1 € per giocare.');
-  stato.soldi -= 1; scommessa = id; miniGioco(LIBERE[id].nome, LIBERE[id].colpi);
-  $('istruzioni').textContent += ' Hai puntato 1 €: se riesci ne ricevi 2.';
+  if (!ospite && stato.soldi < 1) return dillo('Ti serve 1 € per giocare.');
+  if (!ospite) stato.soldi -= 1;
+  scommessa = id; miniGioco(LIBERE[id].nome, LIBERE[id].colpi);
+  $('istruzioni').textContent += ospite ? ' Prova libera: non si vincono soldi.' : ' Hai puntato 1 €: se riesci ne ricevi 2.';
 }
 function chiudiMenu() { $('menu').style.display = 'none'; pausa = false; }
 $('dormi').onclick = () => { chiudiMenu(); salva(); };
@@ -641,10 +648,11 @@ function azione() {
   if (stelle) return dillo('Prima semina i carabinieri!');
   if (id === 'sacramento') {
     if (!sbloccata(id)) return salva();
-    pausa = true; $('menu').style.display = 'flex'; return;
+    pausa = true; $('menu').style.display = 'flex';
+    $('dormi').hidden = ospite; $('cucina').textContent = ospite ? 'Prova la cucina' : 'Cucina con Enrico (1 €)'; return;
   }
   if (sbloccata(id)) return scommetti(id);
-  dillo(SALUTI[id] + ora);
+  dillo(SALUTI[id].replace('Nico', ospite ? 'Nico' : stato.nome || 'amico') + ora);
 }
 let cursore = 0;
 function ferma() {
@@ -653,11 +661,12 @@ function ferma() {
   if (buono && ++colpi < serve) { $('istruzioni').textContent = `Bene! Ancora ${serve - colpi}.`; return; }
   pausa = false; $('gioco').style.display = 'none';
   if (scommessa) {
-    if (buono) {
+    if (buono && !ospite) {
       stato.soldi += 2;
       if (scommessa === 'mixo') { stato.energia = Math.min(100, stato.energia + 30); stato.caffe++; }
     }
     scommessa = null; registra();
+    if (ospite) return dillo(buono ? 'Riuscito!' : 'Sbagliato! Riprova quando vuoi.');
     return dillo(buono ? 'Riuscito! Hai vinto 2 €.' : 'Sbagliato! Hai perso 1 €.');
   }
   if (!buono) return dillo('Sbagliato! Premi AZIONE per riprovare.');
@@ -665,6 +674,50 @@ function ferma() {
   avanza('Ottimo lavoro!');
 }
 $('ferma').onclick = ferma;
+
+function vesti() {
+  if (nico) { nico.visible = ospite; omino.corpo.visible = false; }
+  else omino.corpo.visible = ospite;
+  provvisorio.visible = !ospite;
+  if (stato.felpa) provvisorio.traverse((o) => { if (o.userData.felpa) o.material.color.set(stato.felpa); });
+}
+function prepara(dati, daOspite) {
+  viaPattuglie();
+  for (const c of mie) scena.remove(c); mie.length = 0;
+  for (const k of Object.keys(stato)) delete stato[k];
+  Object.assign(stato, nuovoStato(), dati);
+  ospite = daOspite; inMenu = false; pausa = false; scommessa = null; guida = null;
+  tappa = 0; resta = 0; vy = 0; alto = 0; colpo = 0; gesto = 0;
+  for (const k of Object.keys(tasti)) delete tasti[k];
+  miaAuto.position.set(posto[0], 0, posto[1]); miaAuto.rotation.y = 0; miaAuto.v = 0;
+  for (const a of stato.auto) {
+    const c = a.mia ? miaAuto : macchina(a.t);
+    c.position.set(a.x, 0, a.z); c.rotation.y = a.r; if (!a.mia) mie.push(c);
+  }
+  // Chi riprende la partita si sveglia a casa
+  const [x, z] = 'soldi' in dati ? mete.sacramento : [px, pz];
+  omino.position.set(x, 0, z); omino.visible = true; vista = 0;
+  vesti();
+  $('nome-giocatore').textContent = ospite ? 'NICO' : stato.nome || 'TU';
+  $('faccia-nico').style.display = ospite ? '' : 'none';
+  $('iniziale').style.display = ospite ? 'none' : ''; $('iniziale').textContent = (stato.nome || 'T')[0].toUpperCase();
+}
+const menu = schermata({
+  nuova: (nome, felpa) => { prepara({ nome, felpa }, false); registra(); dillo(`Benvenuto a Palagianello, ${nome}! Vai da Mixò per un caffè.`); },
+  continua: () => { prepara(carica() || {}, false); dillo(`Bentornato${stato.nome ? ', ' + stato.nome : ''}!`); },
+  ospite: () => { prepara({}, true); dillo('Sei Nico: esplora il paese e prova le attività.'); },
+  qualita: (q) => {
+    renderer.setPixelRatio(Math.min(devicePixelRatio, { bassa: 1, media: 1.5, alta: 2 }[q] || 2));
+    sole.castShadow = q !== 'bassa'; contorniAttivi = q === 'alta';
+    renderer.setSize(innerWidth, innerHeight);
+  },
+});
+function apriMenu() {
+  if (inMenu || pausa) return;
+  registra(); inMenu = true; pausa = true; menu.apri();
+}
+$('pausa').onclick = apriMenu;
+menu.apri();
 for (const [id, f] of [['azione', azione], ['auto', sali], ['pugno', pugno], ['salta', salta]]) $(id).onpointerdown = f;
 
 const mini = $('mini').getContext('2d');
@@ -721,12 +774,13 @@ function guidaAuto(c, av, sx, dt) {
 
 const orologio = new THREE.Clock(); let tempo = 0, passo = 0, ultimoStile = 0;
 cartone(scena);
-vestiNico(omino);
+vestiNico(omino, () => vesti());
 const premuto = (a, b) => (tasti[a] || tasti[b] ? 1 : 0);
 renderer.setAnimationLoop(() => {
   const dt = Math.min(orologio.getDelta(), 0.05); tempo += dt; fermoDa += dt;
   const sx = leva.x + premuto('KeyD', 'ArrowRight') - premuto('KeyA', 'ArrowLeft');
   const av = -leva.y + premuto('KeyW', 'ArrowUp') - premuto('KeyS', 'ArrowDown');
+  if (inMenu) vista += dt * 0.07;
   if (pausa) { cursore = 1 - Math.abs(((tempo * 0.9) % 2) - 1); $('cursore').style.left = cursore * 98 + '%'; }
   else {
     if (guida) {
@@ -749,6 +803,9 @@ renderer.setAnimationLoop(() => {
       passo += v * dt * (v > 4 ? 1.7 : 2.6);
       cammina(omino, passo, v > 4 ? 1.1 : v ? 0.6 : 0);
       omino.corpo.rotation.x = v > 4 ? 0.18 : 0;
+      cammina(provvisorio, passo, v > 4 ? 1.1 : v ? 0.6 : 0);
+      provvisorio.corpo.rotation.x = v > 4 ? 0.18 : 0;
+      if (colpo > 0) provvisorio.braccia[1].rotation.x = -1.6 * Math.sin(colpo / 0.35 * Math.PI);
       vy -= 14 * dt; alto = Math.max(0, alto + vy * dt); if (!alto) vy = 0; omino.position.y = alto;
       if (colpo > 0) { colpo -= dt; omino.braccia[1].rotation.x = -1.6 * Math.sin(Math.max(0, colpo) / 0.35 * Math.PI); }
       gesto = v ? 0 : Math.max(0, gesto - dt);
@@ -802,15 +859,15 @@ renderer.setAnimationLoop(() => {
   const l = qui();
   if (resta > 0 && !pausa) { resta -= dt; if (resta <= 0) { tappa = 0; resta = 0; dillo('Tempo scaduto! Ricomincia la missione.'); } }
   faroMeta.visible = !!meta(); if (meta()) faroMeta.position.set(meta()[0], 20, meta()[1]);
-  $('obiettivo').textContent = missione() ? `${stato.missione + 1}/10 ${missione().tappe[tappa].testo}${resta > 0 ? ` · ${Math.ceil(resta)} s` : ''}` : 'Tutte le missioni completate!';
-  $('soldi').textContent = `${stato.soldi} €`;
+  $('obiettivo').textContent = ospite ? 'Ospite · esplora Palagianello' : missione() ? `${stato.missione + 1}/10 ${missione().tappe[tappa].testo}${resta > 0 ? ` · ${Math.ceil(resta)} s` : ''}` : 'Tutte le missioni completate!';
+  $('soldi').textContent = ospite ? 'Visita guidata' : `${stato.soldi} €`;
   $('barra-vita').style.width = `${Math.round(stato.energia)}%`;
   $('extra').textContent = `${guida ? Math.round(Math.abs(guida.v) * 3.6) + ' km/h ' : ''}${'★'.repeat(stelle)}`;
-  const testo = allaMeta() ? 'Missione: premi AZIONE (E)' : l && !guida && performance.now() >= finoA && (l === 'sacramento' || sbloccata(l)) ? `${l === 'sacramento' ? 'Casa tua' : LIBERE[l].nome + ' (1 €)'}: premi AZIONE (E)` : performance.now() < finoA ? avviso : '';
+  const testo = allaMeta() ? 'Missione: premi AZIONE (E)' : l && !guida && performance.now() >= finoA && (l === 'sacramento' || sbloccata(l)) ? `${l === 'sacramento' ? (ospite ? 'Masseria Sacramento' : 'Casa tua') : LIBERE[l].nome + (ospite ? ' (prova)' : ' (1 €)')}: premi AZIONE (E)` : performance.now() < finoA ? avviso : '';
   $('msg').textContent = testo; $('msg').style.display = testo ? '' : 'none';
   disegnaMini(p);
   mostraVia(p);
   if (tempo - ultimoStile > 0.5) { ultimoStile = tempo; cartone(scena); }
-  contorni.render(scena, camera);
+  if (contorniAttivi) contorni.render(scena, camera); else renderer.render(scena, camera);
 });
-window.__gioco = { calmati: viaPattuglie, meta, mete, camera, gira: (a) => { vista = a; fermoDa = 0; }, strade: mappa.strade, omino, auto: miaAuto, luoghi, stato, passanti, traffico, pattuglie, info: () => ({ stelle, guida: guida && Math.round(guida.v * 3.6) }) };
+window.__gioco = { calmati: viaPattuglie, entra: (tipo) => { $('schermata').hidden = true; document.body.classList.remove('in-menu'); prepara(tipo === 'storia' ? carica() || { nome: 'Prova' } : {}, tipo !== 'storia'); }, meta, mete, camera, gira: (a) => { vista = a; fermoDa = 0; }, strade: mappa.strade, omino, auto: miaAuto, luoghi, stato, passanti, traffico, pattuglie, info: () => ({ stelle, guida: guida && Math.round(guida.v * 3.6) }) };

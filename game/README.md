@@ -10,4 +10,12 @@ Su telefono: leva a sinistra (tutta spinta = corsa), trascina lo schermo per la 
 
 Mappa: © OpenStreetMap contributors (ODbL). Per aggiornarla: `python3 mappa.py estratto.osm`.
 
-Da fare: ArteOro, padel, Giuan Mik e la spiaggia. Da confermare: posizione di Mixò, permessi per nomi e personaggi.
+## Modalità
+- **Ospite:** sei Nico, esplori e provi tutte le attività. Non salva nulla.
+- **Storia:** scegli nome e felpa (personaggio provvisorio). Missioni, soldi, auto; si salva a Masseria Sacramento e in automatico.
+
+## Stato
+- Fase 1 (menu, modalità, salvataggio locale, auto riutilizzabili): fatta.
+- Account online (Supabase o simile): **non attivo**. `src/salvataggio.js` è l'unico punto da sostituire.
+- Da fare: editor del personaggio, Nico guida e capitoli, Chiedi a Nico, modelli GLB degli abitanti e dei luoghi.
+- Da confermare: posizioni delle attività, permessi per nomi e personaggi.
