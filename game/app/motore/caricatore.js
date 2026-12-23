@@ -1,0 +1,64 @@
+// Carica le risorse del gioco. La pagina pubblica non serve .glb/.bin: i modelli viaggiano in "pacchi" .json (base64).
+// Nella versione in un file solo le risorse stanno gia dentro la pagina, in globalThis.__PACCHI[percorso].
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { clone as clonaScheletro } from 'three/examples/jsm/utils/SkeletonUtils.js';
+
+export const progresso = { chiesti: 0, fatti: 0, byte: 0, errori: [], ascolta: [] };
+const avvisa = () => progresso.ascolta.forEach(f => f(progresso));
+export const BASE = { url: './risorse/' };
+const attesa = ms => new Promise(r => setTimeout(r, ms));
+
+export function daBase64(s) {
+  if (Uint8Array.fromBase64) return Uint8Array.fromBase64(s);
+  const t = atob(s), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u;
+}
+async function prendi(percorso, come) {
+  progresso.chiesti++; avvisa();
+  try {
+    const dentro = globalThis.__PACCHI?.[percorso];
+    if (dentro !== undefined) return come === 'json' ? (typeof dentro === 'string' ? JSON.parse(dentro) : dentro) : daBase64(dentro).buffer;
+    for (let volta = 0; ; volta++) {
+      try {
+        const r = await fetch(BASE.url + percorso); if (!r.ok) throw new Error(r.status + ' ' + percorso);
+        return come === 'json' ? await r.json() : await r.arrayBuffer();
+      } catch (e) { if (volta >= 2) throw e; await attesa(400 * (volta + 1)); }
+    }
+  } catch (e) { progresso.errori.push(String(e.message || e)); throw e; }
+  finally { progresso.fatti++; avvisa(); }
+}
+const cache = new Map(), unaVolta = (k, f) => { if (!cache.has(k)) cache.set(k, f().catch(e => { cache.delete(k); throw e; })); return cache.get(k); };
+/** Contenuto di risorse/<nome>.json */
+export const pacco = nome => unaVolta('p:' + nome, () => prendi(nome + '.json', 'json'));
+export const dimentica = nome => { cache.delete('p:' + nome); cache.delete('m:' + nome); };
+
+/** Vettori numerici: {vie:{nome:{t:'f32',o:byte,n:quanti}}, dati:base64[, compresso:'deflate']} -> {nome: Float32Array...} */
+const TIPI = { f32: Float32Array, i16: Int16Array, u16: Uint16Array, i8: Int8Array, u8: Uint8Array, u32: Uint32Array, i32: Int32Array };
+export async function vettori(p) {
+  let b = daBase64(p.dati);
+  if (p.compresso) b = new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream(p.compresso))).arrayBuffer());
+  const r = {}; for (const [k, v] of Object.entries(p.vie)) { const T = TIPI[v.t]; r[k] = new T(b.buffer.slice(b.byteOffset + v.o, b.byteOffset + v.o + v.n * T.BYTES_PER_ELEMENT)); }
+  return r;
+}
+const gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+// le immagini dei modelli passano da <img>, non da fetch(blob:), che la pagina pubblica potrebbe rifiutare
+gltf.register(parser => { parser.textureLoader = new THREE.TextureLoader(parser.options.manager); return { name: 'IMMAGINI_DA_IMG' }; });
+/** risorse/<nome>.json -> {scena, animazioni, meta}. La scena e' condivisa: usa copia() per metterla nel mondo piu volte. */
+export const modello = nome => unaVolta('m:' + nome, async () => {
+  const p = await pacco(nome), g = await gltf.parseAsync(daBase64(p.dati).buffer, '');
+  cache.delete('p:' + nome); return { scena: g.scene, animazioni: g.animations, meta: p.meta || {}, nome };
+});
+export const copia = m => clonaScheletro(m.scena || m);
+const immagini = new Map();
+/** Texture da risorse/<file>. opzioni: {colore:true, ripeti:true, aniso:8} */
+export function immagine(file, o = {}) {
+  const k = file + JSON.stringify(o); if (immagini.has(k)) return immagini.get(k);
+  const dentro = globalThis.__PACCHI?.[file], tipo = file.endsWith('png') ? 'png' : file.endsWith('jpg') ? 'jpeg' : 'webp';
+  progresso.chiesti++; const fine = () => { progresso.fatti++; avvisa(); };
+  const t = new THREE.TextureLoader().load(dentro ? `data:image/${tipo};base64,${dentro}` : BASE.url + file, fine, undefined, () => { progresso.errori.push('immagine ' + file); fine(); });
+  t.colorSpace = o.colore ? THREE.SRGBColorSpace : THREE.NoColorSpace; if (o.ripeti !== false) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = o.aniso || 4; t.flipY = false;
+  immagini.set(k, t); return t;
+}
+/** Suono: ArrayBuffer di risorse/<file> (mp3) */
+export const suono = file => unaVolta('s:' + file, () => prendi(file, 'byte'));

@@ -1,0 +1,800 @@
+{
+"nota": "Scheletro unico del gioco. Metri, y in alto, +z davanti, sinistra del corpo = +x. A riposo tutte le ossa hanno rotazione identita: conta solo la posizione. I personaggi e le animazioni passano da scheletro.mjs, che li porta a questo riposo.",
+"ossa": [
+{
+"nome": "Root",
+"padre": null,
+"pos": [
+0.0,
+0.00034,
+0.0
+],
+"coda": [
+0.0,
+0.00034,
+-0.02658
+],
+"figlio": null
+},
+{
+"nome": "pelvis",
+"padre": "Root",
+"pos": [
+0.0,
+1.04278,
+0.00742
+],
+"coda": [
+0.0,
+1.1343,
+-0.02631
+],
+"figlio": "spine_01"
+},
+{
+"nome": "spine_01",
+"padre": "pelvis",
+"pos": [
+0.0,
+1.1343,
+-0.02631
+],
+"coda": [
+0.0,
+1.20672,
+-0.01573
+],
+"figlio": "spine_02"
+},
+{
+"nome": "spine_02",
+"padre": "spine_01",
+"pos": [
+0.0,
+1.20672,
+-0.01573
+],
+"coda": [
+0.0,
+1.27597,
+-0.02386
+],
+"figlio": "spine_03"
+},
+{
+"nome": "spine_03",
+"padre": "spine_02",
+"pos": [
+0.0,
+1.27597,
+-0.02386
+],
+"coda": [
+0.0,
+1.42585,
+-0.04775
+],
+"figlio": "neck_01"
+},
+{
+"nome": "clavicle_l",
+"padre": "spine_03",
+"pos": [
+0.02463,
+1.56567,
+0.03099
+],
+"coda": [
+0.21152,
+1.53565,
+0.02277
+],
+"figlio": "upperarm_l"
+},
+{
+"nome": "upperarm_l",
+"padre": "clavicle_l",
+"pos": [
+0.21152,
+1.53565,
+0.02277
+],
+"coda": [
+0.39629,
+1.32236,
+0.0233
+],
+"figlio": "lowerarm_l"
+},
+{
+"nome": "lowerarm_l",
+"padre": "upperarm_l",
+"pos": [
+0.39629,
+1.32236,
+0.0233
+],
+"coda": [
+0.53918,
+1.18559,
+0.22625
+],
+"figlio": "hand_l"
+},
+{
+"nome": "hand_l",
+"padre": "lowerarm_l",
+"pos": [
+0.53918,
+1.18559,
+0.22625
+],
+"coda": [
+0.55253,
+1.16814,
+0.25868
+],
+"figlio": "middle_01_l"
+},
+{
+"nome": "index_01_l",
+"padre": "hand_l",
+"pos": [
+0.57193,
+1.14171,
+0.3403
+],
+"coda": [
+0.57565,
+1.12434,
+0.36559
+],
+"figlio": "index_02_l"
+},
+{
+"nome": "index_02_l",
+"padre": "index_01_l",
+"pos": [
+0.57565,
+1.12434,
+0.36559
+],
+"coda": [
+0.57504,
+1.10545,
+0.38619
+],
+"figlio": "index_03_l"
+},
+{
+"nome": "index_03_l",
+"padre": "index_02_l",
+"pos": [
+0.57504,
+1.10545,
+0.38619
+],
+"coda": [
+0.57126,
+1.08312,
+0.40755
+],
+"figlio": null
+},
+{
+"nome": "middle_01_l",
+"padre": "hand_l",
+"pos": [
+0.59117,
+1.1277,
+0.31996
+],
+"coda": [
+0.59982,
+1.09739,
+0.34563
+],
+"figlio": "middle_02_l"
+},
+{
+"nome": "middle_02_l",
+"padre": "middle_01_l",
+"pos": [
+0.59982,
+1.09739,
+0.34563
+],
+"coda": [
+0.60285,
+1.07308,
+0.36645
+],
+"figlio": "middle_03_l"
+},
+{
+"nome": "middle_03_l",
+"padre": "middle_02_l",
+"pos": [
+0.60285,
+1.07308,
+0.36645
+],
+"coda": [
+0.60305,
+1.04738,
+0.38509
+],
+"figlio": null
+},
+{
+"nome": "pinky_01_l",
+"padre": "hand_l",
+"pos": [
+0.60188,
+1.10663,
+0.27688
+],
+"coda": [
+0.60897,
+1.08452,
+0.28685
+],
+"figlio": "pinky_02_l"
+},
+{
+"nome": "pinky_02_l",
+"padre": "pinky_01_l",
+"pos": [
+0.60897,
+1.08452,
+0.28685
+],
+"coda": [
+0.61144,
+1.06779,
+0.29446
+],
+"figlio": "pinky_03_l"
+},
+{
+"nome": "pinky_03_l",
+"padre": "pinky_02_l",
+"pos": [
+0.61144,
+1.06779,
+0.29446
+],
+"coda": [
+0.61412,
+1.04618,
+0.30331
+],
+"figlio": null
+},
+{
+"nome": "ring_01_l",
+"padre": "hand_l",
+"pos": [
+0.6002,
+1.11823,
+0.29959
+],
+"coda": [
+0.6109,
+1.08925,
+0.31742
+],
+"figlio": "ring_02_l"
+},
+{
+"nome": "ring_02_l",
+"padre": "ring_01_l",
+"pos": [
+0.6109,
+1.08925,
+0.31742
+],
+"coda": [
+0.61638,
+1.0652,
+0.33356
+],
+"figlio": "ring_03_l"
+},
+{
+"nome": "ring_03_l",
+"padre": "ring_02_l",
+"pos": [
+0.61638,
+1.0652,
+0.33356
+],
+"coda": [
+0.61945,
+1.03738,
+0.34786
+],
+"figlio": null
+},
+{
+"nome": "thumb_01_l",
+"padre": "hand_l",
+"pos": [
+0.54112,
+1.17861,
+0.2794
+],
+"coda": [
+0.51604,
+1.16886,
+0.30448
+],
+"figlio": "thumb_02_l"
+},
+{
+"nome": "thumb_02_l",
+"padre": "thumb_01_l",
+"pos": [
+0.51604,
+1.16886,
+0.30448
+],
+"coda": [
+0.50083,
+1.15423,
+0.34266
+],
+"figlio": "thumb_03_l"
+},
+{
+"nome": "thumb_03_l",
+"padre": "thumb_02_l",
+"pos": [
+0.50083,
+1.15423,
+0.34266
+],
+"coda": [
+0.4947,
+1.13449,
+0.36778
+],
+"figlio": null
+},
+{
+"nome": "clavicle_r",
+"padre": "spine_03",
+"pos": [
+-0.02463,
+1.56567,
+0.03099
+],
+"coda": [
+-0.21152,
+1.53565,
+0.02277
+],
+"figlio": "upperarm_r"
+},
+{
+"nome": "upperarm_r",
+"padre": "clavicle_r",
+"pos": [
+-0.21152,
+1.53565,
+0.02277
+],
+"coda": [
+-0.39629,
+1.32236,
+0.0233
+],
+"figlio": "lowerarm_r"
+},
+{
+"nome": "lowerarm_r",
+"padre": "upperarm_r",
+"pos": [
+-0.39629,
+1.32236,
+0.0233
+],
+"coda": [
+-0.53918,
+1.18559,
+0.22625
+],
+"figlio": "hand_r"
+},
+{
+"nome": "hand_r",
+"padre": "lowerarm_r",
+"pos": [
+-0.53918,
+1.18559,
+0.22625
+],
+"coda": [
+-0.55253,
+1.16814,
+0.25868
+],
+"figlio": "middle_01_r"
+},
+{
+"nome": "index_01_r",
+"padre": "hand_r",
+"pos": [
+-0.57193,
+1.14171,
+0.3403
+],
+"coda": [
+-0.57565,
+1.12434,
+0.36559
+],
+"figlio": "index_02_r"
+},
+{
+"nome": "index_02_r",
+"padre": "index_01_r",
+"pos": [
+-0.57565,
+1.12434,
+0.36559
+],
+"coda": [
+-0.57504,
+1.10545,
+0.38619
+],
+"figlio": "index_03_r"
+},
+{
+"nome": "index_03_r",
+"padre": "index_02_r",
+"pos": [
+-0.57504,
+1.10545,
+0.38619
+],
+"coda": [
+-0.57126,
+1.08312,
+0.40755
+],
+"figlio": null
+},
+{
+"nome": "middle_01_r",
+"padre": "hand_r",
+"pos": [
+-0.59117,
+1.1277,
+0.31996
+],
+"coda": [
+-0.59982,
+1.09739,
+0.34563
+],
+"figlio": "middle_02_r"
+},
+{
+"nome": "middle_02_r",
+"padre": "middle_01_r",
+"pos": [
+-0.59982,
+1.09739,
+0.34563
+],
+"coda": [
+-0.60285,
+1.07308,
+0.36645
+],
+"figlio": "middle_03_r"
+},
+{
+"nome": "middle_03_r",
+"padre": "middle_02_r",
+"pos": [
+-0.60285,
+1.07308,
+0.36645
+],
+"coda": [
+-0.60305,
+1.04738,
+0.38509
+],
+"figlio": null
+},
+{
+"nome": "pinky_01_r",
+"padre": "hand_r",
+"pos": [
+-0.60188,
+1.10663,
+0.27688
+],
+"coda": [
+-0.60897,
+1.08452,
+0.28685
+],
+"figlio": "pinky_02_r"
+},
+{
+"nome": "pinky_02_r",
+"padre": "pinky_01_r",
+"pos": [
+-0.60897,
+1.08452,
+0.28685
+],
+"coda": [
+-0.61144,
+1.06779,
+0.29446
+],
+"figlio": "pinky_03_r"
+},
+{
+"nome": "pinky_03_r",
+"padre": "pinky_02_r",
+"pos": [
+-0.61144,
+1.06779,
+0.29446
+],
+"coda": [
+-0.61412,
+1.04618,
+0.30331
+],
+"figlio": null
+},
+{
+"nome": "ring_01_r",
+"padre": "hand_r",
+"pos": [
+-0.6002,
+1.11823,
+0.29959
+],
+"coda": [
+-0.6109,
+1.08925,
+0.31742
+],
+"figlio": "ring_02_r"
+},
+{
+"nome": "ring_02_r",
+"padre": "ring_01_r",
+"pos": [
+-0.6109,
+1.08925,
+0.31742
+],
+"coda": [
+-0.61638,
+1.0652,
+0.33356
+],
+"figlio": "ring_03_r"
+},
+{
+"nome": "ring_03_r",
+"padre": "ring_02_r",
+"pos": [
+-0.61638,
+1.0652,
+0.33356
+],
+"coda": [
+-0.61945,
+1.03738,
+0.34786
+],
+"figlio": null
+},
+{
+"nome": "thumb_01_r",
+"padre": "hand_r",
+"pos": [
+-0.54112,
+1.17861,
+0.2794
+],
+"coda": [
+-0.51604,
+1.16886,
+0.30448
+],
+"figlio": "thumb_02_r"
+},
+{
+"nome": "thumb_02_r",
+"padre": "thumb_01_r",
+"pos": [
+-0.51604,
+1.16886,
+0.30448
+],
+"coda": [
+-0.50083,
+1.15423,
+0.34266
+],
+"figlio": "thumb_03_r"
+},
+{
+"nome": "thumb_03_r",
+"padre": "thumb_02_r",
+"pos": [
+-0.50083,
+1.15423,
+0.34266
+],
+"coda": [
+-0.4947,
+1.13449,
+0.36778
+],
+"figlio": null
+},
+{
+"nome": "neck_01",
+"padre": "spine_03",
+"pos": [
+0.0,
+1.64535,
+0.01565
+],
+"coda": [
+0.0,
+1.74859,
+0.0474
+],
+"figlio": "head"
+},
+{
+"nome": "head",
+"padre": "neck_01",
+"pos": [
+0.0,
+1.74859,
+0.0474
+],
+"coda": [
+0.0,
+1.91082,
+0.04671
+],
+"figlio": null
+},
+{
+"nome": "thigh_l",
+"padre": "pelvis",
+"pos": [
+0.11659,
+1.03609,
+-0.00348
+],
+"coda": [
+0.15926,
+0.54645,
+0.03268
+],
+"figlio": "calf_l"
+},
+{
+"nome": "calf_l",
+"padre": "thigh_l",
+"pos": [
+0.15926,
+0.54645,
+0.03268
+],
+"coda": [
+0.20907,
+0.07902,
+0.01525
+],
+"figlio": "foot_l"
+},
+{
+"nome": "foot_l",
+"padre": "calf_l",
+"pos": [
+0.20907,
+0.07902,
+0.01525
+],
+"coda": [
+0.21204,
+0.00891,
+0.15492
+],
+"figlio": "ball_l"
+},
+{
+"nome": "ball_l",
+"padre": "foot_l",
+"pos": [
+0.21204,
+0.00891,
+0.15492
+],
+"coda": [
+0.20745,
+0.01558,
+0.23386
+],
+"figlio": null
+},
+{
+"nome": "thigh_r",
+"padre": "pelvis",
+"pos": [
+-0.11659,
+1.03609,
+-0.00348
+],
+"coda": [
+-0.15926,
+0.54645,
+0.03268
+],
+"figlio": "calf_r"
+},
+{
+"nome": "calf_r",
+"padre": "thigh_r",
+"pos": [
+-0.15926,
+0.54645,
+0.03268
+],
+"coda": [
+-0.20907,
+0.07902,
+0.01525
+],
+"figlio": "foot_r"
+},
+{
+"nome": "foot_r",
+"padre": "calf_r",
+"pos": [
+-0.20907,
+0.07902,
+0.01525
+],
+"coda": [
+-0.21204,
+0.00891,
+0.15492
+],
+"figlio": "ball_r"
+},
+{
+"nome": "ball_r",
+"padre": "foot_r",
+"pos": [
+-0.21204,
+0.00891,
+0.15492
+],
+"coda": [
+-0.20745,
+0.01558,
+0.23386
+],
+"figlio": null
+}
+]
+}
