@@ -22,9 +22,9 @@ canvas{display:block}
 #credito{position:fixed;left:50%;bottom:2px;transform:translateX(-50%);font-size:10px;background:#fff9;padding:0 4px;white-space:nowrap}
 @media (max-height:500px){#mini{width:100px;height:100px}.btn{width:70px;height:70px}#azione{bottom:20px}#auto{bottom:100px}#pugno{bottom:20px;right:104px}#salta{bottom:100px;right:104px}#msg{top:70px}}
 </style></head><body>
-<div id="stato" class="box"></div><canvas id="mini" width="280" height="280"></canvas><div id="msg" class="box"></div>
+<div id="stato" class="box"></div><div id="obiettivo" class="box" style="left:10px;top:58px;max-width:55vw;color:#ff9ccd"></div><canvas id="mini" width="280" height="280"></canvas><div id="msg" class="box"></div>
 <div id="joy"><div id="pomello"></div></div>
 <button id="auto" class="btn">AUTO</button><button id="azione" class="btn">AZIONE</button><button id="pugno" class="btn">PUGNO</button><button id="salta" class="btn">SALTA</button>
-<div id="gioco"><div><b>Caffè da Mixò</b><p>Ferma la tazzina quando il segno è nel verde.</p><div id="barra"><div id="zona"></div><div id="cursore"></div></div><button id="ferma">Ferma!</button></div></div>
+<div id="gioco"><div><b id="titolo"></b><p id="istruzioni"></p><div id="barra"><div id="zona"></div><div id="cursore"></div></div><button id="ferma">Ferma!</button></div></div>
 <div id="credito">Dati mappa © OpenStreetMap contributors</div>
 <script src="gioco.js"></script></body></html>

@@ -4,7 +4,9 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import mappa from './mappa.json';
 import { masseria, sgombra } from './masseria.js';
-mappa.edifici = mappa.edifici.filter(sgombra);
+import { monumenti, sgombraCastello, CASTELLO, LOCOMOTIVA } from './monumenti.js';
+import { MISSIONI } from './missioni.js';
+mappa.edifici = mappa.edifici.filter(sgombra).filter(sgombraCastello);
 
 const $ = (id) => document.getElementById(id);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -13,17 +15,17 @@ document.body.prepend(renderer.domElement);
 const scena = new THREE.Scene();
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.95;
-scena.fog = new THREE.Fog(0xc9dcec, 180, 800);
+scena.fog = new THREE.Fog(0xe9bd94, 140, 750);
 const camera = new THREE.PerspectiveCamera(60, 1, 0.5, 1500);
 const ridimensiona = () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
 addEventListener('resize', ridimensiona); ridimensiona();
 const riflessi = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
 const cielo = new THREE.Mesh(new THREE.SphereGeometry(1200, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false,
   vertexShader: 'varying vec3 v; void main(){ v = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-  fragmentShader: 'varying vec3 v; void main(){ float h = clamp(normalize(v).y, 0.0, 1.0); gl_FragColor = vec4(mix(vec3(0.60,0.72,0.84), vec3(0.09,0.25,0.62), pow(h,0.6)), 1.0); #include <colorspace_fragment> }'.replace(' #include <colorspace_fragment> ', '\n#include <colorspace_fragment>\n') }));
+  fragmentShader: 'varying vec3 v; void main(){ float h = clamp(normalize(v).y, 0.0, 1.0); gl_FragColor = vec4(mix(vec3(0.95,0.62,0.36), vec3(0.16,0.26,0.52), pow(h,0.6)), 1.0); #include <colorspace_fragment> }'.replace(' #include <colorspace_fragment> ', '\n#include <colorspace_fragment>\n') }));
 scena.add(cielo);
-scena.add(new THREE.HemisphereLight(0xcfe3ff, 0x8a7458, 1.3));
-const sole = new THREE.DirectionalLight(0xffe6bd, 2.6); scena.add(sole, sole.target);
+scena.add(new THREE.HemisphereLight(0xc4ccf0, 0x8a6448, 1.25));
+const sole = new THREE.DirectionalLight(0xffc891, 2.9); scena.add(sole, sole.target);
 sole.castShadow = true; sole.shadow.mapSize.set(2048, 2048); sole.shadow.bias = -0.0004; sole.shadow.normalBias = 0.05;
 Object.assign(sole.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, near: 1, far: 400 });
 
@@ -45,7 +47,7 @@ function piano(poligono, y, materiale) {
   g.rotateX(-Math.PI / 2); g.translate(0, y, 0);
   const m = new THREE.Mesh(g, materiale); m.receiveShadow = true; scena.add(m);
 }
-const suolo = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), suoloReale('#9c7453', 600, 0.09));
+const suolo = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), suoloReale('#9a805f', 600, 0.09));
 suolo.rotation.x = -Math.PI / 2; suolo.position.y = -0.1; suolo.receiveShadow = true; scena.add(suolo);
 const prato = suoloReale('#57703a', 0.12, 0.12);
 mappa.verde.forEach((p) => piano(p, 0.02, prato));
@@ -289,11 +291,13 @@ istanze(mergeGeometries([[0, 5, 0, 2.3], [1.4, 4.6, 0.4, 1.6], [-1.3, 4.7, -0.5,
   new THREE.MeshStandardMaterial({ color: 0x3d5a2b, roughness: 1, flatShading: true }), pini);
 mappa.edifici.push(...masseria({ scena, trama, grana, istanze, sullAsfalto, caso }));
 
+mappa.edifici.push(...monumenti({ scena, trama, grana }));
+
 // Colline azzurrine all'orizzonte
 const colline = new THREE.CylinderGeometry(1100, 1100, 1, 180, 1, true);
 const c0 = colline.attributes.position;
 for (let i = 0; i < c0.count; i++) { const a = Math.atan2(c0.getZ(i), c0.getX(i)); c0.setY(i, c0.getY(i) > 0 ? 45 + 18 * Math.sin(a * 5) + 9 * Math.sin(a * 13 + 1) : -5); }
-const orizzonte = new THREE.Mesh(colline, new THREE.MeshBasicMaterial({ color: 0x8ea6bf, side: THREE.BackSide, fog: false }));
+const orizzonte = new THREE.Mesh(colline, new THREE.MeshBasicMaterial({ color: 0x9d8a9e, side: THREE.BackSide, fog: false }));
 scena.add(orizzonte);
 
 function pezzo(geometria, materiale, x, y, z, padre) {
@@ -435,6 +439,30 @@ function verso(da, p) {
   return prima.get(da) || da.v[0];
 }
 
+const mete = {
+  mixo: luoghi[0].pos, sacramento: luoghi[1].pos,
+  ottica: suStrada(-40, -120), arteoro: suStrada(60, 60),
+  locomotiva: suStrada(...LOCOMOTIVA), castello: suStrada(CASTELLO[0], CASTELLO[1] + 20),
+  santuario: suStrada(-225, -715), comune: suStrada(53, -287),
+};
+const faroMeta = new THREE.Mesh(new THREE.CylinderGeometry(2, 2, 40, 20, 1, true), new THREE.MeshBasicMaterial({ color: 0xff2d95, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false }));
+scena.add(faroMeta);
+stato.missione ||= 0;
+let tappa = 0, resta = 0, colpi = 0, serve = 0;
+const missione = () => MISSIONI[stato.missione];
+const meta = () => missione() && mete[missione().tappe[tappa].dove];
+const allaMeta = () => { const m = meta(), p = corpoAttivo().position; return m && Math.hypot(p.x - m[0], p.z - m[1]) < 7; };
+function avanza(dice) {
+  const m = missione(); tappa++;
+  if (tappa >= m.tappe.length) { stato.soldi += m.premio; stato.missione++; tappa = 0; resta = 0; dillo(`Missione "${m.nome}" completata: +${m.premio} €. ${dice || ''}`); return; }
+  resta = m.tappe[tappa].tempo || 0; dillo(dice || m.tappe[tappa].testo);
+}
+function miniGioco(titolo, n) {
+  serve = n; colpi = 0; pausa = true;
+  $('titolo').textContent = titolo; $('istruzioni').textContent = n > 1 ? `Ferma il segno nel verde per ${n} volte di fila.` : 'Ferma il segno quando è nel verde.';
+  $('gioco').style.display = 'flex';
+}
+
 let guida = null, pausa = false, avviso = '', finoA = 0;
 const dillo = (t) => { avviso = t; finoA = performance.now() + 4000; };
 dillo('Vai da Mixò (giallo) per un caffè. A Sacramento (verde) si salva.');
@@ -514,6 +542,13 @@ const vicino = () => luoghi.find((l) => { const p = corpoAttivo().position; retu
 function azione() {
   if (pausa) return;
   const l = vicino();
+  if (allaMeta()) {
+    const t = missione().tappe[tappa];
+    if (guida) return dillo('Scendi prima dalla macchina.');
+    if (stelle) return dillo('Prima semina i carabinieri!');
+    if (t.colpi) return miniGioco(t.testo, t.colpi);
+    return avanza(t.dice);
+  }
   if (!l) return dillo('Qui non c\'è niente da fare.');
   if (guida) return dillo('Scendi prima dalla macchina.');
   if (stelle) return dillo('Prima semina i carabinieri!');
@@ -522,12 +557,20 @@ function azione() {
     return dillo('Hai mangiato e dormito. Partita salvata!');
   }
   if (stato.soldi < 1) return dillo('Non hai i soldi per il caffè.');
-  pausa = true; $('gioco').style.display = 'flex';
+  miniGioco('Caffè da Mixò', 0);
 }
 let cursore = 0;
 function ferma() {
   if (!pausa) return;
   const buono = cursore > 0.42 && cursore < 0.58;
+  if (serve) {
+    const t = missione().tappe[tappa];
+    if (buono && ++colpi < serve) { $('istruzioni').textContent = `Bene! Ancora ${serve - colpi}.`; return; }
+    pausa = false; $('gioco').style.display = 'none';
+    if (!buono) return dillo('Sbagliato! Premi AZIONE per riprovare.');
+    if (t.dove === 'mixo') { stato.soldi -= 1; stato.energia = Math.min(100, stato.energia + 30); stato.caffe++; }
+    return avanza('Ottimo lavoro!');
+  }
   stato.soldi -= 1; stato.energia = Math.min(100, stato.energia + (buono ? 30 : 10));
   if (buono) stato.caffe++;
   pausa = false; $('gioco').style.display = 'none';
@@ -549,6 +592,7 @@ function disegnaMini(p) {
   for (const s of mappa.strade) { mini.lineWidth = s.w; mini.beginPath(); s.p.forEach(([x, z], i) => (i ? mini.lineTo(x, z) : mini.moveTo(x, z))); mini.stroke(); }
   mini.setTransform(1, 0, 0, 1, 0, 0);
   for (const l of luoghi) punto(p, l.pos[0], l.pos[1], '#' + l.colore.toString(16).padStart(6, '0'), 11, true);
+  if (meta()) punto(p, meta()[0], meta()[1], '#ff2d95', 12, true);
   punto(p, miaAuto.position.x, miaAuto.position.z, '#0d3f8f', 7, true);
   for (const c of pattuglie) punto(p, c.position.x, c.position.z, '#f00', 9, true);
   punto(p, p.x, p.z, '#c0392b', 8);
@@ -564,6 +608,10 @@ function guidaAuto(c, av, sx, dt) {
   c.rotation.y -= sx * dt * (frena ? 3 : 2) * Math.max(-1, Math.min(1, c.v / 7)) * (1 - Math.min(0.5, Math.abs(c.v) / 60));
   const x = c.position.x + Math.sin(c.rotation.y) * c.v * dt, z = c.position.z + Math.cos(c.rotation.y) * c.v * dt;
   if (libero(x, z, 1.1)) c.position.set(x, 0, z); else c.v *= -0.25;
+  // Derapata: col freno a mano in curva l'auto scivola verso l'esterno
+  c.lato = (c.lato || 0) * Math.max(0, 1 - dt * 3) + (frena ? sx * Math.abs(c.v) * dt * 2.5 : 0);
+  const lx = c.position.x + Math.cos(c.rotation.y) * c.lato * dt, lz = c.position.z - Math.sin(c.rotation.y) * c.lato * dt;
+  if (libero(lx, lz, 1.1)) c.position.set(lx, 0, lz);
   for (const o of [miaAuto, ...parcheggiate, ...traffico, ...pattuglie]) if (o !== c) {
     const dx = c.position.x - o.position.x, dz = c.position.z - o.position.z, d = Math.hypot(dx, dz);
     if (d < 2.6 && d > 0) { c.position.x += (dx / d) * (2.6 - d); c.position.z += (dz / d) * (2.6 - d); c.v *= 0.9; }
@@ -641,17 +689,20 @@ renderer.setAnimationLoop(() => {
     }
   }
   const p = corpoAttivo().position, d = guida ? 9 + Math.abs(guida.v) * 0.12 : 4.8;
-  sole.position.set(p.x + 60, 90, p.z + 40); sole.target.position.copy(p); cielo.position.copy(p); orizzonte.position.set(p.x, 0, p.z);
+  sole.position.set(p.x - 100, 55, p.z + 45); sole.target.position.copy(p); cielo.position.copy(p); orizzonte.position.set(p.x, 0, p.z);
   // La telecamera si avvicina se un edificio la coprirebbe
   const oriz = Math.cos(alzo) * d;
   let k = 1.2; while (k < oriz && !dentro(p.x - Math.sin(vista) * (k + 0.6), p.z - Math.cos(vista) * (k + 0.6))) k += 0.4;
   camera.position.lerp(new THREE.Vector3(p.x - Math.sin(vista) * k, (guida ? 2 : 1.7) + Math.sin(alzo) * d + (oriz - k) * 0.5, p.z - Math.cos(vista) * k), Math.min(1, dt * 10));
   camera.lookAt(p.x, guida ? 1.4 : 1.7, p.z);
   const l = vicino();
+  if (resta > 0 && !pausa) { resta -= dt; if (resta <= 0) { tappa = 0; resta = 0; dillo('Tempo scaduto! Ricomincia la missione.'); } }
+  faroMeta.visible = !!meta(); if (meta()) faroMeta.position.set(meta()[0], 20, meta()[1]);
+  $('obiettivo').textContent = missione() ? `${stato.missione + 1}/10 ${missione().tappe[tappa].testo}${resta > 0 ? ` · ${Math.ceil(resta)} s` : ''}` : 'Tutte le missioni completate!';
   $('stato').textContent = `${stato.soldi} €  |  Energia ${Math.round(stato.energia)}  |  Caffè ${stato.caffe}${guida ? `  |  ${Math.round(Math.abs(guida.v) * 3.6)} km/h` : ''}${stelle ? '  |  ' + '★'.repeat(stelle) : ''}`;
-  const testo = l ? `${l.nome}: premi AZIONE (E)` : performance.now() < finoA ? avviso : '';
+  const testo = allaMeta() ? 'Missione: premi AZIONE (E)' : l ? `${l.nome}: premi AZIONE (E)` : performance.now() < finoA ? avviso : '';
   $('msg').textContent = testo; $('msg').style.display = testo ? '' : 'none';
   disegnaMini(p);
   renderer.render(scena, camera);
 });
-window.__gioco = { camera, gira: (a) => { vista = a; fermoDa = 0; }, strade: mappa.strade, omino, auto: miaAuto, luoghi, stato, passanti, traffico, pattuglie, info: () => ({ stelle, guida: guida && Math.round(guida.v * 3.6) }) };
+window.__gioco = { mete, camera, gira: (a) => { vista = a; fermoDa = 0; }, strade: mappa.strade, omino, auto: miaAuto, luoghi, stato, passanti, traffico, pattuglie, info: () => ({ stelle, guida: guida && Math.round(guida.v * 3.6) }) };
