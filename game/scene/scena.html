@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Vita a Palagianello - La piazza</title>
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:system-ui,sans-serif;color:#fff;user-select:none;-webkit-user-select:none}
+#palco{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,177.78vh);aspect-ratio:16/9;overflow:hidden;container-type:size;font-size:1.7vmin}
+#palco>*{font-size:1.55cqw}
+#mondo{position:absolute;inset:0;transition:transform 1.3s cubic-bezier(.6,0,.2,1)}
+#mondo img{width:100%;height:100%;display:block}
+.punto{position:absolute;transform:translate(-50%,-50%);border:0;background:none;color:#fff;font:600 1em system-ui;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:.3em;text-shadow:0 0 .4em #000;padding:.5em}
+.punto i{width:1.7em;height:1.7em;border-radius:50%;border:.18em solid #fff;background:#ffb300cc;animation:batte 1.6s infinite}
+@keyframes batte{50%{box-shadow:0 0 0 .8em #ffb30000}0%{box-shadow:0 0 0 0 #ffb300cc}}
+.hud{position:absolute;background:linear-gradient(#111d,#111e);border-radius:.7em;box-sizing:border-box;padding:.5em .9em;backdrop-filter:blur(6px)}
+#missione{left:2.6%;top:4.6%;width:21%;min-height:7.6%}
+#soldi{right:2.4%;top:3.8%;width:12%;text-align:right;line-height:1.35}
+#soldi b{color:#7ddc6f;font-size:1.3em}
+#mappa{left:2.8%;top:75.5%;width:19%;height:21.5%;padding:0;overflow:hidden}
+#mappa svg{width:100%;height:100%}
+#luogo{right:2.4%;bottom:3%;width:17%;height:11%;text-align:right}
+#dialogo{position:absolute;left:25%;right:21%;bottom:4%;background:#0d0d0fee;border:1px solid #fff3;border-radius:1em;padding:1em 1.4em;display:none;line-height:1.45}
+#dialogo b{color:#ffc54d}
+#scelte button,#versa{font:600 1em system-ui;margin:.7em .5em 0 0;padding:.6em 1.2em;border-radius:.6em;border:1px solid #fff6;background:#fff1;color:#fff;cursor:pointer}
+#caffe{position:absolute;inset:0;display:none;background:#140c06cc;flex-direction:column;align-items:center;justify-content:center;gap:1em;text-align:center}
+#tazza{position:relative;width:11em;height:8em;border:.4em solid #f4efe6;border-top:0;border-radius:0 0 4em 4em;overflow:hidden;background:#0004}
+#liquido{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(#c98a4b 0,#6b3a1e 14%,#2e160a)}
+#riga{position:absolute;left:0;right:0;bottom:62%;height:14%;border-block:.15em dashed #7ddc6f}
+#versa{font-size:1.3em;background:#7a4a28;touch-action:none}
+#gira{display:none;position:fixed;left:0;right:0;bottom:6%;text-align:center;font-size:16px}
+@media (orientation:portrait){#gira{display:block}}
+</style></head><body>
+<div id="palco">
+  <div id="mondo"><img src="piazza.webp" alt="La piazza al tramonto"></div>
+  <button class="punto" style="left:10.5%;top:66%" data-p="bar"><i></i>Bar</button>
+  <button class="punto" style="left:70%;top:66%" data-p="auto"><i></i>Auto</button>
+  <button class="punto" style="left:43%;top:49%" data-p="chiesa"><i></i>Chiesa</button>
+  <button class="punto" style="left:75%;top:20%" data-p="castello"><i></i>Castello</button>
+  <div class="hud" id="missione"></div>
+  <div class="hud" id="soldi"></div>
+  <div class="hud" id="mappa"><svg viewBox="0 0 100 70"><g stroke="#ddd" stroke-width="7" fill="none"><path d="M-5 52 L45 44 L105 24"/><path d="M28 -5 L40 75"/><path d="M68 -5 L76 75"/><path d="M-5 18 L105 4"/></g><path d="M50 37l5 12-5-3-5 3z" fill="#ffb300"/></svg></div>
+  <div class="hud" id="luogo">Piazza De Gasperi<br>Palagianello</div>
+  <div id="dialogo"><div id="testo"></div><div id="scelte"></div></div>
+  <div id="caffe"><div><b>Prepara il caffè</b><br>Tieni premuto e lascia quando arrivi tra le due righe.</div><div id="tazza"><div id="liquido"></div><div id="riga"></div></div><button id="versa">Tieni premuto</button></div>
+</div>
+<div id="gira">Gira il telefono in orizzontale</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const stato = { soldi: 20, energia: 50, fatto: false };
+function hud() {
+  $('soldi').innerHTML = `18:47<br><b>${stato.soldi} €</b><br>Energia ${stato.energia}`;
+  $('missione').innerHTML = stato.fatto ? '✔ Caffè preso<br>Prossima tappa: Sacramento' : '● Missione<br><b>Prendi un caffè al Mixò</b>';
+}
+const punti = (si) => document.querySelectorAll('.punto').forEach((p) => (p.style.display = si ? '' : 'none'));
+function inquadra(x, y, z) { $('mondo').style.transformOrigin = `${x}% ${y}%`; $('mondo').style.transform = `scale(${z})`; }
+function parla(testo, scelte) {
+  punti(false); $('dialogo').style.display = 'block'; $('testo').innerHTML = testo; $('scelte').innerHTML = '';
+  for (const [nome, fai] of scelte) { const b = document.createElement('button'); b.textContent = nome; b.onclick = fai; $('scelte').append(b); }
+}
+function esci() { $('dialogo').style.display = 'none'; $('caffe').style.display = 'none'; inquadra(50, 50, 1); punti(true); hud(); }
+const luoghi = {
+  bar() {
+    inquadra(6, 72, 2.4);
+    setTimeout(() => parla('<b>Barista:</b> Uè, finalmente! Il solito caffè?', [['Sì, grazie (1 €)', ordina], ['Ripasso dopo', esci]]), 900);
+    punti(false);
+  },
+  auto() { inquadra(75, 75, 1.6); parla('La tua macchina. La guida verso gli altri posti arriverà con le prossime scene.', [['Indietro', esci]]); },
+  chiesa() { inquadra(43, 45, 1.9); parla('<b>La chiesa.</b> Qui ci può stare una missione: decidi tu quale.', [['Indietro', esci]]); },
+  castello() { inquadra(75, 20, 2); parla('<b>Il castello.</b> Scena di prova: va rifatta con le foto di quello vero.', [['Indietro', esci]]); },
+};
+document.querySelectorAll('.punto').forEach((p) => (p.onclick = () => luoghi[p.dataset.p]()));
+let livello = 0, versando = false, prima = 0;
+function ordina() {
+  if (stato.soldi < 1) return parla('<b>Barista:</b> Senza soldi niente caffè.', [['Esci', esci]]);
+  $('dialogo').style.display = 'none'; $('caffe').style.display = 'flex'; livello = 0; $('liquido').style.height = '0';
+}
+function versa(t) {
+  if (!versando) return;
+  livello += Math.min(50, t - (prima || t)) * 0.045; prima = t;
+  $('liquido').style.height = Math.min(100, livello) + '%';
+  if (livello >= 100) return fine();
+  requestAnimationFrame(versa);
+}
+function fine() {
+  if (!versando) return; versando = false;
+  const bene = livello >= 62 && livello <= 76;
+  stato.soldi -= 1; stato.energia = Math.min(100, stato.energia + (bene ? 30 : 10)); stato.fatto = stato.fatto || bene;
+  $('caffe').style.display = 'none'; hud();
+  parla(bene ? '<b>Barista:</b> Perfetto, come piace a te! <br>+30 energia' : `<b>Barista:</b> ${livello < 62 ? 'Un po\' cortino' : 'Troppo lungo'}... +10 energia`,
+    bene ? [['Esci dal bar', esci]] : [['Riprova (1 €)', ordina], ['Esci dal bar', esci]]);
+}
+$('versa').onpointerdown = (e) => { e.preventDefault(); $('versa').setPointerCapture(e.pointerId); versando = true; prima = 0; requestAnimationFrame(versa); };
+$('versa').onpointerup = $('versa').onpointercancel = fine;
+hud();
+</script></body></html>
