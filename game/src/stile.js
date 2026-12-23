@@ -18,7 +18,7 @@ function toon(m) {
 
 export function cartone(scena) {
   scena.traverse((o) => {
-    if (!o.isMesh && !o.isSprite) return;
+    if ((!o.isMesh && !o.isSprite) || o.userData.originale) return;
     const m = o.material;
     if (o.isMesh && m.isMeshStandardMaterial | m.isMeshLambertMaterial) o.material = toon(m);
     // Niente contorno su cielo, cartelli, terreno, fogliame e ripetizioni

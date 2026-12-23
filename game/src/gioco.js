@@ -7,7 +7,7 @@ import { masseria, sgombra } from './masseria.js';
 import { monumenti, sgombraCastello, CASTELLO, LOCOMOTIVA } from './monumenti.js';
 import { MISSIONI } from './missioni.js';
 import { attivita } from './attivita.js';
-import { vestiNico } from './nico.js';
+import { vestiNico, animaNico } from './nico.js';
 import { cartone, testona } from './stile.js';
 import { OutlineEffect } from 'three/examples/jsm/effects/OutlineEffect.js';
 mappa.edifici = mappa.edifici.filter(sgombra).filter(sgombraCastello);
@@ -541,7 +541,7 @@ tela.addEventListener('pointermove', (e) => {
 tela.addEventListener('pointerup', (e) => { if (mira && e.pointerId === mira.id) { if (mira.mouse && mira.mosso < 6) pugno(); mira = null; } });
 tela.addEventListener('pointercancel', () => { mira = null; });
 
-let alto = 0, vy = 0, colpo = 0;
+let alto = 0, vy = 0, colpo = 0, gesto = 0;
 function salta() { if (!guida && alto === 0 && !pausa) vy = 5.2; }
 function pugno() {
   if (guida || pausa || colpo > 0) return;
@@ -579,6 +579,7 @@ function sali() {
 const vicino = () => luoghi.find((l) => { const p = corpoAttivo().position; return Math.hypot(p.x - l.pos[0], p.z - l.pos[1]) < 6; });
 function azione() {
   if (pausa) return;
+  if (!guida) gesto = 1.4;
   const l = vicino();
   if (allaMeta()) {
     const t = missione().tappe[tappa];
@@ -659,7 +660,7 @@ function guidaAuto(c, av, sx, dt) {
 
 const orologio = new THREE.Clock(); let tempo = 0, passo = 0, ultimoStile = 0;
 cartone(scena);
-vestiNico(omino, () => cartone(scena));
+vestiNico(omino);
 const premuto = (a, b) => (tasti[a] || tasti[b] ? 1 : 0);
 renderer.setAnimationLoop(() => {
   const dt = Math.min(orologio.getDelta(), 0.05); tempo += dt; fermoDa += dt;
@@ -689,6 +690,8 @@ renderer.setAnimationLoop(() => {
       omino.corpo.rotation.x = v > 4 ? 0.18 : 0;
       vy -= 14 * dt; alto = Math.max(0, alto + vy * dt); if (!alto) vy = 0; omino.position.y = alto;
       if (colpo > 0) { colpo -= dt; omino.braccia[1].rotation.x = -1.6 * Math.sin(Math.max(0, colpo) / 0.35 * Math.PI); }
+      gesto = v ? 0 : Math.max(0, gesto - dt);
+      animaNico(dt, { velocita: v, salto: alto > 0, pugno: colpo > 0, gesto: gesto > 0 });
     }
     const io = corpoAttivo().position;
     for (const g of passanti) {

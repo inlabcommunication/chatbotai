@@ -1,35 +1,55 @@
-// Il protagonista dal modello nico.glb: senza scheletro, quindi braccia e gambe ruotano a gruppi.
+// Il protagonista dal modello nico.glb (con scheletro e animazioni).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import dati from './modelli/nico.glb';
 
-const SCALA = 0.87;
+const ALTEZZA = 1.95;
+const UNA_VOLTA = { Jump: 0.74, Punch: 0.35, Interact: 1.4 }; // durata in gioco, secondi
 
-export function vestiNico(omino, poi) {
-  new GLTFLoader().parse(dati.slice().buffer, '', ({ scene }) => {
-    // Il modello ha Z in alto e guarda verso +Y: in gioco Y è in alto e si guarda verso +Z
-    const posa = new THREE.Group(), dritto = new THREE.Group();
-    dritto.rotation.x = -Math.PI / 2; dritto.add(scene);
-    posa.rotation.y = Math.PI; posa.scale.setScalar(SCALA); posa.add(dritto);
-    posa.updateMatrixWorld(true);
-    const pezzi = [];
-    posa.traverse((o) => { if (o.isMesh) { if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals(); o.castShadow = true; o.material.userData.originale = true; pezzi.push(o); } });
+let mixer = null, azioni = {}, attuale = null;
 
-    const corpo = new THREE.Group();
-    const perni = (nomi, y) => ['left', 'right'].map((lato) => {
-      const suoi = pezzi.filter((o) => o.name.startsWith(lato) && nomi.some((n) => o.name.includes(n)));
-      const centro = new THREE.Box3(); suoi.forEach((o) => centro.expandByObject(o));
-      const g = new THREE.Group(); g.position.set(centro.getCenter(new THREE.Vector3()).x * (nomi[0] === 'sleeve' ? 0.75 : 1), y * SCALA, 0);
-      corpo.add(g); g.updateMatrixWorld(true); suoi.forEach((o) => g.attach(o)); return g;
+export function vestiNico(omino) {
+  new GLTFLoader().parse(dati.slice().buffer, '', ({ scene, animations }) => {
+    scene.traverse((o) => {
+      if (!o.isMesh) return;
+      o.castShadow = true;
+      o.frustumCulled = false; // il riquadro delle mesh con scheletro non segue la posa
+      o.userData.originale = true; // niente stile cartone: tengo le sue texture
+      o.material.userData.outlineParameters = { visible: false };
+      if (o.material.name === 'logo') Object.assign(o.material, { alphaTest: 0.42, transparent: false, side: THREE.DoubleSide });
     });
-    const gambe = perni(['leg', 'sneaker', 'sole'], 1.04);
-    const braccia = perni(['sleeve', 'hand'], 1.55);
-    corpo.add(posa);
+    const box = new THREE.Box3().setFromObject(scene, true);
+    const posa = new THREE.Group(); posa.add(scene);
+    posa.scale.setScalar(ALTEZZA / (box.max.y - box.min.y));
 
-    // I gruppi "sinistra/destra" vanno nell'ordine usato dalla camminata (-x, +x)
-    const ordina = (g) => g.sort((a, b) => a.position.x - b.position.x);
-    omino.gambe = ordina(gambe); omino.braccia = ordina(braccia);
-    omino.remove(omino.corpo); omino.add(corpo); omino.corpo = corpo;
-    poi();
+    mixer = new THREE.AnimationMixer(scene);
+    for (const clip of animations) {
+      const a = azioni[clip.name] = mixer.clipAction(clip);
+      if (UNA_VOLTA[clip.name]) {
+        a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true;
+        a.timeScale = clip.duration / UNA_VOLTA[clip.name];
+      }
+    }
+    // Il vecchio corpo resta nascosto: se il modello non si carica, si gioca con quello
+    for (const o of omino.children) o.visible = false;
+    omino.add(posa);
+    passa('Idle');
   }, (e) => console.error(e));
+}
+
+function passa(nome) {
+  const prossima = azioni[nome];
+  if (!prossima || prossima === attuale) return;
+  prossima.reset().fadeIn(0.15).play();
+  attuale?.fadeOut(0.15);
+  attuale = prossima;
+}
+
+export function animaNico(dt, { velocita, salto, pugno, gesto }) {
+  if (!mixer) return;
+  passa(salto ? 'Jump' : pugno ? 'Punch' : gesto ? 'Interact' : velocita > 4 ? 'Run' : velocita > 0.1 ? 'Walk' : 'Idle');
+  // I passi seguono la velocità, per non far scivolare i piedi
+  if (attuale === azioni.Walk) attuale.timeScale = velocita / 1.8;
+  if (attuale === azioni.Run) attuale.timeScale = velocita / 5;
+  mixer.update(dt);
 }
