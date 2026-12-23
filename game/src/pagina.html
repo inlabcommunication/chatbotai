@@ -37,6 +37,12 @@ canvas{display:block}
 .pannello input[type=text],.pannello select{font:16px system-ui;padding:10px;border-radius:10px;border:0;user-select:text;-webkit-user-select:text;touch-action:auto}
 .colori{display:flex;gap:10px}.colori input{appearance:none;width:36px;height:36px;border-radius:50%;border:3px solid #fff6;margin:0;background:var(--c)}.colori input:checked{border-color:#fff;outline:3px solid #ffd83d}
 @media (max-height:500px){.pannello{gap:5px;padding:8px 0}.pannello h1{font-size:22px}.pannello button{padding:7px 12px}#pausa{right:118px}}
+.in-dialogo #stato,.in-dialogo #obiettivo,.in-dialogo #mini,.in-dialogo #msg,.in-dialogo #joy,.in-dialogo .btn,.in-dialogo #via,.in-dialogo #pausa{visibility:hidden}
+#dialogo{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);width:min(680px,94vw);box-sizing:border-box;z-index:4;background:#0b1f3aee;color:#fff;border:2px solid #fff;border-radius:16px;padding:14px 16px 10px}
+#chi{position:absolute;top:-15px;left:16px;background:#ffd83d;color:#0b1f3a;font-weight:bold;padding:3px 14px;border-radius:8px}
+#battuta{margin:4px 0 10px;font-size:17px;line-height:1.35;min-height:46px}
+#dialogo button{font:bold 15px system-ui;border:0;border-radius:10px;padding:9px 18px;background:#ffd83d;color:#0b1f3a;float:right}
+#dialogo button#salta-dialogo{float:left;background:transparent;color:#fffa;font-weight:normal;padding-left:0}
 #credito{position:fixed;left:50%;bottom:2px;transform:translateX(-50%);font-size:10px;background:#fff9;padding:0 4px;white-space:nowrap}
 @media (max-height:500px){#mini{width:100px;height:100px}.btn{width:70px;height:70px}#azione{bottom:20px}#auto{bottom:100px}#pugno{bottom:20px;right:104px}#salta{bottom:100px;right:104px}#msg{top:70px}}
 </style></head><body>
@@ -44,6 +50,7 @@ canvas{display:block}
 <div id="joy"><div id="pomello"></div></div>
 <button id="auto" class="btn">AUTO</button><button id="azione" class="btn">AZIONE</button><button id="pugno" class="btn">PUGNO</button><button id="salta" class="btn">SALTA</button>
 <div id="via"></div>
+<div id="dialogo" hidden><b id="chi"></b><p id="battuta"></p><button id="salta-dialogo">Salta</button><button id="avanti">Avanti</button></div>
 <button id="pausa" aria-label="Menu">☰</button>
 <div id="schermata">
 <div class="pannello" id="p-inizio"><h1>VITA A<br><span>PALAGIANELLO</span></h1><p>Un paese vero. Una vita tutta tua.</p>

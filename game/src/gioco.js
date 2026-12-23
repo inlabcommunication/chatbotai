@@ -10,6 +10,7 @@ import { attivita, ATTIVITA } from './attivita.js';
 import { vestiNico, animaNico, nico } from './nico.js';
 import { carica, scrivi } from './salvataggio.js';
 import { schermata } from './schermata.js';
+import { parla, avanti, APERTURA } from './dialoghi.js';
 import { cartone, testona } from './stile.js';
 import { OutlineEffect } from 'three/examples/jsm/effects/OutlineEffect.js';
 mappa.edifici = mappa.edifici.filter(sgombra).filter(sgombraCastello);
@@ -518,6 +519,7 @@ const corpoAttivo = () => guida || omino;
 const tasti = {}; const leva = { x: 0, y: 0 };
 addEventListener('keydown', (e) => {
   if (inMenu) return;
+  if (scena_) { if (['Enter', 'Space', 'KeyE'].includes(e.code)) { e.preventDefault(); avanti(); } return; }
   if (e.code === 'Escape') return apriMenu();
   tasti[e.code] = true;
   if (e.code === 'Space') e.preventDefault();
@@ -676,8 +678,11 @@ function ferma() {
 $('ferma').onclick = ferma;
 
 function vesti() {
-  if (nico) { nico.visible = ospite; omino.corpo.visible = false; }
-  else omino.corpo.visible = ospite;
+  omino.corpo.visible = !nico && ospite;
+  if (nico) {
+    if (ospite) { omino.add(nico); nico.position.set(0, 0, 0); nico.rotation.y = 0; nico.visible = true; }
+    else { scena.add(nico); nico.visible = false; }
+  }
   provvisorio.visible = !ospite;
   if (stato.felpa) provvisorio.traverse((o) => { if (o.userData.felpa) o.material.color.set(stato.felpa); });
 }
@@ -703,7 +708,7 @@ function prepara(dati, daOspite) {
   $('iniziale').style.display = ospite ? 'none' : ''; $('iniziale').textContent = (stato.nome || 'T')[0].toUpperCase();
 }
 const menu = schermata({
-  nuova: (nome, felpa) => { prepara({ nome, felpa }, false); registra(); dillo(`Benvenuto a Palagianello, ${nome}! Vai da Mixò per un caffè.`); },
+  nuova: (nome, felpa) => { prepara({ nome, felpa }, false); registra(); incontraNico(nome); },
   continua: () => { prepara(carica() || {}, false); dillo(`Bentornato${stato.nome ? ', ' + stato.nome : ''}!`); },
   ospite: () => { prepara({}, true); dillo('Sei Nico: esplora il paese e prova le attività.'); },
   qualita: (q) => {
@@ -712,6 +717,22 @@ const menu = schermata({
     renderer.setSize(innerWidth, innerHeight);
   },
 });
+// Scena di apertura: Nico ti viene incontro (telecamera sopra la spalla)
+let scena_ = null;
+function incontraNico(nome) {
+  const x = omino.position.x, z = omino.position.z;
+  // Si gira dalla parte libera: né muri né la macchina di mezzo
+  const lato = [0, Math.PI, Math.PI / 2, -Math.PI / 2].find((a) => [1.2, 2.3, 3].every((d) => {
+    const nx = x + Math.sin(a) * d, nz = z + Math.cos(a) * d;
+    return libero(nx, nz, 0.5) && Math.hypot(nx - miaAuto.position.x, nz - miaAuto.position.z) > 2.8;
+  })) ?? 0;
+  const fx = Math.sin(lato), fz = Math.cos(lato);
+  omino.rotation.y = lato; vista = lato; pausa = true;
+  if (nico) { nico.visible = true; nico.position.set(x + fx * 2.3, 0, z + fz * 2.3); nico.rotation.y = lato + Math.PI; }
+  // telecamera dietro la spalla destra, di lato quanto basta perché il giocatore non copra Nico
+  scena_ = { da: [x - fx * 1.7 - fz * 1.6, 2.05, z - fz * 1.7 + fx * 1.6], verso: [x + fx * 1.7, 1.05, z + fz * 1.7] };
+  parla('Nico', APERTURA(nome), () => { scena_ = null; pausa = false; dillo('Vai da Antonio al Mixò (punto giallo).'); });
+}
 function apriMenu() {
   if (inMenu || pausa) return;
   registra(); inMenu = true; pausa = true; menu.apri();
@@ -781,6 +802,11 @@ renderer.setAnimationLoop(() => {
   const sx = leva.x + premuto('KeyD', 'ArrowRight') - premuto('KeyA', 'ArrowLeft');
   const av = -leva.y + premuto('KeyW', 'ArrowUp') - premuto('KeyS', 'ArrowDown');
   if (inMenu) vista += dt * 0.07;
+  if (!ospite && nico?.visible) {
+    animaNico(dt, { velocita: 0 });
+    // Quando te ne sei andato, anche Nico va per la sua strada
+    if (!scena_ && nico.position.distanceTo(omino.position) > 25) nico.visible = false;
+  }
   if (pausa) { cursore = 1 - Math.abs(((tempo * 0.9) % 2) - 1); $('cursore').style.left = cursore * 98 + '%'; }
   else {
     if (guida) {
@@ -809,7 +835,7 @@ renderer.setAnimationLoop(() => {
       vy -= 14 * dt; alto = Math.max(0, alto + vy * dt); if (!alto) vy = 0; omino.position.y = alto;
       if (colpo > 0) { colpo -= dt; omino.braccia[1].rotation.x = -1.6 * Math.sin(Math.max(0, colpo) / 0.35 * Math.PI); }
       gesto = v ? 0 : Math.max(0, gesto - dt);
-      animaNico(dt, { velocita: v, salto: alto > 0, pugno: colpo > 0, gesto: gesto > 0 });
+      if (ospite) animaNico(dt, { velocita: v, salto: alto > 0, pugno: colpo > 0, gesto: gesto > 0 });
     }
     const io = corpoAttivo().position;
     for (const g of passanti) {
@@ -856,6 +882,7 @@ renderer.setAnimationLoop(() => {
   let k = 1.2; while (k < oriz && !dentro(p.x - Math.sin(vista) * (k + 0.6), p.z - Math.cos(vista) * (k + 0.6))) k += 0.4;
   camera.position.lerp(new THREE.Vector3(p.x - Math.sin(vista) * k, (guida ? 2 : 1.7) + Math.sin(alzo) * d + (oriz - k) * 0.5, p.z - Math.cos(vista) * k), Math.min(1, dt * 10));
   camera.lookAt(p.x, guida ? 1.4 : 1.7, p.z);
+  if (scena_) { camera.position.set(...scena_.da); camera.lookAt(...scena_.verso); }
   const l = qui();
   if (resta > 0 && !pausa) { resta -= dt; if (resta <= 0) { tappa = 0; resta = 0; dillo('Tempo scaduto! Ricomincia la missione.'); } }
   faroMeta.visible = !!meta(); if (meta()) faroMeta.position.set(meta()[0], 20, meta()[1]);
