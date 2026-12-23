@@ -6,6 +6,7 @@ import mappa from './mappa.json';
 import { masseria, sgombra } from './masseria.js';
 import { monumenti, sgombraCastello, CASTELLO, LOCOMOTIVA } from './monumenti.js';
 import { MISSIONI } from './missioni.js';
+import { attivita } from './attivita.js';
 mappa.edifici = mappa.edifici.filter(sgombra).filter(sgombraCastello);
 
 const $ = (id) => document.getElementById(id);
@@ -441,10 +442,11 @@ function verso(da, p) {
 
 const mete = {
   mixo: luoghi[0].pos, sacramento: luoghi[1].pos,
-  ottica: suStrada(-40, -120), arteoro: suStrada(60, 60),
+  ottica: suStrada(-40, -120), arteoro: suStrada(60, 60), diram: suStrada(150, -150), padel: suStrada(180, 90),
   locomotiva: suStrada(...LOCOMOTIVA), castello: suStrada(CASTELLO[0], CASTELLO[1] + 20),
   santuario: suStrada(-225, -715), comune: suStrada(53, -287),
 };
+attivita({ scena, mete, strade: mappa.strade, dentro, libero, trama, persona, cartello });
 const faroMeta = new THREE.Mesh(new THREE.CylinderGeometry(2, 2, 40, 20, 1, true), new THREE.MeshBasicMaterial({ color: 0xff2d95, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false }));
 scena.add(faroMeta);
 stato.missione ||= 0;
@@ -705,4 +707,4 @@ renderer.setAnimationLoop(() => {
   disegnaMini(p);
   renderer.render(scena, camera);
 });
-window.__gioco = { mete, camera, gira: (a) => { vista = a; fermoDa = 0; }, strade: mappa.strade, omino, auto: miaAuto, luoghi, stato, passanti, traffico, pattuglie, info: () => ({ stelle, guida: guida && Math.round(guida.v * 3.6) }) };
+window.__gioco = { meta, mete, camera, gira: (a) => { vista = a; fermoDa = 0; }, strade: mappa.strade, omino, auto: miaAuto, luoghi, stato, passanti, traffico, pattuglie, info: () => ({ stelle, guida: guida && Math.round(guida.v * 3.6) }) };
