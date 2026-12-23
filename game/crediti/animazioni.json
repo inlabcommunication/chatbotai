@@ -1,0 +1,34 @@
+[
+ {
+  "nome": "Microsoft Rocketbox Avatar Library (movimenti)",
+  "autore": "Microsoft Research - Copyright (c) 2020 Microsoft, MIT License",
+  "licenza": "MIT",
+  "url": "https://github.com/microsoft/Microsoft-Rocketbox",
+  "modifiche": "portate sullo scheletro del gioco, tagliate, raddrizzate, raccordate, piedi e mani corretti, in parte fuse con pose nostre. Clip: fermo (m-idle-neutral-02), fermo_2 (m-idle-waiting-02), fermo_donna (f-idle-neutral-03), esulta (m-cheer-04), guida (m-sit-chair-breathe-01), parla_1 (m-gestic-talk-neutral-01), parla_2 (f-gestic-talk-neutral-01), parla_3 (m-gestic-talk-excited-01), ascolta (m-gestic-listen-neutral-02), saluta (m-wave-01), applaude (m-claphands-01), ride (m-gestic-laugh-loud), telefona (m-cell-phone-talk-01), telefono_guarda (m-cell-phone-textmessage), foto (m-take-picture), balla_1 (m-dancing-neutral), balla_2 (f-dancing-neutral), braccia_conserte (m-idle-waiting-02), siedi (m-sit-chair-idle-neutral-01), seduto_parla (m-gestic-talk-excited-01), beve_seduto (m-drink-drinking), beve_piedi (m-drink-drinking), stira_braccia (m-idle-stretch-arms-01)",
+  "file": "risorse/persone/animazioni.json"
+ },
+ {
+  "nome": "CMU Graphics Lab Motion Capture Database",
+  "autore": "Carnegie Mellon University - The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.",
+  "licenza": "CMU Mocap: uso, modifica e inclusione in prodotti anche commerciali liberi; vietato rivendere i dati da soli",
+  "url": "https://mocap.cs.cmu.edu/faqs.php",
+  "modifiche": "portate sullo scheletro del gioco, tagliate, raddrizzate, raccordate, piedi e mani corretti, in parte fuse con pose nostre. Clip: cammina (07_01), corri (35_22), corri_donna (35_22), scatta (09_01), salto_su (16_03), salto_aria (16_03), salto_giu (16_03), scappa (09_01), spinge (81_06), guardia (143_23), pugno_sx (143_23), pugno_dx (143_23), gancio (143_23), calcio (144_05), cade_indietro (90_18), cade_indietro (140_08), si_alza (140_08), cade_avanti (77_16), si_siede (143_18), si_alza_da_seduto (143_18), dorme (113_08), raccoglie (137_27), porta_cammina (07_01), cucina (79_13), taglia (79_10), padel_dritto (124_07), padel_rovescio (79_92), padel_smash (113_24)",
+  "file": "risorse/persone/animazioni.json"
+ },
+ {
+  "nome": "The 100STYLE Dataset",
+  "autore": "Ian Mason",
+  "licenza": "CC-BY 4.0",
+  "url": "https://www.ianxmason.com/100style/",
+  "modifiche": "portate sullo scheletro del gioco, tagliate, raddrizzate, raccordate, piedi e mani corretti, in parte fuse con pose nostre. Clip: cammina_donna (Neutral_FW), cammina_tasche (HandsInPockets_FW), cammina_anziano (Old_FW), indietro (Neutral_BW), passo_sx (Neutral_SW), passo_dx (Neutral_SW), mani_in_alto (ArmsAboveHead_ID)",
+  "file": "risorse/persone/animazioni.json"
+ },
+ {
+  "nome": "Pose e movimenti costruiti da noi",
+  "autore": "GTA Palagianello",
+  "licenza": "nostro",
+  "url": "",
+  "modifiche": "cinematica inversa in codice, sopra pezzi di movimento vero. Clip: impaurito, guardia, parata, colpito_1, colpito_2, guida, guida_sterza, passeggero, auto_entra_sx, auto_entra_dx, auto_esce_sx, auto_esce_dx, auto_tira_fuori, auto_tirato_fuori, moto_guida, moto_sali, moto_scendi, indica, stretta_mano, abbraccia, braccia_conserte, si_appoggia, mangia_seduto, si_lava, martella, scrive_banco, barista, prova_occhiali, medita, padel_attesa, padel_dritto, padel_volee, padel_servizio, padel_smash",
+  "file": "risorse/persone/animazioni.json"
+ }
+]

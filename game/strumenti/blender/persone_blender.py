@@ -1,0 +1,435 @@
+# Genera una persona completa (corpo MakeHuman/MPFB + vestiti) e la esporta con due livelli di dettaglio e un solo materiale.
+#   strumenti/blender.sh strumenti/blender/persone_blender.py <nome>      (l'elenco sta in persone_elenco.py; l'atlante lo fa persone_atlante.py)
+import bpy, bmesh, sys, os, glob, json, math, subprocess, time, random
+import numpy as np
+from mathutils import Vector, Matrix, Quaternion
+from mathutils.bvhtree import BVHTree
+from bl_ext.user_default.mpfb.services.humanservice import HumanService
+from bl_ext.user_default.mpfb.services.targetservice import TargetService
+QUI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, QUI)
+from persone_elenco import ELENCO
+D = '/opt/lavoro/mpfb/dati'; LAV = '/opt/lavoro/persone/lav'; PY = '/tmp/claude-0/s/284494415429/scratchpad/ov/bin/python'
+nome = sys.argv[sys.argv.index('--') + 1]; C = ELENCO[nome]; T0 = time.time(); random.seed(nome); PIENE = C.get('ossa', 'ridotte') == 'piene'; TOTC = C.get('triangoli', 6700)
+def log(*a): print(f'[{nome} {time.time()-T0:.0f}s]', *a)
+
+# ---------- corpo e vestiti
+bpy.ops.wm.read_factory_settings(use_empty=True)
+m = TargetService.get_default_macro_info_dict(); M = C['corpo']
+m.update(gender=1. if C['sesso'] == 'm' else 0., age=M.get('eta', .5), muscle=M.get('muscoli', .5), weight=M.get('peso', .5), height=M.get('alto', .5), proportions=M.get('prop', .6))
+if C['sesso'] == 'f': m.update(cupsize=M.get('seno', .45), firmness=M.get('sodo', .5))
+m['race'] = {'asian': M.get('asia', 0.), 'caucasian': 1. - M.get('asia', 0.) - M.get('africa', 0.), 'african': M.get('africa', 0.)}
+b = HumanService.create_human(macro_detail_dict=m, feet_on_ground=True, scale=0.1)
+for t, w in {**C.get('viso', {})}.items():
+    if nome != 'nico' and t[:5] != 'mouth': w = max(-1, min(1, w * 1.7))
+    if w < 0:
+        for x, y in (('incr', 'decr'), ('up', 'down'), ('forward', 'backward'), ('convex', 'concave'), ('out', 'in')):
+            if t.endswith('-' + x): t = t[:-len(x)] + y; w = -w; break
+    for q in ([t] if TargetService.target_full_path(t) else ['l-' + t, 'r-' + t]):
+        f = TargetService.target_full_path(q)
+        if f: TargetService.load_target(b, f, weight=w * (random.uniform(.88, 1.12) if q[:2] in ('l-', 'r-') else 1), name=os.path.basename(f).split('.')[0])
+        else: log('BERSAGLIO MANCANTE', q)
+HumanService.add_builtin_rig(b, 'game_engine'); rig = b.parent
+def mhclo(cat, n): return glob.glob(f'{D}/{cat}/{n}/*.mhclo')[0]
+def mhmat(cart, quale=None):
+    r = {}; f = sorted(glob.glob(f'{cart}/{quale or "*"}.mhmat')) or sorted(glob.glob(f'{cart}/*.mhmat'))
+    if not f: return r
+    for l in open(f[0], errors='ignore'):
+        p = l.split(None, 1)
+        if len(p) == 2 and p[0] in ('diffuseTexture', 'normalmapTexture'):
+            x = os.path.join(os.path.dirname(f[0]), p[1].strip())
+            if not os.path.exists(x): # maiuscole diverse o percorso di un altro computer
+                k = [y for y in glob.glob(cart + '/*') if os.path.basename(y).lower() == os.path.basename(p[1].strip().replace('\\', '/')).lower()]; x = k[0] if k else None
+            if x: r[p[0][:3]] = x
+    return r
+parti = []  # {o, tipo, dif, nor, ...}
+def aggiungi(cat, n, tipo, asset, **k):
+    prima = set(bpy.data.objects); HumanService.add_mhclo_asset(mhclo(cat, n), b, asset_type=asset, subdiv_levels=0, material_type='NONE')
+    o = [x for x in bpy.data.objects if x not in prima and x.type == 'MESH'][0]; t = mhmat(f'{D}/{cat}/{n}', k.pop('mat', None))
+    parti.append({'o': o, 'tipo': tipo, 'dif': k.pop('dif', t.get('dif')), 'nor': t.get('nor'), 'id': n, **k}); return o
+sk = mhmat(f'{D}/skins/{C["pelle"]}')
+parti.append({'o': b, 'tipo': 'pelle', 'dif': sk['dif'], 'nor': None, 'id': C['pelle'], **C.get('pelle_op', {})})
+aggiungi('eyes', 'low-poly', 'occhi', 'Eyes', dif=f'{D}/eyes/materials/{C.get("occhi", "brown")}_eye.png')
+aggiungi('eyebrows', 'eyebrow%03d' % C.get('sopracciglia', 1), 'sopracciglia', 'Eyebrows')
+aggiungi('eyelashes', 'eyelashes%02d' % C.get('ciglia', 1), 'ciglia', 'Eyelashes')
+if C.get('capelli'): aggiungi('hair', C['capelli'], 'capelli', 'Hair')
+for v in C['vesti']: v = dict(v); aggiungi('clothes', v.pop('id'), v.pop('tipo'), 'Clothes', **v)
+for p in parti:
+    o = p['o']; bpy.context.view_layer.objects.active = o; bpy.ops.object.select_all(action='DESELECT'); o.select_set(True)
+    if o.data.shape_keys: bpy.ops.object.shape_key_remove(all=True, apply_mix=True)
+    for md in list(o.modifiers):
+        if md.type in ('MASK', 'SUBSURF'): bpy.ops.object.modifier_apply(modifier=md.name)
+log('corpo', len(parti))
+bpy.context.view_layer.update(); O = {x.name: rig.matrix_world @ x.head_local for x in rig.data.bones}; CODA = {x.name: rig.matrix_world @ x.tail_local for x in rig.data.bones}
+def dito(pb, asse, gradi):
+    h = pb.head.copy(); pb.matrix = Matrix.Translation(h) @ Matrix.Rotation(math.radians(gradi), 4, asse) @ Matrix.Translation(-h) @ pb.matrix; bpy.context.view_layer.update()
+def posa_mani():
+    P = rig.pose.bones
+    for s in 'lr':
+        largo = (P['pinky_01_' + s].head - P['index_01_' + s].head).normalized(); lungo = (P['middle_02_' + s].head - P['hand_' + s].head).normalized(); palmo = largo.cross(lungo)
+        if palmo.x * (1 if s == 'l' else -1) > 0: palmo = -palmo  # il palmo guarda verso il corpo
+        asse = lungo.cross(palmo).normalized()  # ruotare intorno a questo porta le dita verso il palmo
+        for d, g in (('index', (16, 24, 14)), ('middle', (20, 30, 18)), ('ring', (24, 34, 20)), ('pinky', (26, 34, 20))):
+            for i in range(3): dito(P[f'{d}_0{i+1}_{s}'], asse, g[i])
+        for i, g in enumerate((6, 10, 14)): dito(P[f'thumb_0{i+1}_{s}'], asse, g)
+if not PIENE:
+    posa_mani()
+    for p in parti:
+        o = p['o']; bpy.context.view_layer.objects.active = o
+        for md in [x for x in o.modifiers if x.type == 'ARMATURE']: bpy.ops.object.modifier_apply(modifier=md.name)
+    bpy.context.view_layer.objects.active = rig; bpy.ops.object.mode_set(mode='POSE'); bpy.ops.pose.armature_apply(selected=False); bpy.ops.object.mode_set(mode='OBJECT')
+
+# ---------- geometria in coordinate mondo
+def in_mondo(o):
+    mw = o.matrix_world.copy(); o.parent = None; o.matrix_world = Matrix(); o.data.transform(mw)
+    for md in list(o.modifiers): o.modifiers.remove(md)
+for p in parti: in_mondo(p['o'])
+def bvh(oggetti):
+    V, F = [], []
+    for o in oggetti: k = len(V); V += [v.co.copy() for v in o.data.vertices]; F += [[k + i for i in f.vertices] for f in o.data.polygons]
+    return BVHTree.FromPolygons(V, F)
+def di(*tipi): return [p['o'] for p in parti if p['tipo'] in tipi]
+GRUPPI = [x.name for x in rig.data.bones]
+def pesi_da(dst, src, solo=None):
+    """copia i pesi dal punto piu vicino di src"""
+    from mathutils.kdtree import KDTree
+    kd = KDTree(len(src.data.vertices)); [kd.insert(v.co, v.index) for v in src.data.vertices]; kd.balance(); ng = {g.index: g.name for g in src.vertex_groups}
+    for v in dst.data.vertices:
+        W = {}
+        for _, i, d in kd.find_n(v.co, 4):
+            for g in src.data.vertices[i].groups:
+                if ng[g.group] in GRUPPI: W[ng[g.group]] = W.get(ng[g.group], 0) + g.weight / (d + .004)
+        s = sum(W.values()) or 1
+        for n, w in W.items(): (dst.vertex_groups.get(n) or dst.vertex_groups.new(name=n)).add([v.index], w / s, 'REPLACE')
+def nuovo(n, V, F, UV=None, pesi=None, **k):
+    """parte fatta da noi: colore pieno, pesi = nome osso | oggetto | funzione(co)->{osso:peso}"""
+    me = bpy.data.meshes.new(n); me.from_pydata([tuple(v) for v in V], [], F); me.update(); o = bpy.data.objects.new(n, me); bpy.context.scene.collection.objects.link(o)
+    u = me.uv_layers.new(name='UVMap')
+    for l in me.loops: u.data[l.index].uv = UV[l.vertex_index] if UV else (.5, .5)
+    if isinstance(pesi, str): o.vertex_groups.new(name=pesi).add(range(len(V)), 1, 'REPLACE')
+    elif callable(pesi):
+        for i, v in enumerate(V):
+            for g, w in pesi(Vector(v)).items(): (o.vertex_groups.get(g) or o.vertex_groups.new(name=g)).add([i], w, 'REPLACE')
+    elif pesi: pesi_da(o, pesi)
+    parti.append({'o': o, 'tipo': k.pop('tipo', 'altro'), 'dif': None, 'nor': None, 'id': 'nostro', **k}); return o
+def griglia(nu, nv, f, chiuso=False):
+    V = [f(i / (nu if chiuso else nu - 1), j / (nv - 1)) for j in range(nv) for i in range(nu)]; q = nu if chiuso else nu - 1
+    return V, [[j * nu + i, j * nu + (i + 1) % nu, (j + 1) * nu + (i + 1) % nu, (j + 1) * nu + i] for j in range(nv - 1) for i in range(q)], [(i / nu, j / (nv - 1)) for j in range(nv) for i in range(nu)]
+def busto(): return bvh([p['o'] for p in parti if p['tipo'] in ('maglia', 'pantaloni', 'completo', 'pelle', 'abito')])
+def profilo(t, z, ang, cx=0, cy=None):
+    """distanza dal centro del corpo alla superficie piu esterna, a quota z e angolo ang (0 = davanti)"""
+    d = Vector((math.sin(ang), -math.cos(ang), 0)); c = Vector((cx, cy if cy is not None else O['spine_01'].y, z)); L = .3; h = t.ray_cast(c + d * L, -d, L); return (c, d, L - h[3] if h[0] else .12)
+def tagliato(o):
+    """copia senza maniche e mani: servono solo busto e gambe"""
+    bm = bmesh.new(); bm.from_mesh(o.data); zs = O['upperarm_l'].z - .10; bmesh.ops.delete(bm, geom=[f for f in bm.faces if abs(f.calc_center_median().x) > .205 + max(0, .9 - f.calc_center_median().z) * .1 and f.calc_center_median().z < zs + .1], context='FACES'); me = bpy.data.meshes.new('t'); bm.to_mesh(me); bm.free(); q = bpy.data.objects.new('t', me); return q
+def cintura(z, alto, colore, sporge=.004, spess=.003, inclina=0, **k):
+    t = bvh([tagliato(p['o']) for p in parti if p['tipo'] in ('maglia', 'completo')]); N = 40; R = [max(profilo(t, z + s * alto * .5 + inclina * math.cos(2 * math.pi * i / N), 2 * math.pi * i / N)[2] for s in (-1, 0, 1)) for i in range(N)]; R = [max(R[i], (R[i - 1] + R[(i + 1) % N]) / 2) for i in range(N)]
+    def f(u, v):
+        a = 2 * math.pi * u; i = round(u * N) % N; r = R[i] + sporge + (0 if v in (0, 1) else spess); vv = (0, 0, 1, 1)[round(v * 3)]; r = R[i] + (sporge * .2 if v in (0, 1) else sporge + spess); z0 = z + (vv - .5) * alto + inclina * math.cos(a)
+        return (math.sin(a) * r, O['spine_01'].y - math.cos(a) * r, z0)
+    V, F, U = griglia(N, 4, f, True); return nuovo('cintura', V, F, U, [p['o'] for p in parti if p['tipo'] in ('maglia', 'completo')][-1], colore=colore, ruvido=k.get('ruvido', .5))
+def cappello_a_visiera(colore, banda, visiera=(.012, .012, .014)):
+    tb = bvh(di('pelle', 'capelli')); cz = O['head'].z + (CODA['head'].z - O['head'].z) * .62; c = Vector((0, O['head'].y - .012, cz)); N = 36; Rr = []
+    for i in range(N):
+        a = 2 * math.pi * i / N; d = Vector((math.sin(a), -math.cos(a), 0)); h = tb.ray_cast(c + d * .3, -d, .3); Rr.append((.3 - h[3] if h[0] else .09) + .006)
+    Rr = [(Rr[i - 1] + 2 * Rr[i] + Rr[(i + 1) % N]) / 4 for i in range(N)]; su = lambda a: .010 * math.cos(a)
+    def banda_f(u, v): a = 2 * math.pi * u; r = Rr[round(u * N) % N]; return (math.sin(a) * r, c.y - math.cos(a) * r, cz + .002 + v * .032 + su(a))
+    V, F, U = griglia(N, 3, banda_f, True); nuovo('banda', V, F, U, 'head', tipo='cappello', colore=colore, ruvido=.8)
+    for q_, h_ in ((1.02, .030), (1.18, .058)):
+        def fil(u, v): a = 2 * math.pi * u; r = Rr[round(u * N) % N] * q_ + .0015; return (math.sin(a) * r, c.y - math.cos(a) * r, cz + h_ + v * .005 + su(a) + (.022 * math.cos(a) * min(1, h_ / .07) + .008 * min(1, h_ / .06) if q_ > 1.1 else 0))
+        V, F, U = griglia(N, 2, fil, True); nuovo('filetto', V, F, U, 'head', tipo='cappello', colore=banda, ruvido=.75)
+    prof = [(1.0, .032), (1.07, .040), (1.15, .052), (1.17, .060), (1.12, .066), (.93, .070), (.6, .069), (.25, .066), (.01, .065)]
+    def cima(u, v):
+        a = 2 * math.pi * u; k = min(round(v * (len(prof) - 1)), len(prof) - 1); q, h = prof[k]; r = Rr[round(u * N) % N] * q; alza = (.022 * math.cos(a) + su(a)) * min(1, h / .07) * (q if q < 1 else 1); return (math.sin(a) * r, c.y - math.cos(a) * r, cz + h + alza + .008 * min(1, h / .06))
+    V, F, U = griglia(N, len(prof), cima, True); nuovo('calotta', V, F, U, 'head', tipo='cappello', colore=colore, ruvido=.85, pieghe=.25)
+    def vis(u, v):
+        a = (u - .5) * 2.05; i = (a / (2 * math.pi) * N) % N; r0 = Rr[int(i) % N] * (1 - i % 1) + Rr[(int(i) + 1) % N] * (i % 1); L = .052 * math.cos(a * 1.42) ** .8 if abs(a * 1.42) < 1.57 else 0; r = r0 + L * v
+        return (math.sin(a) * r0 + math.sin(a) * L * v * .7, c.y - math.cos(a) * r0 - L * v, cz + .004 + su(a) - .030 * v * v - .010 * v - .012 * abs(math.sin(a)) * v)
+    V, F, U = griglia(17, 5, vis); nuovo('visiera', V, [f for f in F], U, 'head', tipo='cappello', colore=visiera, ruvido=.18)
+    def cord(u, v): a = (u - .5) * 2.1; i = (a / (2 * math.pi) * N) % N; r = Rr[round(i) % N] + .004; return (math.sin(a) * r, c.y - math.cos(a) * r, cz + .004 + v * .007 + su(a))
+    V, F, U = griglia(17, 2, cord); nuovo('soggolo', V, F, U, 'head', tipo='cappello', colore=(.72, .72, .74), ruvido=.35)
+def cappello_cuoco():
+    tb = bvh(di('pelle', 'capelli')); cz = O['head'].z + (CODA['head'].z - O['head'].z) * .66; N = 48; cy = O['head'].y - .01; Rr = []
+    for i in range(N):
+        a = 2 * math.pi * i / N; d = Vector((math.sin(a), -math.cos(a), 0)); h = tb.ray_cast(Vector((0, cy, cz)) + d * .3, -d, .3); Rr.append((.3 - h[3] if h[0] else .09) + .006)
+    prof = [(1, 0), (1, .03), (1.01, .062), (1.10, .075), (1.24, .11), (1.28, .14), (1.18, .165), (.9, .178), (.5, .18), (.01, .176)]
+    def f(u, v):
+        a = 2 * math.pi * u; k = round(v * (len(prof) - 1)); q, h = prof[k]; onda = 1 + (.035 * math.sin(a * 12) if 3 <= k <= 7 else 0); r = Rr[round(u * N) % N] * q * onda; return (math.sin(a) * r, cy - math.cos(a) * r + (h * .12 if k > 3 else 0), cz + h + .012 * math.cos(a))
+    V, F, U = griglia(N, len(prof), f, True); nuovo('toque', V, F, U, 'head', tipo='cappello', colore=(.86, .85, .82), ruvido=.9, pieghe=.4)
+def grembiule(colore, alto=None, basso=None, largo=.19, pettorina=True):
+    """telo davanti che segue il corpo senza entrarci"""
+    t = bvh([tagliato(p['o']) for p in parti if p['tipo'] in ('maglia', 'pantaloni', 'completo', 'abito')]); vita = O['spine_01'].z + .02; alto = O['spine_03'].z + .06 if alto is None else alto; basso = O['calf_l'].z + .06 if basso is None else basso; nu, nv = 21, 26; Y = {}; cy = O['spine_01'].y
+    for j in range(nv):
+        z = basso + (alto - basso) * j / (nv - 1); w = largo if z < vita else largo * (.62 if pettorina else 1) + (largo * .38) * max(0, 1 - (z - vita) / .05)
+        while w > .08 and any(t.ray_cast(Vector((s * w, cy - .6, z)), Vector((0, 1, 0)), .62)[0] is None for s in (-1, 1)): w -= .006
+        w -= .004
+        for i in range(nu):
+            x = (i / (nu - 1) * 2 - 1) * w; h = t.ray_cast(Vector((x, cy - .6, z)), Vector((0, 1, 0)), .75); Y[i, j] = [x, (h[0].y if h[0] else cy) - .015, z]
+    for j in range(nv - 2, -1, -1): # sotto la pancia il telo cade dritto
+        if Y[0, j][2] < O['pelvis'].z:
+            for i in range(nu): Y[i, j][1] = min(Y[i, j][1], Y[i, j + 1][1] + .004)
+    for _ in range(6): # tende il telo tra le gambe
+        for j in range(nv):
+            for i in range(1, nu - 1): Y[i, j][1] = min(Y[i, j][1], (Y[i - 1, j][1] + Y[i + 1, j][1]) / 2)
+    V = [Y[i, j] for j in range(nv) for i in range(nu)]; F = [[j * nu + i, j * nu + i + 1, (j + 1) * nu + i + 1, (j + 1) * nu + i] for j in range(nv - 1) for i in range(nu - 1)]
+    corpo = [p['o'] for p in parti if p['tipo'] in ('pantaloni', 'completo', 'abito')][-1]
+    maglia = [p['o'] for p in parti if p['tipo'] in ('maglia', 'completo', 'abito')][-1]
+    def peso(p):
+        k = max(0, min(1, (O['pelvis'].z - .02 - p.z) / .3)); s = max(0, min(1, .5 + p.x / .16)); s = s * s * (3 - 2 * s)
+        if k > 0: return {'pelvis': 1 - k * .8, 'thigh_l': k * .8 * s + 1e-4, 'thigh_r': k * .8 * (1 - s) + 1e-4}
+        q = max(0, min(1, (p.z - O['spine_01'].z) / (O['spine_03'].z - O['spine_01'].z))); return {'pelvis': max(0, 1 - 3 * q), 'spine_01': max(0, min(3 * q, 2 - 3 * q)), 'spine_02': max(0, 1 - abs(3 * q - 2)), 'spine_03': max(0, 3 * q - 2)}
+    nuovo('grembiule', V, F, [(i / nu, j / nv) for j in range(nv) for i in range(nu)], peso, colore=colore, ruvido=.9, pieghe=.8, tipo='grembiule', facce=700)
+    N = 40; tb = busto() # laccio in vita e al collo
+    def lac(u, v): a = .75 + u * (2 * math.pi - 1.5); c, d, r = profilo(tb, vita, a); q = c + d * (r + .007); return (q.x, q.y, vita + (v - .5) * .022)
+    V, F, U = griglia(N, 2, lac); nuovo('laccio', V, F, U, maglia, colore=colore, ruvido=.9)
+    if pettorina:
+        for s in (-1, 1):
+            def br(u, v):
+                x = s * (largo * .55 * (1 - u) + .055 * u); z = alto + (O['neck_01'].z + .035 - alto) * u; h = tb.ray_cast(Vector((x, cy - .6, z)), Vector((0, 1, 0)), .8); return (x + s * (v - .5) * .02, (h[0].y if h[0] else O['neck_01'].y) - .007, z)
+            V, F, U = griglia(8, 2, br); nuovo('bretella', V, F, U, maglia, colore=colore, ruvido=.9)
+def tasconi(colore, src):
+    """tasche laterali da pantaloni cargo"""
+    o = [p['o'] for p in parti if p['id'] == src][0]; t = bvh([o])
+    for s, l in ((1, 'l'), (-1, 'r')):
+        zc = O['calf_' + l].z + (O['thigh_' + l].z - O['calf_' + l].z) * .36; H, W = .19, .165
+        def lato(u, v, gonfio, h0, h1, w):
+            y = O['thigh_' + l].y * .5 + O['calf_' + l].y * .5 + (u - .5) * w; z = zc + (h0 + (h1 - h0) * v) * H; h = t.ray_cast(Vector((s * .5, y, z)), Vector((-s, 0, 0)), .5); x = h[0].x if h[0] else s * .15
+            e = min(u, 1 - u, v, 1 - v); return (x + s * (gonfio * min(1, e / .14) ** .5 + (-.004 if e == 0 else .002)), y, z)
+        for g, h0, h1, w in ((.020, -.5, .42, W), (.027, .22, .52, W * 1.06)):
+            V, F, U = griglia(11, 11 if h1 - h0 > .5 else 6, lambda u, v: lato(u, v, g, h0, h1, w)); F = F if s > 0 else [f[::-1] for f in F]; nuovo('tasca', V, F, U, o, colore=colore, ruvido=.85, pieghe=.7, tipo='altro', facce=260 if h1 - h0 > .5 else 120)
+        V, F, U = griglia(3, 6, lambda u, v: tuple(Vector(lato(.44 + u * .12, .12 + v * .8, .031, -.25, .42, W)))); nuovo('fibbia', V, F if s > 0 else [f[::-1] for f in F], U, o, colore=(.03, .03, .035), ruvido=.4)
+def orologio(l='l', colore=(.02, .02, .022)):
+    a, e = O['hand_' + l], O['lowerarm_' + l]; d = (e - a).normalized(); c = a + d * .022; fuori = Vector((1 if l == 'l' else -1, 0, .15)); fuori = (fuori - d * fuori.dot(d)).normalized(); lat = d.cross(fuori); t = bvh(di('pelle', 'maglia', 'completo')); N = 20; R = []
+    for i in range(N):
+        g = 2 * math.pi * i / N; q = fuori * math.cos(g) + lat * math.sin(g); h = t.ray_cast(c + q * .08, -q, .08); R.append((.08 - h[3] if h[0] else .028) + .0015)
+    def f(u, v): i = round(u * N) % N; g = 2 * math.pi * u; vv = (0, 0, 1, 1)[round(v * 3)]; r = R[i] + (0 if v in (0, 1) else .003); q = c + (fuori * math.cos(g) + lat * math.sin(g)) * r + d * (vv - .5) * .02; return tuple(q)
+    V, F, U = griglia(N, 4, f, True); nuovo('cinturino', V, F, U, 'lowerarm_' + l, colore=colore, ruvido=.5)
+    def cassa(u, v): g = 2 * math.pi * u; k = round(v * 4); r, h = ((.0195, 0), (.0195, .009), (.017, .011), (.0165, .010), (.0001, .010))[k]; q = c + fuori * (R[0] + h) + (lat * math.cos(g) + d * math.sin(g)) * r; return tuple(q)
+    V, F, U = griglia(16, 5, cassa, True); nuovo('cassa', V, F, U, 'lowerarm_' + l, colore=(.05, .05, .055), ruvido=.2)
+def bandoliera(colore):
+    t = busto(); N = 64
+    pa, pb = Vector((-.11, O['spine_01'].y, O['clavicle_l'].z + .02)), Vector((.17, O['spine_01'].y, O['pelvis'].z + .06)); d = (pb - pa).normalized(); c = (pa + pb) / 2; n2 = Vector((0, -1, 0)); K = (pb - pa).length / 2 * 1.05; P = []
+    for i in range(N):
+        a = 2 * math.pi * i / N; q = (d * math.cos(a) * 1.0 + n2 * math.sin(a)); h = t.ray_cast(c + q * .6, -q, .6); P.append(h[0] + q * .006 if h[0] else c + q * .12)
+    lat = d.cross(n2).normalized(); f = lambda u, v: tuple(P[round(u * N) % N] + lat * (v - .5) * .045); V, F, U = griglia(N, 2, f, True); nuovo('bandoliera', V, F, U, [p['o'] for p in parti if p['tipo'] in ('maglia', 'completo')][-1], colore=colore, ruvido=.45)
+# maglie un po' piu larghe in vita: cadono dritte, non aderenti
+for p in parti:
+    L_ = p.get('largo', .014 if p['tipo'] == 'maglia' and C['sesso'] == 'm' else 0)
+    if L_:
+        zv, zs, zb = O['spine_01'].z + .04, O['spine_03'].z + .02, O['pelvis'].z - .05; ay = O['spine_01'].y; xm = abs(O['upperarm_l'].x) + .02
+        for v in p['o'].data.vertices:
+            z = v.co.z
+            if abs(v.co.x) > xm + max(0, zs - z) * .25: continue
+            k = max(0, 1 - (z - zv) / (zs - zv)) if z > zv else max(.45, 1 - (zv - z) / (zv - zb) * .55); k = k * k * (3 - 2 * k); d = Vector((v.co.x, v.co.y - ay, 0)); d.normalize(); v.co += Vector((d.x * 1.25, d.y, 0)) * L_ * k
+# il cappuccio segue la schiena e il collo, non le braccia
+for p in parti:
+    if p['id'] != 'elvs_hooded_sweat_jacket1': continue
+    o = p['o']; gi = {g.name: g for g in o.vertex_groups}; ng = {g.index: g.name for g in o.vertex_groups}; me_ = gi.get('spine_03') or o.vertex_groups.new(name='spine_03')
+    for v in o.data.vertices:
+        r_ = math.hypot(v.co.x, v.co.y - O['neck_01'].y); k = max(0, min(1, (v.co.z - O['upperarm_l'].z - .035) / .03)) * max(0, min(1, (.24 - r_) / .05))
+        if v.co.z > O['upperarm_l'].z + .03 and r_ > .125: q_ = (.125 + (r_ - .125) * .4) / r_; v.co.x *= q_; v.co.y = O['neck_01'].y + (v.co.y - O['neck_01'].y) * q_
+        if k <= 0: continue
+        via = 0
+        for g in [(ng[g.group], g.weight) for g in v.groups]:
+            if g[0][:8] in ('upperarm', 'clavicle', 'lowerarm'): via += g[1] * k; gi[g[0]].add([v.index], g[1] * (1 - k), 'REPLACE')
+        if via: me_.add([v.index], via, 'ADD')
+AZIONI = dict(cintura=cintura, cappello_a_visiera=cappello_a_visiera, cappello_cuoco=cappello_cuoco, grembiule=grembiule, tasconi=tasconi, orologio=orologio, bandoliera=bandoliera)
+QUOTE = {'vita': O['spine_01'].z + .035, 'fianchi': O['pelvis'].z + .06}
+for az in C.get('extra', []):
+    k = {x: (QUOTE.get(y, y) if isinstance(y, str) and x == 'z' else y) for x, y in az.items() if x != 'fai'}; AZIONI[az['fai']](**k)
+
+# strati: quello sotto rientra e sparisce dove e' coperto con margine
+SOPRA = {'scarpe': ('pantaloni', 'completo'), 'pantaloni': ('maglia', 'abito', 'grembiule'), 'maglia': ('abito', 'grembiule'), 'completo': ('grembiule',), 'abito': ('grembiule',)}
+for p in list(parti):
+    for t in SOPRA.get(p['tipo'], ()):
+        if not di(t): continue
+        ts = bvh(di(t)); bm = bmesh.new(); bm.from_mesh(p['o'].data); bm.normal_update(); G_ = {}
+        for v in bm.verts:
+            n = v.normal.copy(); k = (t == 'grembiule'); d = Vector((0, -1, 0)) if k and n.y < -.1 else n; h = ts.ray_cast(v.co - d * .03, d, .09)
+            if h[0] and (p['tipo'] != 'pantaloni' or t != 'maglia' or v.co.z > O['pelvis'].z - .16): G_[v] = d * max(.004, min(.03, .038 - h[3]))
+        for v, n in G_.items(): v.co -= n
+        cop = {f for f in bm.faces if all(v in G_ for v in f.verts)}
+        for _ in range(2): cop = {f for f in cop if all(g in cop for v in f.verts for g in v.link_faces)}
+        # margine misurato in metri, non in facce
+        orlo = [v.co.copy() for v in bm.verts if v not in G_ and any(e.other_vert(v) in G_ for e in v.link_edges)]
+        if orlo:
+            from mathutils.kdtree import KDTree
+            kd = KDTree(len(orlo)); [kd.insert(c, i) for i, c in enumerate(orlo)]; kd.balance(); cop = {f for f in cop if kd.find(f.calc_center_median())[2] > (.07 if t == 'abito' else .035)}
+        if cop: bmesh.ops.delete(bm, geom=list(cop), context='FACES')
+        bm.to_mesh(p['o'].data); bm.free()
+# lenti degli occhiali: via (resta la montatura); piedi: via se le scarpe sono chiuse
+def pixel(f):
+    im = bpy.data.images.load(f); w, h = im.size; a = np.zeros(w * h * 4, 'f'); im.pixels.foreach_get(a); a = a.reshape(h, w, 4); bpy.data.images.remove(im); return a
+for p in parti:
+    if p['tipo'] == 'occhiali' and p['dif'] and p.get('via_lenti', True):
+        px = pixel(p['dif']); h, w = px.shape[:2]; bm = bmesh.new(); bm.from_mesh(p['o'].data); L = bm.loops.layers.uv[0]; q = []
+        for f in bm.faces:
+            u = sum((l[L].uv for l in f.loops), Vector((0, 0))) / len(f.loops); c = px[int(u.y % 1 * h) % h, int(u.x % 1 * w) % w]
+            if c[3] < .9 or (c[2] > c[0] + .06 and c[2] > .3): q.append(f)
+        log('lenti tolte', len(q), 'su', len(bm.faces)); bmesh.ops.delete(bm, geom=q, context='FACES'); bm.to_mesh(p['o'].data); bm.free()
+if not C.get('sandali') and not any('flats' in p['id'] for p in parti):
+    bm = bmesh.new(); bm.from_mesh(b.data); bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_center_median().z < O['foot_l'].z - .005], context='FACES'); bm.to_mesh(b.data); bm.free()
+# ---------- toglie quello che non si vede mai
+random.seed(1); RAGGI = []
+for i in range(44): z = 1 - 2 * (i + .5) / 44; a = i * 2.39996; r = math.sqrt(1 - z * z); RAGGI.append(Vector((r * math.cos(a), r * math.sin(a), z)))
+opachi = [p['o'] for p in parti if p['tipo'] not in ('capelli', 'ciglia', 'sopracciglia', 'occhiali', 'scarpe') or p['tipo'] == 'scarpe']; tutto = bvh(opachi)
+for p in parti:
+    if p['tipo'] in ('capelli', 'ciglia', 'sopracciglia', 'occhiali', 'occhi', 'cappello'): continue
+    o = p['o']; bm = bmesh.new(); bm.from_mesh(o.data); bm.faces.ensure_lookup_table(); vis = set()
+    for f in bm.faces:
+        c = f.calc_center_median(); n = f.normal
+        for r in RAGGI:
+            if r.dot(n) > .08 and tutto.ray_cast(c + n * .0012 + r * .0008, r, .28)[0] is None: vis.add(f); break
+    for i in range(3 if p['tipo'] == 'pelle' else 1): vis |= {g for f in vis if not (i and f.calc_center_median().z > O['head'].z - .02) for v in f.verts for g in v.link_faces}
+    q = [f for f in bm.faces if f not in vis]
+    if len(q) < len(bm.faces): bmesh.ops.delete(bm, geom=q, context='FACES')
+    bm.to_mesh(o.data); bm.free()
+if di('cappello') or C.get('cappello'):
+    cz = O['head'].z + .08; tb = bvh([p['o'] for p in parti if p['tipo'] == 'cappello']); cc = Vector((0, O['head'].y, cz))
+    for p in parti:
+        if p['tipo'] == 'capelli':
+            bm = bmesh.new(); bm.from_mesh(p['o'].data); q = [f for f in bm.faces if (lambda d: tb.ray_cast(cc, d.normalized(), d.length + .05)[0])(f.calc_center_median() - cc)]; bmesh.ops.delete(bm, geom=q, context='FACES'); bm.to_mesh(p['o'].data); bm.free()
+# il corpo rientra di qualche millimetro dove sta sotto la stoffa, cosi non buca nei movimenti
+stoffe = bvh([p['o'] for p in parti if p['tipo'] in ('maglia', 'pantaloni', 'completo', 'abito', 'scarpe', 'grembiule', 'calze')]); n0 = [v.normal.copy() for v in b.data.vertices]
+if di('capelli'):
+    tc = bvh(di('capelli')); sc = []
+    for v in b.data.vertices:
+        y, z = v.co.y - O['head'].y, v.co.z - O['head'].z; sc.append(max(0, min(1, (z - .10) / .03)) * max(0, min(1, (y + .06) / .03)) + max(0, min(1, (y - .015) / .025)) * max(0, min(1, (z - .01) / .03)) if tc.find_nearest(v.co, .02)[0] else 0)
+    for v, k in zip(b.data.vertices, sc): v.co -= v.normal * .009 * min(1, k)
+for v, n in zip(b.data.vertices, n0):
+    if v.co.z > O['neck_01'].z + .05: continue
+    h = stoffe.ray_cast(v.co - n * .004, n, .035)
+    if h[0]: v.co -= n * .008
+log('facce', {p['id'][:18]: len(p['o'].data.polygons) for p in parti if p['id'] != 'nostro'})
+
+dip = {}
+for t in ('sopracciglia', 'ciglia'):
+    for p in [p for p in parti if p['tipo'] == t]:
+        o = p['o']; o.data.calc_loop_triangles(); L = o.data.uv_layers[0].data; dip[t + '_co'] = np.array([[o.data.vertices[i].co[:] for i in q.vertices] for q in o.data.loop_triangles], 'f'); dip[t + '_uv'] = np.array([[L[i].uv[:] for i in q.loops] for q in o.data.loop_triangles], 'f'); dip[t + '_tex'] = p['dif']
+        if t == 'sopracciglia' or not C.get('ciglia_vere', PIENE and TOTC > 9000): parti.remove(p); bpy.data.objects.remove(o)
+# ---------- decimazione, con le normali del modello fitto
+TOT = C.get('triangoli', 6700); fissi = {'occhi': 172, 'sopracciglia': 130, 'ciglia': 190 if TOT > 9000 else 120, 'capelli': C.get('capelli_tri', int(TOT * .19)), 'pelle': C.get('pelle_tri', int(TOT * .32)), 'occhiali': int(700 if TOT > 9000 else 420)}
+def tri(o): return sum(len(f.vertices) - 2 for f in o.data.polygons)
+def area(o): return sum(f.area for f in o.data.polygons)
+PES = {'scarpe': 3.6, 'maglia': 1.15, 'completo': 1.1}
+usati = 0; resto = []
+for p in parti:
+    t = p.get('facce') or fissi.get(p['tipo'])
+    if t is None and p['id'] == 'nostro': t = tri(p['o'])
+    if t is None: resto.append(p)
+    else: p['meta_tri'] = min(t, tri(p['o'])); usati += p['meta_tri']
+aperti = list(resto); lib = TOT - usati
+while aperti:
+    s = sum(area(p['o']) * PES.get(p['tipo'], 1) for p in aperti); pieni = [p for p in aperti if tri(p['o']) <= lib * area(p['o']) * PES.get(p['tipo'], 1) / s]
+    if not pieni:
+        for p in aperti: p['meta_tri'] = lib * area(p['o']) * PES.get(p['tipo'], 1) / s
+        break
+    for p in pieni: p['meta_tri'] = tri(p['o']); lib -= p['meta_tri']; aperti.remove(p)
+testa = Vector((0, O['head'].y - .02, O['head'].z + .07))
+def decima(o, n, protetto=None):
+    t = tri(o)
+    if t <= n * 1.02: return
+    md = o.modifiers.new('d', 'DECIMATE'); md.ratio = max(.01, n / t); md.use_collapse_triangulate = True
+    if protetto: md.vertex_group = protetto; md.vertex_group_factor = 14
+    bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='d')
+def normali_da(o, V, F, N, radiali=False):
+    tb = BVHTree.FromPolygons(V, F); R = []
+    for v in o.data.vertices:
+        n = v.normal.copy(); h = tb.find_nearest(v.co)
+        if h[0]:
+            f = F[h[2]]; w = [1 / ((V[i] - h[0]).length + 1e-5) for i in f]; q = sum((N[i] * x for i, x in zip(f, w)), Vector()); q.normalize()
+            if q.dot(n) > .2: n = q
+        if radiali: n = (n * .45 + (v.co - testa).normalized()).normalized()
+        R.append(n)
+    a = o.data.attributes.new('nor', 'FLOAT_VECTOR', 'POINT'); a.data.foreach_set('vector', np.array([tuple(x) for x in R], 'f').ravel())
+for p in parti:
+    o = p['o']; bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.triangulate(bm, faces=bm.faces); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6); bm.to_mesh(o.data); bm.free()
+    V = [v.co.copy() for v in o.data.vertices]; F = [list(f.vertices) for f in o.data.polygons]; N = [v.normal.copy() for v in o.data.vertices]; g = None
+    if p['tipo'] == 'pelle' and tri(o) > p['meta_tri']:
+        zona = []; yv = O['head'].y - .03; sott = O['head'].z - .06; xm = abs(O['hand_l'].x) - .02
+        for f in o.data.polygons: c = f.center; zona.append(0 if sott < c.z < O['head'].z + .15 and c.y < yv and abs(c.x) < .1 else 1 if abs(c.x) > xm and c.z < O['neck_01'].z else 2)
+        quanti = [zona.count(k) for k in range(3)]; parti_ = [.52, .20, .28] if area(o) < .42 else [.44, .16, .40]; n = [min(q, p['meta_tri'] * w) for q, w in zip(quanti, parti_)]; av = p['meta_tri'] - sum(n); k = max(range(3), key=lambda k: quanti[k] - n[k]); n[k] = min(quanti[k], n[k] + av)
+        a = o.data.attributes.new('zona', 'INT', 'FACE'); a.data.foreach_set('value', zona); bpy.context.view_layer.objects.active = o; bpy.ops.object.select_all(action='DESELECT'); o.select_set(True)
+        for k in range(3):
+            if n[k] >= quanti[k] or not quanti[k]: continue
+            z = [a_.value == k for a_ in o.data.attributes['zona'].data]; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_mode(type='FACE'); bpy.ops.mesh.select_all(action='DESELECT'); bpy.ops.object.mode_set(mode='OBJECT'); o.data.polygons.foreach_set('select', z); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.decimate(ratio=max(.01, n[k] / quanti[k])); bpy.ops.object.mode_set(mode='OBJECT')
+        o.data.attributes.remove(o.data.attributes['zona']); bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.triangulate(bm, faces=bm.faces); bm.to_mesh(o.data); bm.free()
+    if p['tipo'] != 'pelle': decima(o, p['meta_tri'])
+    normali_da(o, V, F, N, p['tipo'] == 'capelli')
+log('triangoli', {p['id'][:14]: tri(p['o']) for p in parti if tri(p['o']) > 150}, sum(tri(p['o']) for p in parti))
+
+# ---------- unione, ombre negli angoli, atlante
+cap = bvh(di('capelli')) if di('capelli') and not C.get('niente_cuoio') else None
+for k, p in enumerate(parti):
+    o = p['o']; me = o.data; me.uv_layers[0].name = 'UVMap'
+    while len(me.uv_layers) > 1: me.uv_layers.remove(me.uv_layers[-1])
+    for a in [a.name for a in me.color_attributes]: me.color_attributes.remove(me.color_attributes[a])
+    if p['tipo'] == 'completo': # maglia e pantaloni nello stesso modello: divide per isole
+        bm = bmesh.new(); bm.from_mesh(me); zt = O['pelvis'].z + p.get('taglio', .10);
+        gg = {x for f in bm.faces if abs(f.calc_center_median().x) < abs(O['thigh_l'].x) + .14 for x in (f, *f.edges, *f.verts)}; bmesh.ops.bisect_plane(bm, geom=list(gg), plane_co=(0, 0, zt), plane_no=(0, 0, 1)); bmesh.ops.triangulate(bm, faces=bm.faces); bm.to_mesh(me); bm.verts.ensure_lookup_table(); bm.verts.index_update(); visto = [-1] * len(bm.verts); alto = []
+        for v in bm.verts:
+            if visto[v.index] >= 0: continue
+            pila = [v]; visto[v.index] = len(alto); zz = []
+            while pila:
+                w = pila.pop(); zz.append(w.co.z)
+                for e in w.link_edges:
+                    u = e.other_vert(w)
+                    if visto[u.index] < 0: visto[u.index] = len(alto); pila.append(u)
+            alto.append(sum(zz) / len(zz) > O['pelvis'].z + .10)
+        z = [alto[visto[f.vertices[0]]] for f in me.polygons]; bm.free()
+        if sum(z) > .92 * len(z) or sum(z) < .08 * len(z) or p.get('taglio'): z = [f.center.z > O['pelvis'].z + p.get('taglio', .10) or (abs(f.center.x) > abs(O['thigh_l'].x) + .14 and f.center.z > O['pelvis'].z - .3) for f in me.polygons]
+    else: z = [p['tipo'] in ('maglia', 'abito')] * len(me.polygons)
+    p['alto'] = z
+    a = me.attributes.new('parte', 'INT', 'FACE'); a.data.foreach_set('value', [k * 2 + (0 if q else 1) for q in z]); me.materials.clear()
+    q = me.attributes.new('cuoio', 'FLOAT', 'POINT')
+    if p['tipo'] == 'pelle' and cap:
+        for v in me.vertices:
+            n = v.normal; h = cap.ray_cast(v.co - n * .004, n, .05); sm = lambda a, x, y: max(0, min(1, (a - x) / (y - x)))
+            y, z = v.co.y - O['head'].y, v.co.z - O['head'].z; q.data[v.index].value = (1 if h[0] else 0) * max(sm(z, .135, .155), sm(y, .0, .025) * sm(z, .0, .03))
+AOB = bvh([p['o'] for p in parti if p['tipo'] not in ('occhiali', 'capelli', 'ciglia', 'sopracciglia')])
+bpy.ops.object.select_all(action='DESELECT')
+for p in parti: p['o'].select_set(True)
+bpy.context.view_layer.objects.active = b; bpy.ops.object.join(); o = b; me = o.data; o.name = 'lod0'; nv, nf = len(me.vertices), len(me.polygons)
+def leggi(a, t, n, k): x = np.zeros(n * k, t); a.data.foreach_get({'f': 'vector' if k == 3 else 'value', 'i': 'value'}[t], x); return x.reshape(n, k) if k > 1 else x
+parte = leggi(me.attributes['parte'], 'i', nf, 1); nor = leggi(me.attributes['nor'], 'f', nv, 3); cuoio = leggi(me.attributes['cuoio'], 'f', nv, 1)
+co = np.zeros(nv * 3, 'f'); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3); fv = np.zeros(nf * 3, 'i'); me.polygons.foreach_get('vertices', fv); fv = fv.reshape(-1, 3); uv = np.zeros(nf * 6, 'f'); me.uv_layers[0].data.foreach_get('uv', uv); uv = uv.reshape(-1, 3, 2)
+tb = AOB; ao = np.ones(nv, 'f')
+for i in range(nv):
+    n = Vector(nor[i]); c = Vector(co[i]) + n * .003; q = s = 0
+    for r in RAGGI:
+        d = r.dot(n)
+        if d > .05: s += d; h = tb.ray_cast(c, r, .11); q += d * (1 if h[0] is None else min(1, h[3] / .11) ** .7)
+    ao[i] = max(.3, q / s) if s else 1
+desc = [{x: y for x, y in p.items() if x not in ('o', 'alto', 'meta_tri')} for p in parti]; base = f'{LAV}/{nome}'
+np.savez(base + '.npz', co=co, fv=fv, uv=uv, parte=parte, nor=nor, ao=ao, cuoio=cuoio, **dip); json.dump({'parti': desc, 'conf': C, 'ossa': {k: list(v) for k, v in O.items()}, 'code': {k: list(v) for k, v in CODA.items()}}, open(base + '.txt', 'w'))
+r = subprocess.run([PY, '-I', QUI + '/persone_atlante.py', base], capture_output=True, text=True); log(r.stdout.strip()[-600:], r.stderr[-1500:]); r.check_returncode()
+nuv = np.load(base + '_uv.npy'); me.uv_layers[0].data.foreach_set('uv', nuv.astype('f').ravel())
+# maschera delle tinte
+col = np.zeros((nf * 3, 4), 'f'); col[:, 3] = 1
+for k, p in enumerate(parti):
+    t = p.get('tinta')
+    for alto in (0, 1):
+        s = np.repeat(parte == k * 2 + (1 - alto), 3); c = None
+        if p['tipo'] == 'capelli' and C.get('tinge_capelli', True): c = 2
+        elif t: c = {'maglia': 0, 'pantaloni': 1}[t] if t in ('maglia', 'pantaloni') else (0 if alto else 1)
+        if c is not None: col[s, c] = 1
+ca = me.color_attributes.new('Tinte', 'FLOAT_COLOR', 'CORNER'); ca.data.foreach_set('color', col.ravel()); me.color_attributes.active_color = ca; me.color_attributes.render_color_index = 0
+for n in ('nor', 'cuoio'): me.attributes.remove(me.attributes[n])
+mt = bpy.data.materials.new('persona'); mt.use_nodes = True; nt = mt.node_tree; bs = nt.nodes['Principled BSDF']; mt.use_backface_culling = False
+def im(f, colore): x = nt.nodes.new('ShaderNodeTexImage'); x.image = bpy.data.images.load(f); x.image.colorspace_settings.name = 'sRGB' if colore else 'Non-Color'; return x
+a = im(base + '_c.png', True); nt.links.new(a.outputs[0], bs.inputs['Base Color']); q = nt.nodes.new('ShaderNodeMath'); q.operation = 'GREATER_THAN'; q.inputs[1].default_value = .42; nt.links.new(a.outputs[1], q.inputs[0]); nt.links.new(q.outputs[0], bs.inputs['Alpha'])
+g = im(base + '_n.png', False); nm = nt.nodes.new('ShaderNodeNormalMap'); nt.links.new(g.outputs[0], nm.inputs[1]); nt.links.new(nm.outputs[0], bs.inputs['Normal'])
+g = im(base + '_a.png', False); sp = nt.nodes.new('ShaderNodeSeparateColor'); nt.links.new(g.outputs[0], sp.inputs[0]); nt.links.new(sp.outputs[1], bs.inputs['Roughness']); nt.links.new(sp.outputs[2], bs.inputs['Metallic'])
+me.materials.append(mt); me.polygons.foreach_set('material_index', np.zeros(nf, 'i'))
+lenti = [k for k, p in enumerate(parti) if p.get('lenti')]
+me.polygons.foreach_set('use_smooth', np.ones(nf, bool)); me.normals_split_custom_set_from_vertices([tuple(x / (np.linalg.norm(x) or 1)) for x in nor])
+# ---------- lod1
+ol = o.copy(); ol.data = o.data.copy(); ol.name = 'lod1'; bpy.context.scene.collection.objects.link(ol); via = {k for k, p in enumerate(parti) if p['tipo'] == 'ciglia'}
+bm = bmesh.new(); bm.from_mesh(ol.data); L = bm.faces.layers.int['parte']; bmesh.ops.delete(bm, geom=[f for f in bm.faces if f[L] // 2 in via], context='FACES'); bm.to_mesh(ol.data); bm.free(); decima(ol, C.get('lod1', 1500))
+arm = rig
+for x in (o, ol):
+    x.data.name = x.name; x.parent = arm; md = x.modifiers.new('Armature', 'ARMATURE'); md.object = arm; x.matrix_parent_inverse = arm.matrix_world.inverted()
+    for g in [g for g in x.vertex_groups if g.name not in GRUPPI]: x.vertex_groups.remove(g)
+    if 'parte' in x.data.attributes: x.data.attributes.remove(x.data.attributes['parte'])
+bpy.ops.object.select_all(action='DESELECT'); [x.select_set(True) for x in (o, ol, arm)]; bpy.context.view_layer.objects.active = o
+bpy.ops.export_scene.gltf(filepath=base + '.glb', export_format='GLB', use_selection=True, export_animations=False, export_yup=True, export_skins=True, export_morph=False, export_vertex_color='ACTIVE', export_all_vertex_colors=False, export_image_format='AUTO')
+z = co[:, 2]; json.dump({'altezza': round(float(z.max() - z.min()), 3), 'triangoli': nf, 'lod1': len(ol.data.polygons)}, open(base + '_misure.txt', 'w')); log('FATTO', nf, len(ol.data.polygons), 'alto', round(float(z.max() - z.min()), 3))

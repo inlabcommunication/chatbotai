@@ -1,0 +1,7 @@
+// node mezzi_foto.mjs foto.jpg '[{"pacco":"auto/maggiolina","az":35}]' [w h colonne ora]
+import { build } from 'esbuild'; import { apri, servi } from '../browser.mjs'; import { dirname, join, resolve } from 'node:path'; import { fileURLToPath } from 'node:url';
+const QUI = dirname(fileURLToPath(import.meta.url)), GIOCO = join(QUI, '../..'), [foto, viste, w = 700, h = 460, colonne = 2, ora = 17.3] = process.argv.slice(2);
+const js = (await build({ entryPoints: [join(QUI, 'mezzi_lab.js')], bundle: true, write: false, format: 'esm', absWorkingDir: GIOCO })).outputFiles[0].contents, V = JSON.parse(viste);
+const s = await servi(GIOCO, { '/index.html': '<!doctype html><meta charset=utf-8><style>body{margin:0;background:#000}</style><script type=module src=/lab.js></script>', '/lab.js': js }), b = await apri({ w: w * colonne, h: h * Math.ceil(V.length / colonne) });
+try { await b.pagina.goto(s.url); await b.pagina.waitForFunction('window.pronto', null, { timeout: 60000 }); await b.pagina.evaluate(o => window.tavola(o), { viste: V, w: +w, h: +h, colonne: +colonne, ora: +ora }); await b.pagina.locator('canvas').screenshot({ path: resolve(foto), type: foto.endsWith('jpg') ? 'jpeg' : 'png', ...(foto.endsWith('jpg') ? { quality: 88 } : {}) }); if (b.errori.length) console.log('ERRORI', b.errori.slice(0, 5)); }
+catch (e) { console.log('FALLITO', e.message.slice(0, 600), b.errori.slice(0, 5)); process.exitCode = 1; } finally { await b.chiudi(); s.chiudi(); }

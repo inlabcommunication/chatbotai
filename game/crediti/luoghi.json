@@ -1,0 +1,5 @@
+[
+{"nome":"Edifici, ponte, campi, texture di conci, coppi, lastre, reti e scritte","autore":"fatti da noi (script in strumenti/blender/luoghi_*.py)","licenza":"nostro","url":"","modifiche":"","file":"luoghi/*.json"},
+{"nome":"USATC S160 2-8-0 Steam Locomotive","autore":"stevem4 (Sketchfab)","licenza":"CC-BY 4.0","url":"https://sketchfab.com/3d-models/0d7245fdea034b019b89bad31256ed2e","modifiche":"semplificata, ricolorata, scritte coperte, portello e fanali nuovi, binario nostro","file":"luoghi/locomotiva.json"},
+{"nome":"Plaster003, PaintedPlaster017, Travertine009, Concrete034, Gravel022, Ground054, Grass004, Wood049, Leaf001","autore":"ambientCG (Lennart Demes)","licenza":"CC0 1.0","url":"https://ambientcg.com","modifiche":"usati come grana di base per texture composte da noi","file":"luoghi/*.json"}
+]

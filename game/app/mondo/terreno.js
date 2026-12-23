@@ -1,0 +1,86 @@
+// Il terreno vero: quote, tipi di suolo, pezzi di strada e marciapiede. Tutto (disegno, ruote, piedi, urti) usa la stessa funzione di quota.
+import * as THREE from 'three';
+import { pacco, vettori } from '../motore/caricatore.js';
+import { S as ST } from './strati.js';
+export const LATO = 120; // lato di un pezzo di mondo
+const PX = .25, NR = LATO / PX; // mappa dei tipi di suolo: un punto ogni 25 cm
+// strato e tinta di ogni tipo di suolo
+const VESTE = { asfalto: [ST.asfalto, 1, 1, 1], basole: [ST.basole, 1.02, 1, .96], cordolo: [ST.cordolo, 1.1, 1.08, 1.02], marciapiede: [ST.marciapiede, 1.12, 1.1, 1.06], piazza: [ST.basole, 1.12, 1.1, 1.05], vialetto: [ST.cotto, .98, .95, .92], sterrato: [ST.terra, 1.1, 1.05, .98], campo: [ST.erba, 1, 1, 1], prato: [ST.erba, 1, 1, .95], cemento: [ST.cemento, 1.05, 1.02, .96], orto: [ST.terra, 1, 1, 1], bordo: [ST.cordolo, .95, .94, .9] };
+export async function creaTerreno() {
+  const [pt, ps] = await Promise.all([pacco('mondo/terreno'), pacco('mondo/suolo')]), [vt, vs] = await Promise.all([vettori(pt), vettori(ps)]);
+  const { x0: X0, z0: Z0, passo: S, nx: NX, nz: NZ } = pt.meta, H = new Float32Array(NX * NZ);
+  for (let j = 0, c0 = 0; j < NZ; j++) { c0 += vt.H[j * NX]; let h = c0; H[j * NX] = h / 100; for (let i = 1; i < NX; i++) { h += vt.H[j * NX + i]; H[j * NX + i] = h / 100; } }
+  const natura = vt.natura, M = ps.meta, NC = M.nc, tab = new Map(M.pezzi.map(p => [p[0], p])), CL = M.classi, RIAL = new Set(['cordolo', 'marciapiede', 'piazza'].map(k => CL.indexOf(k))), RI = M.rialzo;
+  const T = {
+    H, X0, Z0, S, NX, NZ, NC, classi: CL, rialzo: RI, ponti: [],
+    /** quota del terreno nudo (m) */
+    quota(x, z) {
+      let fx = (x - X0) / S, fz = (z - Z0) / S; fx = fx < 0 ? 0 : fx > NX - 1.001 ? NX - 1.001 : fx; fz = fz < 0 ? 0 : fz > NZ - 1.001 ? NZ - 1.001 : fz;
+      const i = fx | 0, j = fz | 0, u = fx - i, w = fz - j, k = j * NX + i, a = H[k], d = H[k + NX + 1];
+      return u > w ? a + (H[k + 1] - a) * u + (d - H[k + 1]) * w : a + (H[k + NX] - a) * w + (d - H[k + NX]) * u;
+    },
+    normale(x, z, out = new THREE.Vector3(), e = 1) { const q = T.quota; return out.set((q(x - e, z) - q(x + e, z)) / (2 * e), 1, (q(x, z - e) - q(x, z + e)) / (2 * e)).normalize(); },
+    /** tipo di suolo (nome) */
+    tipo(x, z) { const c = indice(x, z); return c ? CL[c - 1] : 'natura'; },
+    /** quota calpestabile: terreno + marciapiede */
+    suolo(x, z) { const c = indice(x, z); return T.quota(x, z) + (c && RIAL.has(c - 1) ? RI : 0); },
+    /** come suolo, ma conta anche ponti e solai: il piano piu alto sotto y+gradino */
+    altezza(x, z, y = 1e9, gradino = .55) { let h = T.suolo(x, z); for (const p of T.ponti) { if (x < p.x0 || x > p.x1 || z < p.z0 || z > p.z1) continue; const q = p.alto(x, z); if (q !== null && q > h && q <= y + gradino) h = q; } return h; },
+    natura(x, z) { const i = Math.round((x - X0) / S), j = Math.round((z - Z0) / S); return i < 0 || j < 0 || i >= NX || j >= NZ ? 0 : natura[j * NX + i]; }, classiNatura: pt.meta.classi,
+    pezzoDi: (x, z) => Math.floor((z - Z0) / LATO) * NC + Math.floor((x - X0) / LATO), righe: M.nr,
+    origine: id => [X0 + (id % NC) * LATO, Z0 + Math.floor(id / NC) * LATO], geometria, triangoli, RIAL
+  };
+  // --- mappe dei tipi di suolo, fatte quando servono
+  const mappe = new Map(); let ultimoId = -1, ultima = null;
+  function indice(x, z) {
+    const cx = Math.floor((x - X0) / LATO), cz = Math.floor((z - Z0) / LATO); if (cx < 0 || cz < 0 || cx >= NC || cz >= M.nr) return 0; const id = cz * NC + cx;
+    if (id !== ultimoId) { ultimoId = id; ultima = mappe.get(id); if (ultima === undefined) { ultima = raster(id); mappe.set(id, ultima); if (mappe.size > 90) mappe.delete(mappe.keys().next().value); } }
+    if (!ultima) return 0; const px = ((x - X0) - cx * LATO) / PX | 0, pz = ((z - Z0) - cz * LATO) / PX | 0; return ultima[pz * NR + px];
+  }
+  const sciolti = new Map();
+  function pezzo(id) { // vertici e indici del pezzo, in chiaro
+    let r = sciolti.get(id); if (r) return r; const p = tab.get(id); if (!p) return null; const [, v0, nv, i0, ni, fasce] = p, x = new Float32Array(nv), z = new Float32Array(nv), ix = new Uint16Array(ni); let a = 0, b = 0, c = 0;
+    for (let i = 0; i < nv; i++) { a = (a + vs.x[v0 + i]) & 65535; b = (b + vs.z[v0 + i]) & 65535; x[i] = a * M.scala; z[i] = b * M.scala; } for (let i = 0; i < ni; i++) { c = (c + vs.i[i0 + i]) & 65535; ix[i] = c; }
+    r = { x, z, y: vs.y.subarray(v0, v0 + nv), ix, fasce }; sciolti.set(id, r); if (sciolti.size > 60) sciolti.delete(sciolti.keys().next().value); return r;
+  }
+  function raster(id) {
+    const p = pezzo(id); if (!p) return null; const m = new Uint8Array(NR * NR), { x, z, ix } = p, BO = CL.indexOf('bordo'), NA = CL.indexOf('natura');
+    for (const [k, s, n] of p.fasce) { if (k === BO || k === NA) continue; for (let t = s; t < s + n; t += 3) {
+      const a = ix[t], b = ix[t + 1], c = ix[t + 2], ax = x[a] / PX, az = z[a] / PX, bx = x[b] / PX, bz = z[b] / PX, cx = x[c] / PX, cz = z[c] / PX, x0 = Math.max(0, Math.floor(Math.min(ax, bx, cx))), x1 = Math.min(NR - 1, Math.ceil(Math.max(ax, bx, cx))), z0 = Math.max(0, Math.floor(Math.min(az, bz, cz))), z1 = Math.min(NR - 1, Math.ceil(Math.max(az, bz, cz)));
+      const D = (bx - ax) * (cz - az) - (bz - az) * (cx - ax); if (Math.abs(D) < 1e-9) continue; const s1 = D > 0 ? 1 : -1;
+      for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) { const X = i + .5, Z = j + .5; if (s1 * ((bx - ax) * (Z - az) - (bz - az) * (X - ax)) >= -.01 && s1 * ((cx - bx) * (Z - bz) - (cz - bz) * (X - bx)) >= -.01 && s1 * ((ax - cx) * (Z - cz) - (az - cz) * (X - cx)) >= -.01) m[j * NR + i] = k + 1; }
+    } } return m;
+  }
+  // pesi della terra di campagna in ogni nodo della maglia: [terra rossa, roccia, erba, terra chiara/ghiaia]; il resto e' erba secca
+  const PESI = { incolto: [.12, .04, .1, .12], uliveto: [.62, .02, .06, .1], vigneto: [.66, 0, .1, .06], frutteto: [.3, 0, .5, .05], seminativo: [.5, 0, .02, .3], macchia: [.1, .25, .3, .1], bosco: [.12, .1, .4, .12], pineta: [.3, .05, .1, .3], roccia: [.04, .8, .05, .04], cava: [0, .55, 0, .45] }, PN = pt.meta.classi.map(k => PESI[k]);
+  const caso = (i, j) => { const s = Math.sin(i * 12.9898 + j * 78.233) * 43758.5453; return s - Math.floor(s); };
+  function pesi(x, z, out, o) { // media dei nodi vicini con un po' di disordine
+    const fx = (x - X0) / S, fz = (z - Z0) / S, i = Math.min(NX - 2, Math.max(0, fx | 0)), j = Math.min(NZ - 2, Math.max(0, fz | 0)), u = fx - i, w = fz - j; for (let c = 0; c < 4; c++) out[o + c] = 0;
+    for (const [a, b, q] of [[0, 0, (1 - u) * (1 - w)], [1, 0, u * (1 - w)], [0, 1, (1 - u) * w], [1, 1, u * w]]) { if (q < .002) continue; const P = PN[natura[(j + b) * NX + i + a]], r = .75 + .5 * caso(i + a, j + b); for (let c = 0; c < 4; c++) out[o + c] += Math.min(1, P[c] * (c === 2 ? 2 - r * 1.1 : r)) * q; }
+  }
+  const nV = new THREE.Vector3();
+  /** Geometria di un pezzo di suolo. attributi: position, normal, uv (metri), strato, tinta (rgb), pesi (vec4, solo campagna) */
+  function geometria(id, { naturale = true } = {}) {
+    const [ox, oz] = T.origine(id), p = pezzo(id), cx = id % NC, cz = Math.floor(id / NC), c0 = LATO / S; if (cx < 0 || cx >= NC || cz < 0 || cz >= M.nr) return null;
+    const celle = []; if (naturale) for (let j = cz * c0; j < Math.min(NZ - 1, (cz + 1) * c0); j++) for (let i = cx * c0; i < Math.min(NX - 1, (cx + 1) * c0); i++) if (!vs.toccata[j * (NX - 1) + i]) celle.push(i, j);
+    const nodi = new Map(); for (let k = 0; k < celle.length; k += 2) for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const q = (celle[k + 1] + b) * NX + celle[k] + a; if (!nodi.has(q)) nodi.set(q, nodi.size); }
+    const n1 = p ? p.x.length : 0, n = n1 + nodi.size, ni = (p ? p.ix.length : 0) + celle.length * 3; if (!n) return null;
+    const pos = new Float32Array(n * 3), nor = new Int8Array(n * 4), uv = new Float32Array(n * 2), str = new Float32Array(n), tin = new Uint8Array(n * 4), pes = new Uint8Array(n * 4), ix = n > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), pw = new Float32Array(4); let q = 0;
+    const metti = (v, x, z, dy) => { pos[v * 3] = x - ox; pos[v * 3 + 1] = T.quota(x, z) + dy; pos[v * 3 + 2] = z - oz; uv[v * 2] = x - ox; uv[v * 2 + 1] = z - oz; };
+    if (p) {
+      ix.set(p.ix); q = p.ix.length;
+      for (const [k, s, cnt] of p.fasce) {
+        const nome = CL[k], V = VESTE[nome];
+        if (nome === 'bordo') { for (let t = s; t < s + cnt; t += 6) { const a = p.ix[t], b = p.ix[t + 1], c = p.ix[t + 2], d = p.ix[t + 5], dx = p.x[b] - p.x[a], dz = p.z[b] - p.z[a], l = Math.hypot(dx, dz) || 1; let e = 0; for (const v of [a, b, c, d]) { metti(v, ox + p.x[v], oz + p.z[v], p.y[v] / 100); nor[v * 4] = -dz / l * 127; nor[v * 4 + 2] = dx / l * 127; uv[v * 2] = (Math.abs(dx) > Math.abs(dz) ? p.x[v] : p.z[v]); uv[v * 2 + 1] = p.y[v] / 100; str[v] = V[0]; tin[v * 4] = V[1] * 200 * (e < 2 ? .72 : 1); tin[v * 4 + 1] = V[2] * 200 * (e < 2 ? .72 : 1); tin[v * 4 + 2] = V[3] * 200 * (e < 2 ? .72 : 1); e++; } } continue; }
+        for (let t = s; t < s + cnt; t++) { const v = p.ix[t]; if (nor[v * 4 + 1]) continue; const x = ox + p.x[v], z = oz + p.z[v]; metti(v, x, z, p.y[v] / 100); T.normale(x, z, nV); nor[v * 4] = nV.x * 127; nor[v * 4 + 1] = nV.y * 127; nor[v * 4 + 2] = nV.z * 127;
+          if (nome === 'natura' || nome === 'orto') { str[v] = -1; tin[v * 4] = tin[v * 4 + 1] = tin[v * 4 + 2] = 200; pesi(x, z, pw, 0); for (let c = 0; c < 4; c++) pes[v * 4 + c] = pw[c] * 255; } else { str[v] = V[0]; for (let c = 0; c < 3; c++) tin[v * 4 + c] = Math.min(255, V[1 + c] * 200); } }
+      }
+    }
+    for (const [k, v0] of nodi) { const v = n1 + v0, i = k % NX, j = k / NX | 0, x = X0 + i * S, z = Z0 + j * S; metti(v, x, z, 0); T.normale(x, z, nV, 5); nor[v * 4] = nV.x * 127; nor[v * 4 + 1] = nV.y * 127; nor[v * 4 + 2] = nV.z * 127; str[v] = -1; tin[v * 4] = tin[v * 4 + 1] = tin[v * 4 + 2] = 200; pesi(x, z, pw, 0); for (let c = 0; c < 4; c++) pes[v * 4 + c] = pw[c] * 255; }
+    for (let k = 0; k < celle.length; k += 2) { const a = celle[k + 1] * NX + celle[k], A = n1 + nodi.get(a), B = n1 + nodi.get(a + 1), C = n1 + nodi.get(a + NX), D = n1 + nodi.get(a + NX + 1); ix[q++] = A; ix[q++] = C; ix[q++] = D; ix[q++] = A; ix[q++] = D; ix[q++] = B; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('strato', new THREE.BufferAttribute(str, 1)); g.setAttribute('tinta', new THREE.BufferAttribute(tin, 4, true)); g.setAttribute('pesi', new THREE.BufferAttribute(pes, 4, true)); g.setIndex(new THREE.BufferAttribute(ix, 1)); g.computeBoundingSphere(); g.computeBoundingBox(); return g;
+  }
+  /** triangoli del pezzo per la fisica: {v:Float32Array (coordinate mondo), i:Uint32Array} */
+  function triangoli(id) { const g = geometria(id); if (!g) return null; const [ox, oz] = T.origine(id), v = g.attributes.position.array.slice(); for (let i = 0; i < v.length; i += 3) { v[i] += ox; v[i + 2] += oz; } const r = { v, i: Uint32Array.from(g.index.array) }; g.dispose(); return r; }
+  return T;
+}

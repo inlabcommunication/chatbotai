@@ -1,0 +1,38 @@
+// Tutto cio' che e' solido e fermo: muri, pali, tronchi, panchine. Una griglia sola, usata sia dalle persone sia (tramite fisica.js) dalle auto.
+const C = 6, chiave = (i, j) => (i + 4096) * 8192 + (j + 4096);
+export class Urti {
+  constructor() { this.g = new Map(); this.pezzi = new Map(); this.giro = 0; this.nuovi = []; this.tolti = []; }
+  #celle(o, f) { const [x0, z0, x1, z1] = o.box; for (let i = Math.floor(x0 / C); i <= Math.floor(x1 / C); i++) for (let j = Math.floor(z0 / C); j <= Math.floor(z1 / C); j++) f(chiave(i, j)); }
+  /** o: {k:'s',x1,z1,x2,z2,r,y0,y1} parete | {k:'c',x,z,r,y0,y1} cilindro | {k:'b',x,z,ux,uz,a,b,y0,y1} scatola (ux,uz = asse della mezza larghezza a) */
+  metti(o, pezzo = 0) {
+    if (o.k === 's') { o.box = [Math.min(o.x1, o.x2) - o.r, Math.min(o.z1, o.z2) - o.r, Math.max(o.x1, o.x2) + o.r, Math.max(o.z1, o.z2) + o.r]; const dx = o.x2 - o.x1, dz = o.z2 - o.z1; o.l = Math.hypot(dx, dz) || 1e-6; o.dx = dx / o.l; o.dz = dz / o.l; }
+    else if (o.k === 'c') o.box = [o.x - o.r, o.z - o.r, o.x + o.r, o.z + o.r];
+    else { const ex = Math.abs(o.ux) * o.a + Math.abs(o.uz) * o.b, ez = Math.abs(o.uz) * o.a + Math.abs(o.ux) * o.b; o.box = [o.x - ex, o.z - ez, o.x + ex, o.z + ez]; }
+    o.pezzo = pezzo; this.#celle(o, k => { let l = this.g.get(k); if (!l) this.g.set(k, l = []); l.push(o); }); let p = this.pezzi.get(pezzo); if (!p) this.pezzi.set(pezzo, p = new Set()); p.add(o); this.nuovi.push(o); return o;
+  }
+  togli(o) { this.#celle(o, k => { const l = this.g.get(k), i = l ? l.indexOf(o) : -1; if (i >= 0) { l.splice(i, 1); if (!l.length) this.g.delete(k); } }); this.pezzi.get(o.pezzo)?.delete(o); this.tolti.push(o); }
+  togliPezzo(p) { const s = this.pezzi.get(p); if (s) for (const o of [...s]) this.togli(o); this.pezzi.delete(p); }
+  /** chiama f(o) una volta per ogni solido vicino al rettangolo */
+  vicini(x0, z0, x1, z1, f) { const s = ++this.giro; for (let i = Math.floor(x0 / C); i <= Math.floor(x1 / C); i++) for (let j = Math.floor(z0 / C); j <= Math.floor(z1 / C); j++) { const l = this.g.get(chiave(i, j)); if (l) for (const o of l) if (o.s !== s) { o.s = s; f(o); } } }
+  /** spinge fuori un cerchio (persona) di raggio r alto da y0 a y1. p={x,z}. ritorna quanto e' stato spinto; gradino = altezza che si puo scavalcare camminando */
+  respingi(p, r, y0, y1, gradino = .32, giri = 3) {
+    let tot = 0; const S = this; for (let g = 0; g < giri; g++) { let mosso = false;
+      S.vicini(p.x - r - .05, p.z - r - .05, p.x + r + .05, p.z + r + .05, o => {
+        if (o.y1 <= y0 + gradino || o.y0 >= y1) return; let qx, qz, R = r;
+        if (o.k === 's') { let t = (p.x - o.x1) * o.dx + (p.z - o.z1) * o.dz; t = t < 0 ? 0 : t > o.l ? o.l : t; qx = o.x1 + o.dx * t; qz = o.z1 + o.dz * t; R += o.r; }
+        else if (o.k === 'c') { qx = o.x; qz = o.z; R += o.r; }
+        else { const ax = p.x - o.x, az = p.z - o.z, u = ax * o.ux + az * o.uz, v = -ax * o.uz + az * o.ux, cu = u < -o.a ? -o.a : u > o.a ? o.a : u, cv = v < -o.b ? -o.b : v > o.b ? o.b : v; if (cu === u && cv === v) { const pu = o.a - Math.abs(u), pv = o.b - Math.abs(v); let nu = 0, nv = 0, d; if (pu < pv) { nu = u < 0 ? -1 : 1; d = pu + r; } else { nv = v < 0 ? -1 : 1; d = pv + r; } p.x += (o.ux * nu - o.uz * nv) * d; p.z += (o.uz * nu + o.ux * nv) * d; tot += d; mosso = true; return; } qx = o.x + o.ux * cu - o.uz * cv; qz = o.z + o.uz * cu + o.ux * cv; }
+        let dx = p.x - qx, dz = p.z - qz, d = Math.hypot(dx, dz); if (d >= R) return; if (d < 1e-5) { if (o.k === 's') { dx = -o.dz; dz = o.dx; } else { dx = 1; dz = 0; } d = 0; } else { dx /= d; dz /= d; } p.x += dx * (R - d); p.z += dz * (R - d); tot += R - d; mosso = true;
+      }); if (!mosso) break; } return tot;
+  }
+  /** distanza a cui un raggio orizzontale (a quota y) incontra un solido; Infinity se niente */
+  raggio(x, z, dx, dz, max, y, spess = 0) {
+    let m = max; const x1 = x + dx * max, z1 = z + dz * max; this.vicini(Math.min(x, x1) - spess, Math.min(z, z1) - spess, Math.max(x, x1) + spess, Math.max(z, z1) + spess, o => {
+      if (o.y0 > y || o.y1 < y) return; if (o.k === 'c') { const R = o.r + spess, ax = o.x - x, az = o.z - z, t = ax * dx + az * dz, d2 = ax * ax + az * az - t * t; if (d2 < R * R) { const q = t - Math.sqrt(R * R - d2); if (q > 0 && q < m) m = q; } return; }
+      let ox, oz, ux, uz, a, b; if (o.k === 's') { ox = (o.x1 + o.x2) / 2; oz = (o.z1 + o.z2) / 2; ux = o.dx; uz = o.dz; a = o.l / 2; b = o.r; } else ({ x: ox, z: oz, ux, uz, a, b } = o); a += spess; b += spess;
+      const rx = x - ox, rz = z - oz, pu = rx * ux + rz * uz, pv = -rx * uz + rz * ux, du = dx * ux + dz * uz, dv = -dx * uz + dz * ux; let t0 = 0, t1 = m; for (const [p, d, h] of [[pu, du, a], [pv, dv, b]]) { if (Math.abs(d) < 1e-9) { if (Math.abs(p) > h) return; continue; } let A = (-h - p) / d, B = (h - p) / d; if (A > B) [A, B] = [B, A]; t0 = Math.max(t0, A); t1 = Math.min(t1, B); if (t0 > t1) return; } if (t0 < m) m = t0;
+    }); return m >= max ? Infinity : m;
+  }
+  /** altezza del solido calpestabile piu alto sotto y (panchine, muretti, tetti di auto no) */
+  sopra(x, z, y) { let h = -1e9; this.vicini(x - .1, z - .1, x + .1, z + .1, o => { if (o.y1 > y + .4 || o.y1 < h || o.cavo) return; let d; if (o.k === 'c') d = Math.hypot(x - o.x, z - o.z) < o.r; else if (o.k === 's') { const t = (x - o.x1) * o.dx + (z - o.z1) * o.dz, q = Math.abs(-(x - o.x1) * o.dz + (z - o.z1) * o.dx); d = t > -.05 && t < o.l + .05 && q < o.r + .1; } else { const ax = x - o.x, az = z - o.z; d = Math.abs(ax * o.ux + az * o.uz) < o.a && Math.abs(-ax * o.uz + az * o.ux) < o.b; } if (d) h = o.y1; }); return h; }
+}

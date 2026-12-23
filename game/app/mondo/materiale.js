@@ -1,0 +1,60 @@
+// Il materiale unico del paese: terra, strade, muri e tetti con texture a strati, sporco, macchie e finestre accese di notte.
+import * as THREE from 'three';
+import { BASE, progresso } from '../motore/caricatore.js';
+import { STRATI, LONTANO, S } from './strati.js';
+import { LATO } from './terreno.js';
+export const comuni = { uNotte: { value: 0 }, uTempo: { value: 0 } }; // valori condivisi da tutti i materiali del paese
+const TIPO = f => f.endsWith('png') ? 'png' : 'webp';
+function img(file) { return new Promise((ok, no) => { const d = globalThis.__PACCHI?.[file], i = new Image(); progresso.chiesti++; const f = () => { progresso.fatti++; progresso.ascolta.forEach(g => g(progresso)); }; i.onload = () => { f(); ok(i); }; i.onerror = () => { f(); progresso.errori.push('immagine ' + file); no(new Error('immagine ' + file)); }; i.src = d ? `data:image/${TIPO(file)};base64,${d}` : BASE.url + file; }); }
+function leggi(i, w, h, sx, sy, sw, sh) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(i, sx ?? 0, sy ?? 0, sw ?? i.naturalWidth, sh ?? i.naturalHeight, 0, 0, w, h); const d = x.getImageData(0, 0, w, h).data; c.width = c.height = 0; return d; }
+async function pila(tipo, n, colore, aniso) {
+  const P = STRATI.length + 1, dati = new Uint8Array(n * n * 4 * P), file = n === 1024 ? Array.from({ length: Math.ceil(STRATI.length / 8) }, (_, k) => [`materiali/strati_${tipo}_1024_${k}.webp`, k * 8, Math.min(8, STRATI.length - k * 8)]) : [[`materiali/strati_${tipo}_${n}.webp`, 0, STRATI.length]];
+  await Promise.all(file.map(async ([f, da, q]) => { const i = await img(f); dati.set(leggi(i, n, n * q), da * n * n * 4); }));
+  const u = LONTANO * n * n * 4; try { dati.set(leggi(await img(`kit/lontano_${tipo}.webp`), n, n), u); } catch { for (let i = 0; i < n * n * 4; i += 4) { dati[u + i] = tipo === 'c' ? 70 : 128; dati[u + i + 1] = tipo === 'c' ? 78 : 128; dati[u + i + 2] = tipo === 'c' ? 84 : 120; dati[u + i + 3] = 255; } }
+  const t = new THREE.DataArrayTexture(dati, n, n, P); t.colorSpace = colore ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; t.needsUpdate = true; return t;
+}
+/** q: {texture:256|512|1024, aniso, dettaglio:bool} */
+export async function creaMateriale(q) {
+  const [tC, tN] = await Promise.all([pila('c', q.texture, true, q.aniso), pila('n', q.texture, false, Math.max(1, q.aniso / 2))]);
+  const tP = new THREE.Texture(await img('kit/patina.webp')); tP.wrapS = tP.wrapT = THREE.RepeatWrapping; tP.generateMipmaps = true; tP.minFilter = THREE.LinearMipmapLinearFilter; tP.flipY = false; tP.needsUpdate = true;
+  const lati = [...STRATI.map(([, l]) => LATO / Math.round(LATO / l)), 1];
+  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }); m.name = 'paese'; if (q.dettaglio) m.defines = { ...m.defines, DETTAGLIO: 1 };
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, comuni, { tC: { value: tC }, tN: { value: tN }, tP: { value: tP }, uLato: { value: lati } });
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
+attribute float strato; attribute vec4 tinta; attribute vec4 pesi; varying float vStr; varying vec4 vTin,vPes; varying vec2 vM; varying vec3 vMondo;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+vStr=strato; vTin=tinta; vPes=pesi; vM=uv; vMondo=(modelMatrix*vec4(position,1.)).xyz;`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+precision highp sampler2DArray; uniform sampler2DArray tC,tN; uniform sampler2D tP; uniform float uLato[${lati.length}]; uniform float uNotte; varying float vStr; varying vec4 vTin,vPes; varying vec2 vM; varying vec3 vMondo;
+vec3 gN; float gR; float nuvola(vec2 p){ return texture(tC,vec3(p,${S.cemento}.)).g; }
+void strato_(float s,vec2 uv,vec2 dx,vec2 dy,inout vec3 c,inout vec3 n,float w){ int i=int(s+.5); float l=1./uLato[i]; vec2 q=uv*l; c+=w*textureGrad(tC,vec3(q,s),dx*l,dy*l).rgb;
+#ifdef DETTAGLIO
+ n+=w*textureGrad(tN,vec3(q,s),dx*l,dy*l).rgb;
+#else
+ if(w>.45) n+=w*textureGrad(tN,vec3(q,s),dx*l,dy*l).rgb; else n+=w*vec3(.5,.5,.9);
+#endif
+}
+vec3 piega(vec3 N,vec3 p,vec2 uv,vec3 m){ vec3 q0=dFdx(p),q1=dFdy(p); vec2 a=dFdx(uv),b=dFdy(uv); vec3 u=cross(q1,N),v=cross(N,q0); vec3 T=u*a.x+v*b.x,B=u*a.y+v*b.y; float d=max(dot(T,T),dot(B,B)); float s=d==0.?0.:inversesqrt(d); return normalize(T*s*m.x+B*s*m.y+N*m.z); }`)
+      .replace('#include <map_fragment>', `
+{ vec3 c=vec3(0.),n=vec3(0.); vec2 dx=dFdx(vM),dy=dFdy(vM); float acceso=0.;
+ if(vStr<-.5){ // campagna: piu materiali mescolati
+  vec4 w=vPes; float m1=nuvola(vMondo.xz*.021),m2=nuvola(vMondo.zx*.11+.3); w*=.55+1.5*smoothstep(.35,.75,vec4(m1,m2,1.-m1,1.-m2)); w=pow(w,vec4(1.4)); float b=max(0.,.62-dot(w,vec4(1.))); float t=b+dot(w,vec4(1.)); w/=t; b/=t; vec2 q=vMondo.xz; dx=dFdx(q); dy=dFdy(q); 
+  if(b>.03) strato_(${S.erba_secca}.,q,dx,dy,c,n,b); if(w.x>.03) strato_(${S.terra_rossa}.,q,dx,dy,c,n,w.x); if(w.y>.03) strato_(${S.roccia}.,q*.6,dx*.6,dy*.6,c,n,w.y); if(w.z>.03) strato_(${S.erba}.,q,dx,dy,c,n,w.z); if(w.w>.03) strato_(${S.terra}.,q,dx,dy,c,n,w.w);
+  float k=1./max(.2,(b>.03?b:0.)+(w.x>.03?w.x:0.)+(w.y>.03?w.y:0.)+(w.z>.03?w.z:0.)+(w.w>.03?w.w:0.)); c*=k; n*=k; c*=.72+.62*nuvola(q*.0063)*(.55+.9*m1); gN=n;
+ } else {
+  strato_(vStr,vM,dx,dy,c,n,1.); 
+  if(vStr>${LONTANO - .5}){ acceso=vPes.y; }
+  else if(vStr>${S.intonaco - .5} && vStr<${S.coppi - .5}){ // muri: sporco in basso, colature, scoloriture
+   float a=nuvola(vec2(vMondo.x+vMondo.z,vMondo.y*.35)*.16),b=nuvola(vec2(vM.x*.9,vM.y*.06)); vec2 u2=vec2(vM.x+floor(vTin.r*97.+vTin.g*53.)*1.37,vMondo.y)*.5; float h=max(0.,-vM.y+vPes.x*8.-4.); vec3 pa=texture(tP,u2*.29+.37).rgb,pb=texture(tP,u2*vec2(.55,.21)+.11).rgb; float sp=clamp(1.+(pa.r-.5)*.6+(pb.g-.5)*.5+(pb.b-.5)*.5,.6,1.1); c*=vTin.rgb*1.275*vec3(sp,pow(sp,1.1),pow(sp,1.28)); c*=1.-vec3(.30,.34,.40)*(1.-smoothstep(.0,.35+pa.r*.9,h)); }
+  else { float a=nuvola(vMondo.xz*.031),b=nuvola(vMondo.zx*.0097+.4); c*=vTin.rgb*1.275*(.62+.42*a+.34*b); if(vStr<${S.asfalto_rattoppato + .5}) c*=1.16; }
+  gN=n;
+ }
+ gR=clamp(gN.z,.05,1.); diffuseColor.rgb*=c; if(acceso>0.) totalAcceso=c*vec3(1.,.66,.34)*acceso*uNotte*3.2; }`)
+      .replace('void main() {', 'vec3 totalAcceso=vec3(0.);\nvoid main() {')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=roughness*gR;')
+      .replace('#include <normal_fragment_maps>', `{ vec2 u_=vStr<-.5?vMondo.xz:vM; vec3 m_=vec3(gN.x*2.-1.,-(gN.y*2.-1.),0.); m_.z=sqrt(max(.05,1.-dot(m_.xy,m_.xy))); normal=piega(normal,-vViewPosition,u_,m_); }`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=totalAcceso;');
+  };
+  m.customProgramCacheKey = () => 'paese' + (q.dettaglio ? 1 : 0); return m;
+}

@@ -7,7 +7,7 @@ uniform vec3 uSole,uZenit,uOriz,uCaldo,uLuna; uniform float uNotte,uDisco,uNuvol
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);} float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.03+17.;a*=.5;}return s;}
 void main(){ vec3 d=normalize(vD); float y=max(d.y,0.), c=dot(d,uSole);
- float o=pow(1.-y,4.2); vec3 col=mix(uZenit,uOriz,o);
+ float o=pow(1.-y,3.4); vec3 col=mix(uZenit,uOriz,o);
  float verso=.5+.5*dot(normalize(vec3(d.x,0.0001,d.z)),normalize(vec3(uSole.x,0.0001,uSole.z)));
  col=mix(col,uCaldo,pow(1.-y,7.)*pow(verso,2.2)*.95*(1.-uNotte));
  col+=uCaldo*(pow(max(c,0.),24.)*.35+pow(max(c,0.),180.)*.9)*(1.-uNotte);
@@ -18,6 +18,7 @@ void main(){ vec3 d=normalize(vD); float y=max(d.y,0.), c=dot(d,uSole);
  gl_FragColor=vec4(col*uForza,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
+ gl_FragColor.rgb+=(h(gl_FragCoord.xy+fract(uTempo))-.5)/255.;
 }`;
 const C = h => new THREE.Color(h);
 // chiavi lungo il giorno, per altezza del sole in gradi: colori lineari gia pronti
@@ -44,7 +45,7 @@ export function creaCielo(scena, renderer, opz = {}) {
   const riemp = new THREE.HemisphereLight('#bcd4ff', '#b89a72', .25); scena.add(riemp);
   scena.fog = new THREE.FogExp2('#c3cfd8', opz.nebbia ?? .00042);
   // luce d'ambiente presa dal cielo stesso
-  const pm = new THREE.PMREMGenerator(renderer), sfera = new THREE.Scene(), v2 = new THREE.Mesh(volta.geometry, mat.clone()); v2.material.uniforms = { ...u, uDisco: { value: 0 }, uForza: { value: 1 } }; v2.material.toneMapped = false; sfera.add(v2);
+  const pm = new THREE.PMREMGenerator(renderer), sfera = new THREE.Scene(), v2 = new THREE.Mesh(volta.geometry, mat.clone()); const zAmb = { value: C('#000') }, oAmb = { value: C('#000') }, grigio = (d, s, k, f) => { const l = .2126 * s.r + .7152 * s.g + .0722 * s.b; d.setRGB(s.r + (l - s.r) * k, s.g + (l - s.g) * k, s.b + (l - s.b) * k).multiplyScalar(f); }; v2.material.uniforms = { ...u, uZenit: zAmb, uOriz: oAmb, uDisco: { value: 0 }, uForza: { value: 1 } }; v2.material.toneMapped = false; sfera.add(v2);
   const terra = new THREE.Mesh(new THREE.CircleGeometry(40, 32), new THREE.MeshBasicMaterial({ color: '#8d7f6a' })); terra.rotation.x = -Math.PI / 2; terra.position.y = -2.5; sfera.add(terra);
   let amb = null, ultima = 99; const dir = new THREE.Vector3(), k = {};
   const cielo = {
@@ -59,7 +60,7 @@ export function creaCielo(scena, renderer, opz = {}) {
       k.d = lunare ? u.uLuna.value : dir; k.alto = Math.max(k.d.y, .09);
       riemp.intensity = mix(A.amb, B.amb, f) * .28; riemp.color.copy(u.uZenit.value).lerp(C('#ffffff'), .35); riemp.groundColor.set('#b89a72').multiplyScalar(mix(A.amb, B.amb, f));
       scena.fog.color.lerpColors(A.neb, B.neb, f); cielo.esposizione = mix(A.esp, B.esp, f); renderer.toneMappingExposure = cielo.esposizione;
-      if (Math.abs(ora - ultima) > .12) { ultima = ora; terra.material.color.set('#8d7f6a').multiplyScalar(Math.max(.02, mix(A.amb, B.amb, f) * .75)); const n = pm.fromScene(sfera, .03, .1, 100); amb?.dispose(); amb = n; scena.environment = n.texture; scena.environmentIntensity = 1; }
+      if (Math.abs(ora - ultima) > .12) { ultima = ora; grigio(zAmb.value, u.uZenit.value, .5, 1.15); grigio(oAmb.value, u.uOriz.value, .25, 1.05); terra.material.color.set('#a08a6c').multiplyScalar(Math.max(.02, mix(A.amb, B.amb, f) * 1.05)); const n = pm.fromScene(sfera, .03, .1, 100); amb?.dispose(); amb = n; scena.environment = n.texture; scena.environmentIntensity = 1; }
       cielo.segui(cielo.centro); return cielo;
     },
     centro: new THREE.Vector3(),
