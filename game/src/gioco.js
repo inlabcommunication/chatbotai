@@ -5,7 +5,10 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import mappa from './mappa.json';
 import { masseria, sgombra } from './masseria.js';
 import { monumenti, sgombraCastello, CASTELLO, LOCOMOTIVA } from './monumenti.js';
-import { MISSIONI } from './missioni.js';
+import { CAPITOLI } from './storia.js';
+import { LIBERE, ABILITA, livello, esercita, cambia, scorre, nuovaVita, GIORNI, EVENTI, AUTO_IN_VENDITA, ABITANTI } from './vita.js';
+import { costruisci, SCELTE, BASE } from './avatar.js';
+import { telefono } from './telefono.js';
 import { attivita, ATTIVITA } from './attivita.js';
 import { vestiNico, animaNico, nico } from './nico.js';
 import { carica, scrivi } from './salvataggio.js';
@@ -406,7 +409,7 @@ auto.v = 0; auto.tinta = tinta; return auto;
 }
 
 // Partenza: centro del paese. Si riparte da Sacramento se c'è un salvataggio.
-const nuovoStato = () => ({ soldi: 20, energia: 50, caffe: 0, missione: 0, auto: [] });
+const nuovoStato = () => ({ soldi: 20, energia: 70, caffe: 0, missione: 0, auto: [], ...nuovaVita() });
 const stato = nuovoStato();
 let ospite = true, inMenu = true;
 const [px, pz] = suStrada(0, 0);
@@ -418,7 +421,7 @@ const miaAuto = macchina(0x0d3f8f); miaAuto.position.set(posto[0], 0, posto[1]);
 // Le auto che hai preso restano tue; quelle lasciate a Sacramento si ritrovano alla riapertura
 const mie = [];
 // In storia giochi col tuo personaggio (modello provvisorio), da ospite con Nico
-const provvisorio = persona(0x2e6b8f, 0x333a4a); omino.add(provvisorio);
+const provvisorio = costruisci(BASE); omino.add(provvisorio);
 
 // Grafo delle strade, per traffico, passanti e carabinieri
 const nodi = new Map();
@@ -446,7 +449,10 @@ const giro = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 const maglie = [0x2e6b8f, 0x3d7a44, 0xc9a227, 0x6a4a8c, 0xd9d9d9, 0x333333, 0xb5562b];
 const passanti = Array.from({ length: 22 }, (_, i) => {
-  const g = persona(maglie[i % 7], maglie[(i + 3) % 7]); g.velo = 1 + Math.random() * 0.6; g.giu = 0; g.paura = 0; g.vita = 2;
+  const g = persona(maglie[i % 7], maglie[(i + 3) % 7]); g.velo = 0.8 + Math.random() * 0.9; g.giu = 0; g.paura = 0; g.vita = 2; g.fermo = 0;
+  // Corporature diverse; i primi hanno un nome e tornano sempre uguali
+  const k = 0.9 + ((i * 7) % 10) / 45; g.scale.set(k * (0.94 + (i % 3) * 0.07), k, k);
+  g.nome = ABITANTI[i];
   metti(g, 3.9); return g;
 });
 const traffico = Array.from({ length: 9 }, (_, i) => {
@@ -487,6 +493,7 @@ function verso(da, p) {
 const mete = {
   mixo: luoghi[0].pos, sacramento: luoghi[1].pos,
   ottica: suStrada(-40, -120), arteoro: suStrada(60, 60), diram: suStrada(150, -150), padel: suStrada(180, 90),
+  sublime: suStrada(-150, 30), inlab: suStrada(100, -40),
   locomotiva: suStrada(...LOCOMOTIVA), castello: suStrada(CASTELLO[0], CASTELLO[1] + 20),
   santuario: suStrada(-225, -715), comune: suStrada(53, -287),
 };
@@ -495,22 +502,74 @@ const faroMeta = new THREE.Mesh(new THREE.CylinderGeometry(2, 2, 40, 20, 1, true
 scena.add(faroMeta);
 stato.missione ||= 0;
 let tappa = 0, resta = 0, colpi = 0, serve = 0;
-const missione = () => (ospite ? undefined : MISSIONI[stato.missione]);
+const missione = () => (ospite ? undefined : CAPITOLI[stato.missione]);
 const meta = () => missione() && mete[missione().tappe[tappa].dove];
 const allaMeta = () => { const m = meta(), p = corpoAttivo().position; return m && Math.hypot(p.x - m[0], p.z - m[1]) < 10; };
+const tappaOra = () => missione()?.tappe[tappa];
+function messaggio(da, testo) { stato.messaggi.push({ da, testo }); if (stato.messaggi.length > 30) stato.messaggi.shift(); }
+// Chiude la tappa; a fine capitolo paga, sblocca e fa telefonare Nico
 function avanza(dice) {
   const m = missione(); tappa++;
-  if (tappa >= m.tappe.length) { queueMicrotask(registra); stato.soldi += m.premio; const nuova = Object.values(LIBERE).find((a) => a.dopo === stato.missione); stato.missione++; tappa = 0; resta = 0; dillo(`Missione "${m.nome}" completata: +${m.premio} €. ${dice || ''}${nuova ? ` Sbloccato: ${nuova.nome}.` : ''}`); return; }
-  resta = m.tappe[tappa].tempo || 0; dillo(dice || m.tappe[tappa].testo);
+  if (tappa >= m.tappe.length) {
+    const indice = stato.missione;
+    const nuove = Object.values(LIBERE).filter((a) => a.dopo === indice).map((a) => a.nome);
+    stato.soldi += m.premio; stato.missione++; tappa = 0; resta = 0; registra();
+    dillo(`Capitolo «${m.titolo}» completato: +${m.premio} €.${nuove.length ? ' Sbloccato: ' + nuove.join(', ') + '.' : ''} ${dice || ''}`);
+    const poi = missione();
+    if (poi?.chiamata) { poi.chiamata.forEach((t) => messaggio('Nico', t)); daChiamare = 3.5; }
+    return;
+  }
+  resta = tappaOra().tempo || 0; dillo(dice || tappaOra().testo);
 }
-function miniGioco(titolo, n) {
+function miniGioco(titolo, n, abilita) {
   serve = n; colpi = 0; pausa = true;
+  // Più sei bravo, più largo il verde
+  zona = 0.08 + (abilita ? livello(stato, abilita) : 0) * 0.008;
+  $('zona').style.left = (0.5 - zona) * 100 + '%'; $('zona').style.width = zona * 200 + '%';
   $('titolo').textContent = titolo; $('istruzioni').textContent = n > 1 ? `Ferma il segno nel verde per ${n} volte di fila.` : 'Ferma il segno quando è nel verde.';
   $('gioco').style.display = 'flex';
 }
+function scegli(titolo, voci) {
+  pausa = true; $('menu').style.display = 'flex';
+  $('menu-titolo').textContent = titolo;
+  const box = $('menu-voci'); box.textContent = '';
+  for (const [testo, f, spento] of voci) {
+    const b = document.createElement('button'); b.textContent = testo; b.disabled = !!spento;
+    b.onclick = () => { chiudiMenu(); f?.(); }; box.appendChild(b);
+  }
+}
+function chiudiMenu() { $('menu').style.display = 'none'; pausa = false; }
+function dialogo(battute, fine) {
+  pausa = true;
+  const fila = (i) => (i >= battute.length ? (pausa = false, fine?.()) : parla(battute[i][0], [battute[i][1]], () => fila(i + 1), i === battute.length - 1));
+  fila(0);
+}
+// Cosa succede quando arrivi alla tappa e premi AZIONE
+function giocaTappa() {
+  const t = tappaOra();
+  const concludi = () => {
+    if (t.regalaOcchiali) { stato.look.occhiali = 'sole'; vesti(); }
+    const chiudi = () => avanza(t.dice);
+    if (t.scelta === 'conoscenza') return scegli('Chi vuoi conoscere?', [['Giulia', () => conosci('Giulia')], ['Luca', () => conosci('Luca')], ['Solo amici, per ora', () => chiudi()]]);
+    if (t.scelta === 'regalo') return scegli('Il regalo', [
+      ['Braccialetto pronto (10 €)', () => { stato.soldi -= 10; chiudi(); }, stato.soldi < 10],
+      ['Collana d\'oro (25 €)', () => { stato.soldi -= 25; affiatamento(15); chiudi(); }, stato.soldi < 25],
+      ['Lo creo io con Stefano (gratis)', () => { daFare = chiudi; miniGioco('Gioiello fatto a mano', 3, 'carisma'); }]]);
+    chiudi();
+  };
+  const conosci = (n) => { stato.amica = n; stato.relazioni[n] = { punti: 30, numero: true }; messaggio(n, 'È stato un piacere conoscerti! A presto.'); avanza(`Hai il numero di ${n}.`); };
+  const esegui = () => {
+    if (!t.colpi) return concludi();
+    daFare = () => { if (t.abilita) esercita(stato, t.abilita, 6); if (t.dove === 'mixo') cambia(stato, 'energia', 30); t.dopo ? dialogo(t.dopo, concludi) : concludi(); };
+    miniGioco(t.testo, t.colpi, t.abilita);
+  };
+  if (t.righe) return dialogo(t.righe, () => (!t.colpi && t.dopo ? dialogo(t.dopo, concludi) : esegui()));
+  esegui();
+}
+const affiatamento = (quanto) => { const r = stato.relazioni[stato.amica]; if (r) r.punti = Math.min(100, r.punti + quanto); };
 
-let contorniAttivi = true;
-let guida = null, pausa = true, avviso = '', finoA = 0;
+let contorniAttivi = true, qualita = 'alta';
+let guida = null, pausa = true, avviso = '', finoA = 0, zona = 0.08, daFare = null, daChiamare = 0;
 const dillo = (t) => { avviso = t; finoA = performance.now() + 4000; };
 dillo('Vai da Mixò (giallo) per un caffè. A Sacramento (verde) si salva.');
 const corpoAttivo = () => guida || omino;
@@ -520,7 +579,10 @@ const tasti = {}; const leva = { x: 0, y: 0 };
 addEventListener('keydown', (e) => {
   if (inMenu) return;
   if (scena_) { if (['Enter', 'Space', 'KeyE'].includes(e.code)) { e.preventDefault(); avanti(); } return; }
+  if (tel.aperto()) { if (e.code === 'Escape' || e.code === 'KeyT') tel.chiudi(); return; }
   if (e.code === 'Escape') return apriMenu();
+  if (e.code === 'KeyT') return apriTelefono();
+  if (e.code === 'KeyH') clacson();
   tasti[e.code] = true;
   if (e.code === 'Space') e.preventDefault();
   if (e.repeat) return;
@@ -589,21 +651,9 @@ function sali() {
   if (c !== miaAuto && !mie.includes(c)) mie.push(c);
   guida = c; c.v = 0; omino.visible = false; vista = c.rotation.y;
 }
-// Attività libere: si sbloccano finendo la missione del posto. Si scommette 1 €: se riesci ne ricevi 2.
-const LIBERE = {
-  mixo: { dopo: 0, nome: 'Prepara un caffè', colpi: 1 },
-  ottica: { dopo: 1, nome: 'Monta un paio di occhiali', colpi: 2 },
-  arteoro: { dopo: 2, nome: 'Crea un gioiello', colpi: 3 },
-  diram: { dopo: 3, nome: 'Carica il furgone', colpi: 2 },
-  padel: { dopo: 4, nome: 'Partita a padel', colpi: 5 },
-  sacramento: { dopo: 5, nome: 'Cucina con Enrico', colpi: 3 },
-};
 const SALUTI = {
-  mixo: 'Antonio: ciao Nico!',
-  ottica: 'Mariangela: ciao Nico!',
-  arteoro: 'Stefano: ciao Nico!',
-  diram: 'Gianmarco: ciao Nico!',
-  padel: 'Il campo è ancora chiuso.',
+  mixo: 'Antonio: ciao Nico!', ottica: 'Mariangela: ciao Nico!', arteoro: 'Stefano: ciao Nico!', diram: 'Gianmarco: ciao Nico!',
+  padel: 'Il campo è ancora chiuso.', sublime: 'La pasticceria aprirà presto per te.', inlab: 'Ufficio InLab Communication.',
 };
 // Il posto in cui ti trovi (le attività hanno un raggio comodo di 10 metri)
 const qui = () => { const p = corpoAttivo().position; return Object.keys(LIBERE).find((id) => Math.hypot(p.x - mete[id][0], p.z - mete[id][1]) < 10); };
@@ -615,65 +665,115 @@ function registra() { return !ospite && scrivi(stato); }
 function salva() {
   if (ospite) return dillo('Da ospite non si salva. Crea il tuo personaggio dal menu ☰.');
   const [sx, sz] = mete.sacramento;
-  stato.energia = 100;
+  cambia(stato, 'energia', 100);
+  stato.giorno++; stato.ora = 450; // si dorme fino a domattina
   stato.auto = [miaAuto, ...mie].filter((c) => Math.hypot(c.position.x - sx, c.position.z - sz) < 45)
     .map((c) => ({ x: c.position.x, z: c.position.z, r: c.rotation.y, t: c.tinta, mia: c === miaAuto }));
   if (!registra()) return dillo('Attenzione: questo browser non permette di salvare.');
-  dillo(`Hai dormito a casa. Partita salvata! Auto parcheggiate qui: ${stato.auto.length}`);
+  dillo(`Buongiorno! È ${GIORNI[stato.giorno % 7]}. Partita salvata, auto a casa: ${stato.auto.length}`);
 }
 let scommessa = null;
 function scommetti(id) {
   if (!ospite && stato.soldi < 1) return dillo('Ti serve 1 € per giocare.');
   if (!ospite) stato.soldi -= 1;
-  scommessa = id; miniGioco(LIBERE[id].nome, LIBERE[id].colpi);
-  $('istruzioni').textContent += ospite ? ' Prova libera: non si vincono soldi.' : ' Hai puntato 1 €: se riesci ne ricevi 2.';
+  const a = LIBERE[id];
+  scommessa = id; miniGioco(a.nome, a.colpi, a.abilita);
+  $('istruzioni').textContent += ospite ? ' Prova libera: non si vincono soldi.' : ` Hai puntato 1 €: se riesci ne ricevi ${premio(a)}.`;
 }
-function chiudiMenu() { $('menu').style.display = 'none'; pausa = false; }
-$('dormi').onclick = () => { chiudiMenu(); salva(); };
-$('cucina').onclick = () => { chiudiMenu(); scommetti('sacramento'); };
-$('esci').onclick = chiudiMenu;
+// Il premio cresce col livello dell'abilità: 2, 3, 4 €
+const premio = (a) => 2 + Math.floor(livello(stato, a.abilita) / 4);
+
+function casa() {
+  if (ospite) return scegli('Masseria Sacramento', [['Prova la cucina', () => scommetti('sacramento')], ['Tuffo in piscina', () => dillo('Che fresco!')], ['Esci', null]]);
+  const fai = (testo, effetti, minuti, extra = '') => () => { for (const [k, v] of Object.entries(effetti)) cambia(stato, k, v); stato.ora = (stato.ora + minuti) % 1440; dillo(testo + extra); };
+  scegli('Masseria Sacramento · casa tua', [
+    ['🛏️ Dormi e salva', salva],
+    ['🚿 Doccia', fai('Doccia fatta.', { igiene: 100 }, 20)],
+    ['🪥 Lavati i denti', fai('Denti puliti.', { igiene: 15, salute: 3 }, 5)],
+    ['🥪 Mangia (2 €)', () => { stato.soldi -= 2; fai('Che buono!', { fame: 45, energia: 10 }, 30)(); }, stato.soldi < 2],
+    ['📺 Guarda la TV', fai('Un po\' di relax.', { divertimento: 25, energia: 5 }, 60)],
+    ['🏊 Nuota in piscina', () => fai('Bella nuotata.', { divertimento: 20, salute: 8, energia: -8, igiene: 10 }, 45, esercita(stato, 'forma', 5))()],
+    ['👕 Guardaroba', () => apriEditor(true)],
+    ...(sbloccata('sacramento') ? [['🍝 Cucina con Enrico (1 €)', () => scommetti('sacramento')]] : []),
+    [`🏆 Trofei: ${stato.missione}/10 capitoli`, casa],
+    ['Esci', null]]);
+}
+
+// Abitanti: avvicinati e premi AZIONE
+function parlaCon(g) {
+  const n = g.nome, r = (stato.relazioni[n] ||= { punti: 0, numero: false });
+  g.fermo = 6;
+  const atto = (testo, punti, effetto = {}) => () => {
+    r.punti = Math.max(0, Math.min(100, r.punti + punti + Math.floor(livello(stato, 'carisma') / 3)));
+    for (const [k, v] of Object.entries(effetto)) cambia(stato, k, v);
+    dillo(`${n}: ${testo}${esercita(stato, 'carisma', 2)}`);
+  };
+  scegli(`${n} · amicizia ${r.punti}%`, [
+    ['👋 Saluta', atto('Ciao! Tutto bene?', 3, { socialita: 5 })],
+    ['🗣️ Fai conversazione', atto('Hai sentito? In piazza si parla della festa.', 6, { socialita: 15 })],
+    ['😄 Racconta una barzelletta', Math.random() < 0.7 ? atto('Ahaha, questa me la segno!', 8, { divertimento: 10, socialita: 8 }) : atto('Mmh... l\'ho già sentita.', -2)],
+    ['☕ Offri un caffè (1 €)', () => { stato.soldi -= 1; atto('Volentieri, grazie!', 12, { socialita: 20 })(); }, stato.soldi < 1],
+    ['🎁 Fai un regalo (8 €)', () => { stato.soldi -= 8; atto('Ma non dovevi!', 22, { socialita: 10 })(); }, stato.soldi < 8],
+    ['📞 Scambia il numero', () => { r.numero = true; messaggio(n, 'Ecco il mio numero. Sentiamoci!'); dillo(`Hai il numero di ${n}.`); }, r.punti < 25 || r.numero],
+    ['Ciao', null]]);
+}
+const abitanteVicino = () => passanti.find((g) => g.nome && g.giu <= 0 && g.visible && g.position.distanceTo(omino.position) < 2.4);
 
 function azione() {
   if (pausa) return;
   if (!guida) gesto = 1.4;
   const id = qui();
-  if (allaMeta()) {
-    const t = missione().tappe[tappa];
+  if (allaMeta() && !tappaOra().segui && !tappaOra().passaggio && !tappaOra().foto) {
     if (guida) return dillo('Scendi prima dalla macchina.');
     if (stelle) return dillo('Prima semina i carabinieri!');
-    if (t.colpi) return miniGioco(t.testo, t.colpi);
-    return avanza(t.dice);
+    return giocaTappa();
   }
-  const ora = missione() ? ` Adesso: ${missione().tappe[tappa].testo}.` : '';
+  const g = !guida && abitanteVicino();
+  if (g && !ospite) return parlaCon(g);
+  if (g) return dillo(`${g.nome}: benvenuto a Palagianello!`);
+  // Distributore e officina
+  if (guida && !ospite) {
+    if (Math.hypot(guida.position.x - AGIP[0], guida.position.z - AGIP[1]) < 14) {
+      if (stato.soldi < 5) return dillo('Ti servono 5 € per il pieno.');
+      stato.soldi -= 5; stato.carburante = 100; return dillo('Pieno fatto (5 €).');
+    }
+    if (qui() === 'diram') {
+      if (stato.danni < 1) return dillo('L\'auto è a posto.');
+      if (stato.soldi < 5) return dillo('Ti servono 5 € per riparare.');
+      stato.soldi -= 5; stato.danni = 0; return dillo('Gianmarco ha riparato l\'auto (5 €).');
+    }
+  }
+  const ora = missione() ? ` Adesso: ${tappaOra().testo}.` : '';
   if (!id) return dillo('Qui non c\'è niente da fare.' + ora);
   if (guida) return dillo('Scendi prima dalla macchina.');
   if (stelle) return dillo('Prima semina i carabinieri!');
-  if (id === 'sacramento') {
-    if (!sbloccata(id)) return salva();
-    pausa = true; $('menu').style.display = 'flex';
-    $('dormi').hidden = ospite; $('cucina').textContent = ospite ? 'Prova la cucina' : 'Cucina con Enrico (1 €)'; return;
-  }
+  if (id === 'sacramento') return casa();
   if (sbloccata(id)) return scommetti(id);
   dillo(SALUTI[id].replace('Nico', ospite ? 'Nico' : stato.nome || 'amico') + ora);
 }
 let cursore = 0;
 function ferma() {
-  if (!pausa || $('menu').style.display === 'flex') return;
-  const buono = cursore > 0.42 && cursore < 0.58;
+  if (!pausa || $('gioco').style.display !== 'flex') return;
+  const buono = Math.abs(cursore - 0.5) < zona;
   if (buono && ++colpi < serve) { $('istruzioni').textContent = `Bene! Ancora ${serve - colpi}.`; return; }
   pausa = false; $('gioco').style.display = 'none';
   if (scommessa) {
-    if (buono && !ospite) {
-      stato.soldi += 2;
-      if (scommessa === 'mixo') { stato.energia = Math.min(100, stato.energia + 30); stato.caffe++; }
-    }
-    scommessa = null; registra();
+    const id = scommessa, a = LIBERE[id]; scommessa = null;
     if (ospite) return dillo(buono ? 'Riuscito!' : 'Sbagliato! Riprova quando vuoi.');
-    return dillo(buono ? 'Riuscito! Hai vinto 2 €.' : 'Sbagliato! Hai perso 1 €.');
+    if (!buono) { registra(); return dillo('Sbagliato! Hai perso 1 €.'); }
+    const vinti = premio(a);
+    stato.soldi += vinti; stato.record[id] = (stato.record[id] || 0) + 1;
+    cambia(stato, 'divertimento', 8);
+    if (id === 'mixo') { cambia(stato, 'energia', 30); stato.caffe++; }
+    if (id === 'sublime' || id === 'sacramento') cambia(stato, 'fame', 30);
+    if (id === 'padel') { esercita(stato, 'forma', 3); cambia(stato, 'socialita', 10); cambia(stato, 'energia', -10); }
+    const salito = esercita(stato, a.abilita, 4);
+    registra();
+    return dillo(`Riuscito! Hai vinto ${vinti} €.${salito}`);
   }
+  const f = daFare; daFare = null;
   if (!buono) return dillo('Sbagliato! Premi AZIONE per riprovare.');
-  if (missione().tappe[tappa].dove === 'mixo') { stato.soldi -= 1; stato.energia = Math.min(100, stato.energia + 30); stato.caffe++; }
-  avanza('Ottimo lavoro!');
+  f?.();
 }
 $('ferma').onclick = ferma;
 
@@ -684,7 +784,7 @@ function vesti() {
     else { scena.add(nico); nico.visible = false; }
   }
   provvisorio.visible = !ospite;
-  if (stato.felpa) provvisorio.traverse((o) => { if (o.userData.felpa) o.material.color.set(stato.felpa); });
+  if (!ospite) costruisci(stato.look, provvisorio);
 }
 function prepara(dati, daOspite) {
   viaPattuglie();
@@ -694,7 +794,9 @@ function prepara(dati, daOspite) {
   ospite = daOspite; inMenu = false; pausa = false; scommessa = null; guida = null;
   tappa = 0; resta = 0; vy = 0; alto = 0; colpo = 0; gesto = 0;
   for (const k of Object.keys(tasti)) delete tasti[k];
-  miaAuto.position.set(posto[0], 0, posto[1]); miaAuto.rotation.y = 0; miaAuto.v = 0;
+  miaAuto.position.set(posto[0], 0, posto[1]); miaAuto.rotation.y = 0; miaAuto.v = 0; miaAuto.tinta = 0x0d3f8f;
+  stato.look = { ...BASE, ...(dati.felpa ? { felpa: dati.felpa } : {}), ...dati.look };
+  daFare = null; daChiamare = 0; lavoro = null;
   for (const a of stato.auto) {
     const c = a.mia ? miaAuto : macchina(a.t);
     c.position.set(a.x, 0, a.z); c.rotation.y = a.r; if (!a.mia) mie.push(c);
@@ -702,16 +804,18 @@ function prepara(dati, daOspite) {
   // Chi riprende la partita si sveglia a casa
   const [x, z] = 'soldi' in dati ? mete.sacramento : [px, pz];
   omino.position.set(x, 0, z); omino.visible = true; vista = 0;
+  vernicia(miaAuto, stato.tintaMia ?? 0x0d3f8f);
   vesti();
   $('nome-giocatore').textContent = ospite ? 'NICO' : stato.nome || 'TU';
   $('faccia-nico').style.display = ospite ? '' : 'none';
   $('iniziale').style.display = ospite ? 'none' : ''; $('iniziale').textContent = (stato.nome || 'T')[0].toUpperCase();
 }
 const menu = schermata({
-  nuova: (nome, felpa) => { prepara({ nome, felpa }, false); registra(); incontraNico(nome); },
+  crea: () => apriEditor(false),
   continua: () => { prepara(carica() || {}, false); dillo(`Bentornato${stato.nome ? ', ' + stato.nome : ''}!`); },
   ospite: () => { prepara({}, true); dillo('Esplora il paese e prova le attività.'); },
   qualita: (q) => {
+    qualita = q;
     renderer.setPixelRatio(Math.min(devicePixelRatio, { bassa: 1, media: 1.5, alta: 2 }[q] || 2));
     sole.castShadow = q !== 'bassa'; contorniAttivi = q === 'alta';
     renderer.setSize(innerWidth, innerHeight);
@@ -733,6 +837,141 @@ function incontraNico(nome) {
   scena_ = { da: [x - fx * 1.7 - fz * 1.6, 2.05, z - fz * 1.7 + fx * 1.6], verso: [x + fx * 1.7, 1.05, z + fz * 1.7] };
   parla('Nico', APERTURA(nome), () => { scena_ = null; pausa = false; dillo('Vai da Antonio al Mixò (punto giallo).'); });
 }
+// ---------- editor del personaggio, con anteprima che ruota ----------
+let editor = null;
+function apriEditor(daCasa) {
+  const look = { ...BASE, ...(daCasa ? stato.look : {}) };
+  editor = { daCasa, look, giro: 0 };
+  inMenu = !daCasa; pausa = true; document.body.classList.add('in-menu');
+  ospite = false; vesti(); costruisci(look, provvisorio);
+  $('editor').hidden = false; $('nome').hidden = daCasa; $('inizia').textContent = daCasa ? 'Fatto' : 'Inizia la storia';
+  const box = $('voci-editor'); box.textContent = '';
+  for (const [k, [nome, valori]] of Object.entries(SCELTE)) {
+    const l = document.createElement('label'); l.textContent = nome;
+    const sel = document.createElement('select'); sel.id = 'look-' + k;
+    for (const [v, t] of valori) sel.add(new Option(t, v));
+    sel.value = look[k];
+    sel.onchange = () => { look[k] = sel.value; costruisci(look, provvisorio); };
+    l.appendChild(sel); box.appendChild(l);
+  }
+}
+function chiudiEditor() { $('editor').hidden = true; document.body.classList.remove('in-menu'); editor = null; }
+let conferma = false;
+$('inizia').onclick = () => {
+  const { daCasa, look } = editor;
+  if (daCasa) { stato.look = look; chiudiEditor(); pausa = false; vesti(); registra(); return dillo('Bel look!'); }
+  const nome = $('nome').value.trim().slice(0, 16);
+  if (!nome) return $('nome').focus();
+  if (carica() && !conferma) { conferma = true; $('inizia').textContent = 'Tocca ancora: cancella la partita salvata'; return; }
+  conferma = false; document.activeElement?.blur(); chiudiEditor();
+  prepara({ nome, look }, false); registra(); incontraNico(nome);
+};
+$('annulla').onclick = () => {
+  const daCasa = editor.daCasa; chiudiEditor(); conferma = false;
+  if (daCasa) { pausa = false; return vesti(); }
+  ospite = true; vesti(); menu.apri();
+};
+
+// ---------- telefono ----------
+const soggetti = [['castello', 'Castello'], ['locomotiva', 'Locomotiva'], ['santuario', 'Santuario'], ['comune', 'Comune'], ['mixo', 'Mixò'], ['ottica', 'VisionOttica'], ['arteoro', 'Arte Oro'], ['diram', 'DIRAM'], ['padel', 'Pala Padel'], ['sublime', 'Sublime Tentazione'], ['sacramento', 'Masseria Sacramento']];
+const AGIP = suStrada(-5, 500);
+function scatta() {
+  const p = corpoAttivo().position;
+  const trovato = soggetti.find(([id]) => Math.hypot(p.x - mete[id][0], p.z - mete[id][1]) < 25);
+  $('lampo').classList.remove('via-lampo'); void $('lampo').offsetWidth; $('lampo').classList.add('via-lampo');
+  if (!trovato) return dillo('Bella foto, ma non c\'è un soggetto dell\'album.');
+  const [id, nome] = trovato;
+  if (tappaOra()?.foto && tappaOra().dove === id) { if (!stato.album.includes(id)) stato.album.push(id); return avanza(`Foto scattata: ${nome}.`); }
+  if (stato.album.includes(id)) return dillo(`${nome} è già nell'album.`);
+  stato.album.push(id);
+  if (ospite) return dillo(`Foto aggiunta: ${nome}.`);
+  stato.soldi += 3; dillo(`Foto venduta: ${nome}, +3 €.${esercita(stato, 'fotografia', 6)}`); registra();
+}
+// Consegne e gara
+let lavoro = null;
+function consegna() {
+  if (ospite) return dillo('I lavori pagati sono nella modalità storia.');
+  const posti = ['mixo', 'ottica', 'arteoro', 'diram', 'padel', 'comune', 'castello', 'santuario', 'sublime'];
+  const p = corpoAttivo().position;
+  const lontani = posti.filter((id) => Math.hypot(p.x - mete[id][0], p.z - mete[id][1]) > 80);
+  const a = lontani[Math.floor(Math.random() * lontani.length)];
+  const dist = Math.hypot(p.x - mete[a][0], p.z - mete[a][1]);
+  lavoro = { mete: [a], resta: 30 + dist / 3, paga: 4 + Math.round(dist / 80), nome: 'Consegna' };
+  dillo(`Consegna a: ${soggetti.find(([id]) => id === a)?.[1] || a}. Segui il punto azzurro.`);
+}
+function gara() {
+  lavoro = { mete: ['castello', 'locomotiva', 'mixo'], resta: 150, paga: 15, nome: 'Gara', inizio: tempo };
+  dillo('Via! Castello, locomotiva e traguardo al Mixò.');
+}
+function avanzaLavoro(dt) {
+  if (!lavoro) return;
+  lavoro.resta -= dt;
+  if (lavoro.resta <= 0) { lavoro = null; return dillo('Tempo scaduto, lavoro perso.'); }
+  const p = corpoAttivo().position, m = mete[lavoro.mete[0]];
+  if (Math.hypot(p.x - m[0], p.z - m[1]) > 9) return;
+  lavoro.mete.shift();
+  if (lavoro.mete.length) return dillo('Passaggio preso!');
+  const l = lavoro; lavoro = null;
+  if (l.nome === 'Gara') { const t = Math.round(tempo - l.inizio); if (!stato.record.gara || t < stato.record.gara) stato.record.gara = t; }
+  if (!ospite) { stato.soldi += l.paga; esercita(stato, 'guida', 6); registra(); }
+  dillo(`${l.nome} completata!${ospite ? '' : ` +${l.paga} €`}`);
+}
+function vernicia(auto, tinta) {
+  auto.tinta = tinta;
+  const primo = auto.children[0]; // la carrozzeria
+  if (primo?.material) { const vecchio = primo.material.color.getHex(); auto.traverse((o) => { if (o.isMesh && o.material.color.getHex() === vecchio) o.material.color.setHex(tinta); }); }
+}
+const tel = telefono({
+  get stato() { return stato; }, get ospite() { return ospite; }, get tappa() { return tappa; }, soggetti,
+  chiuso: () => { pausa = false; },
+  scatta: () => { pausa = false; scatta(); },
+  consegna: () => consegna(), gara: () => gara(),
+  taxi: () => {
+    if (guida) return dillo('Scendi prima dalla macchina.');
+    if (stelle) return dillo('Prima semina i carabinieri!');
+    stato.soldi -= 2; const [x, z] = mete.sacramento; omino.position.set(x, 0, z); dillo('Eccoti a casa.');
+  },
+  recupera: () => {
+    if (guida) return dillo('Scendi prima dalla macchina.');
+    const p = omino.position, posto2 = [[3.5, 0], [-3.5, 0], [0, 3.5], [0, -3.5]].map(([x, z]) => [p.x + x, p.z + z]).find(([x, z]) => libero(x, z, 1.1));
+    if (!posto2) return dillo('Qui non c\'è spazio per l\'auto.');
+    stato.soldi -= 3; miaAuto.position.set(posto2[0], 0, posto2[1]); miaAuto.v = 0; dillo('La tua auto è arrivata.');
+  },
+  vernicia: () => {
+    const tinte = [0x0d3f8f, 0xb02a2a, 0x1f6f4a, 0xf4c414, 0x1c1c1e, 0xf0f0f0];
+    stato.soldi -= 5; stato.tintaMia = tinte[(tinte.indexOf(miaAuto.tinta) + 1) % tinte.length]; vernicia(miaAuto, stato.tintaMia); dillo('Nuovo colore!'); registra(); return 'resta';
+  },
+  compra: (i) => {
+    const a = AUTO_IN_VENDITA[i], [sx, sz] = mete.sacramento;
+    stato.soldi -= a.prezzo; stato.acquisti.push(i);
+    const n = stato.acquisti.length;
+    const posto2 = [[6, 0], [-6, 0], [0, 7], [0, -7], [10, 4], [-10, -4]].map(([x, z]) => [sx + x, sz + z]).filter(([x, z]) => libero(x, z, 1.1))[n % 3] || [sx + 6, sz];
+    const c = macchina(a.tinta); c.position.set(posto2[0], 0, posto2[1]); mie.push(c);
+    stato.auto.push({ x: posto2[0], z: posto2[1], r: 0, t: a.tinta, mia: false });
+    registra(); dillo(`${a.nome} comprata: ti aspetta alla Masseria.`);
+  },
+  pianta: (tela2) => {
+    const k = tela2.getContext('2d'), sc = 520 / 1800, ox = 260, oz = 130;
+    k.fillStyle = '#e9e4d8'; k.fillRect(0, 0, 520, 520); k.save();
+    k.translate(ox, oz); k.scale(sc * 0.72, sc * 0.72);
+    k.strokeStyle = '#888'; for (const v of mappa.strade) { k.lineWidth = v.w; k.beginPath(); v.p.forEach(([x, z], j) => (j ? k.lineTo(x, z) : k.moveTo(x, z))); k.stroke(); }
+    const bollo = (q, colore) => { k.fillStyle = colore; k.beginPath(); k.arc(q[0], q[1], 40, 0, 7); k.fill(); };
+    bollo(mete.sacramento, '#2ecc71'); bollo(mete.mixo, '#ffb300'); if (meta()) bollo(meta(), '#ff2d95');
+    const p = corpoAttivo().position; bollo([p.x, p.z], '#c0392b'); k.restore();
+  },
+});
+function apriTelefono() { if (inMenu || pausa) return; pausa = true; tel.apri(); }
+$('cellulare').onclick = apriTelefono;
+function clacson() {
+  if (!guida) return;
+  try {
+    const a = (clacson.audio ||= new AudioContext()), o = a.createOscillator(), v = a.createGain();
+    o.type = 'square'; o.frequency.value = 330; v.gain.value = 0.06; o.connect(v).connect(a.destination); o.start(); o.stop(a.currentTime + 0.35);
+  } catch {}
+  for (const g of passanti) if (g.position.distanceTo(guida.position) < 12) g.paura = 2;
+}
+$('clacson').onpointerdown = clacson;
+
 function apriMenu() {
   if (inMenu || pausa) return;
   registra(); inMenu = true; pausa = true; menu.apri();
@@ -781,7 +1020,14 @@ function guidaAuto(c, av, sx, dt) {
   c.v = Math.max(-6, Math.min(26, c.v));
   c.rotation.y -= sx * dt * (frena ? 3 : 2) * Math.max(-1, Math.min(1, c.v / 7)) * (1 - Math.min(0.5, Math.abs(c.v) / 60));
   const x = c.position.x + Math.sin(c.rotation.y) * c.v * dt, z = c.position.z + Math.cos(c.rotation.y) * c.v * dt;
-  if (libero(x, z, 1.1)) c.position.set(x, 0, z); else c.v *= -0.25;
+  if (libero(x, z, 1.1)) c.position.set(x, 0, z);
+  else { if (!ospite && Math.abs(c.v) > 9) { stato.danni = Math.min(100, stato.danni + Math.abs(c.v)); dillo('Botta! Ripara da DIRAM.'); } c.v *= -0.25; }
+  if (!ospite) {
+    stato.carburante = Math.max(0, stato.carburante - (Math.abs(c.v) * dt) / 180);
+    // Riserva o auto malconcia: si va piano
+    const tetto = stato.carburante <= 0 ? 4 : stato.danni >= 80 ? 10 : 26;
+    c.v = Math.max(-6, Math.min(tetto, c.v));
+  }
   // Derapata: col freno a mano in curva l'auto scivola verso l'esterno
   c.lato = (c.lato || 0) * Math.max(0, 1 - dt * 3) + (frena ? sx * Math.abs(c.v) * dt * 2.5 : 0);
   const lx = c.position.x + Math.cos(c.rotation.y) * c.lato * dt, lz = c.position.z - Math.sin(c.rotation.y) * c.lato * dt;
@@ -797,12 +1043,88 @@ const orologio = new THREE.Clock(); let tempo = 0, passo = 0, ultimoStile = 0;
 cartone(scena);
 vestiNico(omino, () => vesti());
 const premuto = (a, b) => (tasti[a] || tasti[b] ? 1 : 0);
+// Oggetti nascosti: 15, sempre negli stessi posti
+const gemme = Array.from({ length: 15 }, (_, i) => {
+  const n = tutti[(i * 997 + 131) % tutti.length];
+  const o = new THREE.Mesh(new THREE.OctahedronGeometry(0.35), new THREE.MeshBasicMaterial({ color: 0x35f0ff }));
+  o.userData.originale = true; o.material.userData.outlineParameters = { visible: false };
+  o.position.set(n.x + 2, 0.9, n.z + 1); scena.add(o); return o;
+});
+const faroLavoro = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, 30, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0x20d0ff, transparent: true, opacity: 0.4, side: THREE.DoubleSide, depthWrite: false }));
+scena.add(faroLavoro);
+const emisfero = scena.children.find((o) => o.isHemisphereLight);
+const NOTTE = new THREE.Color(0x0b1430), GIORNO = new THREE.Color(0xbfe4ff);
+let mezzogiorno = 1;
+function luceDelGiorno() {
+  const ora = inMenu || ospite ? 660 : stato.ora;
+  // 1 di giorno, scende al tramonto, 0.25 di notte
+  mezzogiorno = Math.max(0.25, Math.min(1, Math.min(ora - 330, 1230 - ora) / 120));
+  emisfero.intensity = 2.1 * (0.35 + 0.65 * mezzogiorno); sole.intensity = 1.9 * mezzogiorno;
+  scena.fog.color.copy(NOTTE).lerp(GIORNO, mezzogiorno);
+  if (cielo.material.userData.base === undefined) cielo.material.userData.base = Object.entries(cielo.material.uniforms || {}).filter(([, u]) => u.value?.isColor).map(([n, u]) => [n, u.value.clone()]);
+  for (const [n, colore] of cielo.material.userData.base) cielo.material.uniforms[n].value.copy(NOTTE).lerp(colore, mezzogiorno);
+}
+// Nico che cammina davanti a te, sulle strade
+let scorta = null;
+function percorso(da, a) {
+  const piuVicino = (x, z) => tutti.reduce((m, n) => ((n.x - x) ** 2 + (n.z - z) ** 2 < (m.x - x) ** 2 + (m.z - z) ** 2 ? n : m));
+  const inizio = piuVicino(da.x, da.z), fine = piuVicino(a[0], a[1]), prima = new Map([[fine, null]]), coda = [fine];
+  for (let i = 0; i < coda.length && !prima.has(inizio); i++) for (const n of coda[i].v) if (!prima.has(n)) { prima.set(n, coda[i]); coda.push(n); }
+  const passi = []; for (let n = prima.has(inizio) ? inizio : fine; n; n = prima.get(n)) passi.push([n.x, n.z]);
+  passi.push(a); return passi;
+}
+function guidaNico(dt) {
+  const t = tappaOra();
+  if (!nico || scena_) return;
+  if (!t?.segui) { scorta = null; return; }
+  if (!scorta) { scorta = { passi: percorso(omino.position, mete[t.dove]), detto: 0 }; if (!nico.visible) { nico.visible = true; nico.position.copy(omino.position); } }
+  const io = corpoAttivo().position, dist = Math.hypot(nico.position.x - io.x, nico.position.z - io.z);
+  let v = 0;
+  const meta2 = scorta.passi[0];
+  if (meta2 && dist < 9) {
+    const dx = meta2[0] - nico.position.x, dz = meta2[1] - nico.position.z, d = Math.hypot(dx, dz);
+    if (d < 0.6) scorta.passi.shift();
+    else { v = 2.4; nico.position.x += (dx / d) * v * dt; nico.position.z += (dz / d) * v * dt; nico.rotation.y += giro(Math.atan2(dx, dz) - nico.rotation.y) * Math.min(1, dt * 8); }
+    // Lungo la strada racconta il paese
+    const soglia = [0.75, 0.5, 0.25][scorta.detto];
+    scorta.totale ||= scorta.passi.length;
+    if (t.strada?.[scorta.detto] && scorta.passi.length / scorta.totale < soglia) dillo('Nico: ' + t.strada[scorta.detto++]);
+  } else if (dist >= 9) nico.rotation.y = Math.atan2(io.x - nico.position.x, io.z - nico.position.z);
+  animaNico(dt, { velocita: v });
+  if (allaMeta() && !guida && !scorta.passi.length) { scorta = null; avanza('Eccoci! Premi AZIONE.'); }
+}
+function passaggio() {
+  const t = tappaOra();
+  pausa = true;
+  dialogo([['Nico', 'Salta su, ti do un passaggio!']], () => {
+    const [x, z] = mete[t.dove]; omino.position.set(x, 0, z); guida = null; omino.visible = true;
+    miaAuto.position.set(x + 6, 0, z);
+    if (nico) { nico.visible = true; nico.position.set(x, 0, z + 2.3); nico.rotation.y = Math.PI; }
+    vista = 0; dialogo(t.righe, () => avanza());
+  });
+}
 renderer.setAnimationLoop(() => {
   const dt = Math.min(orologio.getDelta(), 0.05); tempo += dt; fermoDa += dt;
+  if (editor) {
+    editor.giro += dt * 0.6; provvisorio.rotation.y = editor.giro;
+    const p = omino.position;
+    camera.position.set(p.x - 0.9, 1.45, p.z - 2.9); camera.lookAt(p.x - 0.9, 0.95, p.z);
+    omino.rotation.y = Math.PI;
+    omino.visible = true;
+    contorni.render(scena, camera); return;
+  }
+  provvisorio.rotation.y = 0;
+  if (!inMenu && !pausa && !ospite) {
+    scorre(stato, dt);
+    if (tappaOra()?.passaggio) passaggio();
+    if (daChiamare > 0 && (daChiamare -= dt) <= 0) { const c2 = missione()?.chiamata; if (c2) dialogo(c2.map((t) => ['📞 Nico', t])); }
+  }
+  if (!ospite) guidaNico(pausa ? 0 : dt);
+  luceDelGiorno();
   const sx = leva.x + premuto('KeyD', 'ArrowRight') - premuto('KeyA', 'ArrowLeft');
   const av = -leva.y + premuto('KeyW', 'ArrowUp') - premuto('KeyS', 'ArrowDown');
   if (inMenu) vista += dt * 0.07;
-  if (!ospite && nico?.visible) {
+  if (!ospite && nico?.visible && !scorta) {
     animaNico(dt, { velocita: 0 });
     // Quando te ne sei andato, anche Nico va per la sua strada
     if (!scena_ && nico.position.distanceTo(omino.position) > 25) nico.visible = false;
@@ -815,7 +1137,8 @@ renderer.setAnimationLoop(() => {
     } else {
       const forza = Math.min(1, Math.hypot(sx, av));
       const corre = stato.energia > 0 && (tasti.ShiftLeft || tasti.ShiftRight || Math.hypot(leva.x, leva.y) > 0.95);
-      const v = forza > 0.1 ? (corre ? 7 : 2.8) * forza : 0;
+      const fiacco = !ospite && (stato.fame < 10 || stato.salute < 30) ? 0.75 : 1;
+      const v = forza > 0.1 ? (corre ? 7 : 2.8) * forza * fiacco : 0;
       if (v) {
         // La direzione è relativa alla visuale, come in terza persona
         const meta = vista + Math.atan2(-sx, av);
@@ -841,8 +1164,18 @@ renderer.setAnimationLoop(() => {
     for (const g of passanti) {
       if (g.giu > 0) { g.giu -= dt; g.corpo.rotation.x = -Math.PI / 2; g.corpo.position.y = 0.25; if (g.giu <= 0) { g.vita = 2; g.corpo.rotation.x = 0; g.corpo.position.y = 0; } continue; }
       g.paura = Math.max(0, g.paura - dt);
+      // Ogni tanto si fermano a guardarsi intorno o a chiacchierare
+      g.fermo -= dt;
+      if (!g.paura && g.fermo <= 0 && Math.random() < dt / 25) g.fermo = 3 + Math.random() * 6;
+      if (!g.paura && g.fermo > 0) { cammina(g, 0, 0); continue; }
       const v = g.paura ? 5 : g.velo; segui(g, v, dt); cammina(g, tempo * v * 2.4, g.paura ? 1 : 0.55);
       if (g.position.distanceTo(io) > 180) metti(g, 3.9);
+    }
+    const quanti = Math.round(passanti.length * (mezzogiorno < 0.5 ? 0.3 : 1) * (qualita === 'bassa' ? 0.6 : 1));
+    passanti.forEach((g, i) => { g.visible = i < quanti; });
+    avanzaLavoro(dt);
+    for (const g of gemme) if (g.visible && !ospite && Math.hypot(g.position.x - io.x, g.position.z - io.z) < 2) {
+      stato.raccolti.push(gemme.indexOf(g)); stato.soldi += 5; g.visible = false; dillo(`Oggetto nascosto trovato! +5 € (${stato.raccolti.length}/15)`); registra();
     }
     for (const c of traffico) {
       // Si ferma se ha qualcuno davanti
@@ -883,18 +1216,21 @@ renderer.setAnimationLoop(() => {
   camera.position.lerp(new THREE.Vector3(p.x - Math.sin(vista) * k, (guida ? 2 : 1.7) + Math.sin(alzo) * d + (oriz - k) * 0.5, p.z - Math.cos(vista) * k), Math.min(1, dt * 10));
   camera.lookAt(p.x, guida ? 1.4 : 1.7, p.z);
   if (scena_) { camera.position.set(...scena_.da); camera.lookAt(...scena_.verso); }
+  gemme.forEach((g, i) => { g.rotation.y = tempo * 2; g.visible = !ospite && !stato.raccolti.includes(i); });
+  faroLavoro.visible = !!lavoro; if (lavoro) faroLavoro.position.set(mete[lavoro.mete[0]][0], 15, mete[lavoro.mete[0]][1]);
   const l = qui();
   if (resta > 0 && !pausa) { resta -= dt; if (resta <= 0) { tappa = 0; resta = 0; dillo('Tempo scaduto! Ricomincia la missione.'); } }
   faroMeta.visible = !!meta(); if (meta()) faroMeta.position.set(meta()[0], 20, meta()[1]);
-  $('obiettivo').textContent = ospite ? 'Ospite · esplora Palagianello' : missione() ? `${stato.missione + 1}/10 ${missione().tappe[tappa].testo}${resta > 0 ? ` · ${Math.ceil(resta)} s` : ''}` : 'Tutte le missioni completate!';
-  $('soldi').textContent = ospite ? 'Visita guidata' : `${stato.soldi} €`;
+  $('obiettivo').textContent = (lavoro ? `${lavoro.nome} · ${Math.ceil(lavoro.resta)} s — ` : '') + (ospite ? 'Ospite · esplora Palagianello' : missione() ? `Cap. ${stato.missione + 1}/10 · ${tappaOra().testo}${resta > 0 ? ` · ${Math.ceil(resta)} s` : ''}` : 'Storia finita: vita libera!');
+  $('soldi').textContent = ospite ? 'Visita guidata' : `${stato.soldi} € · ${GIORNI[stato.giorno % 7].slice(0, 3)} ${String(Math.floor(stato.ora / 60)).padStart(2, '0')}:${String(Math.floor(stato.ora % 60)).padStart(2, '0')}`;
+  $('clacson').hidden = !guida;
   $('barra-vita').style.width = `${Math.round(stato.energia)}%`;
   $('extra').textContent = `${guida ? Math.round(Math.abs(guida.v) * 3.6) + ' km/h ' : ''}${'★'.repeat(stelle)}`;
-  const testo = allaMeta() ? 'Missione: premi AZIONE (E)' : l && !guida && performance.now() >= finoA && (l === 'sacramento' || sbloccata(l)) ? `${l === 'sacramento' ? (ospite ? 'Masseria Sacramento' : 'Casa tua') : LIBERE[l].nome + (ospite ? ' (prova)' : ' (1 €)')}: premi AZIONE (E)` : performance.now() < finoA ? avviso : '';
+  const testo = allaMeta() && tappaOra().foto ? 'Fotocamera dal telefono 📱 (T)' : allaMeta() && !tappaOra().segui ? 'Missione: premi AZIONE (E)' : l && !guida && performance.now() >= finoA && (l === 'sacramento' || sbloccata(l)) ? `${l === 'sacramento' ? (ospite ? 'Masseria Sacramento' : 'Casa tua') : LIBERE[l].nome + (ospite ? ' (prova)' : ' (1 €)')}: premi AZIONE (E)` : performance.now() < finoA ? avviso : '';
   $('msg').textContent = testo; $('msg').style.display = testo ? '' : 'none';
   disegnaMini(p);
   mostraVia(p);
   if (tempo - ultimoStile > 0.5) { ultimoStile = tempo; cartone(scena); }
   if (contorniAttivi) contorni.render(scena, camera); else renderer.render(scena, camera);
 });
-window.__gioco = { calmati: viaPattuglie, entra: (tipo) => { $('schermata').hidden = true; document.body.classList.remove('in-menu'); prepara(tipo === 'storia' ? carica() || { nome: 'Prova' } : {}, tipo !== 'storia'); }, meta, mete, camera, gira: (a) => { vista = a; fermoDa = 0; }, strade: mappa.strade, omino, auto: miaAuto, luoghi, stato, passanti, traffico, pattuglie, info: () => ({ stelle, guida: guida && Math.round(guida.v * 3.6) }) };
+window.__gioco = { calmati: viaPattuglie, accorcia: () => { if (scorta && nico) { const f = scorta.passi.at(-1); if (f) { scorta.passi = [f]; nico.position.set(f[0], 0, f[1]); omino.position.set(f[0] + 1, 0, f[1]); } else omino.position.set(nico.position.x + 1, 0, nico.position.z); } }, tappa: () => tappaOra(), scatta, tel, editor: apriEditor, mie, passanti2: passanti, entra: (tipo) => { $('schermata').hidden = true; document.body.classList.remove('in-menu'); prepara(tipo === 'storia' ? carica() || { nome: 'Prova' } : {}, tipo !== 'storia'); }, meta, mete, camera, gira: (a) => { vista = a; fermoDa = 0; }, strade: mappa.strade, omino, auto: miaAuto, luoghi, stato, passanti, traffico, pattuglie, info: () => ({ stelle, guida: guida && Math.round(guida.v * 3.6) }) };

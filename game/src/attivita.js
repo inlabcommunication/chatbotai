@@ -7,6 +7,8 @@ export const ATTIVITA = [
   { id: 'arteoro', nome: 'ARTE ORO', sotto: 'gioielleria', chi: 'Stefano', fondo: '#0c0c0c', testo: '#d9ac45', maglia: 0x141414 },
   { id: 'diram', nome: 'DIRAM', sotto: '', chi: 'Gianmarco', fondo: '#f4c414', testo: '#111111', maglia: 0xf4c414, furgone: true },
   { id: 'sacramento', nome: 'MASSERIA SACRAMENTO', sotto: '', chi: 'Chef Enrico', maglia: 0xf4f4f4 },
+  { id: 'sublime', nome: 'SUBLIME TENTAZIONE', sotto: 'pasticceria', chi: null, fondo: '#7a2e5d', testo: '#ffffff' },
+  { id: 'inlab', nome: 'INLAB', sotto: 'communication', chi: null, fondo: '#141414', testo: '#ffffff' },
   { id: 'padel', nome: 'PALA PADEL', sotto: '', chi: null, fondo: '#0d4f8b', testo: '#ffffff', campo: true },
 ];
 

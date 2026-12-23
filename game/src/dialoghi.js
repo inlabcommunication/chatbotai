@@ -7,10 +7,10 @@ export const APERTURA = (nome) => [
   `${nome}, giusto? Mi hanno detto che cerchi lavoro. Vai da Antonio al Mixò: è il punto giallo sulla mappa. Digli che ti mando io.`,
 ];
 
-let righe = [], n = 0, allaFine = null;
+let righe = [], n = 0, allaFine = null, ultima = true;
 function mostra() {
   $('battuta').textContent = righe[n];
-  $('avanti').textContent = n < righe.length - 1 ? 'Avanti ▸' : 'Andiamo! ▸';
+  $('avanti').textContent = n < righe.length - 1 || !ultima ? 'Avanti ▸' : 'Andiamo! ▸';
 }
 function chiudi() {
   $('dialogo').hidden = true; document.body.classList.remove('in-dialogo');
@@ -20,8 +20,8 @@ export function avanti() {
   if ($('dialogo').hidden) return;
   if (++n < righe.length) mostra(); else chiudi();
 }
-export function parla(chi, battute, fine) {
-  righe = battute; n = 0; allaFine = fine;
+export function parla(chi, battute, fine, chiusura = true) {
+  righe = battute; n = 0; allaFine = fine; ultima = chiusura;
   $('chi').textContent = chi; $('dialogo').hidden = false; document.body.classList.add('in-dialogo'); mostra();
 }
 $('avanti').onclick = avanti;
