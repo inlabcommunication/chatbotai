@@ -7,6 +7,8 @@ import { masseria, sgombra } from './masseria.js';
 import { monumenti, sgombraCastello, CASTELLO, LOCOMOTIVA } from './monumenti.js';
 import { MISSIONI } from './missioni.js';
 import { attivita } from './attivita.js';
+import { cartone, testona } from './stile.js';
+import { OutlineEffect } from 'three/examples/jsm/effects/OutlineEffect.js';
 mappa.edifici = mappa.edifici.filter(sgombra).filter(sgombraCastello);
 
 const $ = (id) => document.getElementById(id);
@@ -15,18 +17,18 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 document.body.prepend(renderer.domElement);
 const scena = new THREE.Scene();
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.95;
-scena.fog = new THREE.Fog(0xc9dcec, 180, 800);
+const contorni = new OutlineEffect(renderer, { defaultThickness: 0.0035, defaultColor: [0.08, 0.05, 0.05] });
+scena.fog = new THREE.Fog(0xbfe4ff, 250, 900);
 const camera = new THREE.PerspectiveCamera(60, 1, 0.5, 1500);
 const ridimensiona = () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
 addEventListener('resize', ridimensiona); ridimensiona();
 const riflessi = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
 const cielo = new THREE.Mesh(new THREE.SphereGeometry(1200, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false,
   vertexShader: 'varying vec3 v; void main(){ v = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-  fragmentShader: 'varying vec3 v; void main(){ float h = clamp(normalize(v).y, 0.0, 1.0); gl_FragColor = vec4(mix(vec3(0.60,0.72,0.84), vec3(0.09,0.25,0.62), pow(h,0.6)), 1.0); #include <colorspace_fragment> }'.replace(' #include <colorspace_fragment> ', '\n#include <colorspace_fragment>\n') }));
+  fragmentShader: 'varying vec3 v; void main(){ float h = clamp(normalize(v).y, 0.0, 1.0); gl_FragColor = vec4(mix(vec3(0.62,0.86,1.0), vec3(0.05,0.36,0.85), pow(h,0.6)), 1.0); #include <colorspace_fragment> }'.replace(' #include <colorspace_fragment> ', '\n#include <colorspace_fragment>\n') }));
 scena.add(cielo);
-scena.add(new THREE.HemisphereLight(0xcfe3ff, 0x8a7458, 1.3));
-const sole = new THREE.DirectionalLight(0xffe6bd, 2.6); scena.add(sole, sole.target);
+scena.add(new THREE.HemisphereLight(0xe8f4ff, 0xc9b291, 2.1));
+const sole = new THREE.DirectionalLight(0xfff3d6, 1.9); scena.add(sole, sole.target);
 sole.castShadow = true; sole.shadow.mapSize.set(2048, 2048); sole.shadow.bias = -0.0004; sole.shadow.normalBias = 0.05;
 Object.assign(sole.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, near: 1, far: 400 });
 
@@ -46,11 +48,11 @@ const mat = (c) => new THREE.MeshLambertMaterial({ color: c });
 function piano(poligono, y, materiale) {
   const g = new THREE.ShapeGeometry(new THREE.Shape(poligono.map(([x, z]) => new THREE.Vector2(x, -z))));
   g.rotateX(-Math.PI / 2); g.translate(0, y, 0);
-  const m = new THREE.Mesh(g, materiale); m.receiveShadow = true; scena.add(m);
+  const m = new THREE.Mesh(g, materiale); m.receiveShadow = true; m.userData.piatto = true; scena.add(m);
 }
-const suolo = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), suoloReale('#9c7453', 600, 0.09));
-suolo.rotation.x = -Math.PI / 2; suolo.position.y = -0.1; suolo.receiveShadow = true; scena.add(suolo);
-const prato = suoloReale('#57703a', 0.12, 0.12);
+const suolo = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), suoloReale('#e0c48d', 600, 0.035));
+suolo.rotation.x = -Math.PI / 2; suolo.position.y = -0.1; suolo.receiveShadow = true; suolo.userData.piatto = true; scena.add(suolo);
+const prato = suoloReale('#6cc04a', 0.12, 0.08);
 mappa.verde.forEach((p) => piano(p, 0.02, prato));
 
 const asfalto = [], extraurbane = [], marciapiedi = [], righe = [], sterrato = [striscia0()];
@@ -73,8 +75,8 @@ for (const s of mappa.strade) for (let i = 1; i < s.p.length; i++) {
     striscia(righe, ax + (bx - ax) * a, az + (bz - az) * a, ax + (bx - ax) * b, az + (bz - az) * b, 0.14, Math.hypot(bx - ax, bz - az) * (b - a), 0.09);
   }
 }
-for (const [g, m] of [[marciapiedi, suoloReale('#b5ab9b', 1)], [asfalto, suoloReale('#45464a', 1, 0.1)], [extraurbane, suoloReale('#8d8880', 1, 0.08)], [sterrato, suoloReale('#d6c29c', 1, 0.09)], [righe, new THREE.MeshStandardMaterial({ color: 0xe8e4d8 })]]) {
-  const x = new THREE.Mesh(mergeGeometries(g), m); x.receiveShadow = true; scena.add(x);
+for (const [g, m] of [[marciapiedi, suoloReale('#e9e2d2', 1, 0.03)], [asfalto, suoloReale('#7d8088', 1, 0.035)], [extraurbane, suoloReale('#9d9a94', 1, 0.035)], [sterrato, suoloReale('#d6c29c', 1, 0.09)], [righe, new THREE.MeshStandardMaterial({ color: 0xe8e4d8 })]]) {
+  const x = new THREE.Mesh(mergeGeometries(g), m); x.receiveShadow = true; x.userData.piatto = true; scena.add(x);
 }
 
 function dentroPianta(p, x, z) {
@@ -113,9 +115,12 @@ function facciata(k, terra, tipo = 0) {
     k.fillStyle = '#0003'; for (let y = 66; y < 214; y += 12) { k.fillRect(52, y, 22, 4); k.fillRect(182, y, 22, 4); }
   }
 }
-const tinte = [0xffffff, 0xfffaf0, 0xfff3dd, 0xffffff, 0xf7ead0, 0xf2f4f4].map((c) => new THREE.Color(c));
+const tinte = [0xffffff, 0xfff1c9, 0xffd9b8, 0xffffff, 0xd9efff, 0xffc9c0].map((c) => new THREE.Color(c));
 const alti = [[], [], []], bassi = [], tetti = [];
 const rilievi = { solette: [], ferro: [], roba: [] };
+const colorati = [], falde = [];
+const vivaci = [0xe8433f, 0x2f8fd8, 0x35a853, 0xf2a81d, 0x9b51c9].map((c) => new THREE.Color(c));
+const fiori = [0xff4f7b, 0xffd23f, 0xff7a1a].map((c) => new THREE.Color(c));
 // Scatola orientata come il muro: u lungo il muro, f in fuori
 function sporgenza(dove, a, t, n, u, f, y, lu, al, pr) {
   const g = new THREE.BoxGeometry(lu, al, pr);
@@ -148,6 +153,17 @@ mappa.edifici.forEach((e, i) => {
       sporgenza(rilievi.solette, a, t, n, l / 2, 0.04, 3, l, 0.14, 0.16); // marcapiano
     }
     const moduli = Math.max(1, Math.round(l / 3.2)), passo = l / moduli;
+    const tinta = (dove, c) => tinge(dove[dove.length - 1], c);
+    if (l > 2.6) for (let q = 0; q < moduli; q++) {
+      const u = (q + 0.5) * passo, r = caso(i * 17 + k * 5 + q);
+      if (r < 0.16) { // tenda a strisce
+        for (let z = 0; z < 6; z++) { sporgenza(colorati, a, t, n, u - 0.85 + z * 0.34, 0.45, 2.55, 0.34, 0.09, 0.9); tinta(colorati, z % 2 ? new THREE.Color(0xfffaf0) : vivaci[(i + q) % 5]); }
+      }
+      if (piani > 1 && r > 0.6) { // fioriera
+        sporgenza(colorati, a, t, n, u, 0.2, 3.62, 1.1, 0.22, 0.28); tinta(colorati, new THREE.Color(0xb5562b));
+        for (let z = -2; z <= 2; z++) { sporgenza(colorati, a, t, n, u + z * 0.22, 0.2, 3.82 + (z % 2) * 0.04, 0.2, 0.18, 0.22); tinta(colorati, z % 2 ? new THREE.Color(0x3fae3f) : fiori[(i + z + 5) % 3]); }
+      }
+    }
     if (l > 2.6 && stile < 2) for (let q = 0; q < moduli; q++) for (let pn = 1; pn < piani; pn++) {
       if (caso(i * 31 + k * 7 + q + pn) < 0.3) continue;
       const u = (q + 0.5) * passo, y = pn * 3, w = Math.min(2.4, passo * 0.82);
@@ -160,10 +176,20 @@ mappa.edifici.forEach((e, i) => {
   });
   const tetto = new THREE.ShapeGeometry(new THREE.Shape(p.map(([x, z]) => new THREE.Vector2(x, -z))));
   tetto.rotateX(-Math.PI / 2); tetto.translate(0, piani * 3, 0);
-  tetti.push(tinge(tetto.toNonIndexed(), new THREE.Color(i % 3 ? 0x9a8f80 : 0xa56a50)));
+  tetti.push(tinge(tetto.toNonIndexed(), new THREE.Color(i % 3 ? 0xd9603f : 0x4f7fc4)));
+  if (p.length === 4 && i % 3) {
+    const lato = (k) => Math.hypot(p[(k + 1) % 4][0] - p[k][0], p[(k + 1) % 4][1] - p[k][1]);
+    const o = lato(0) + lato(2) > lato(1) + lato(3) ? 0 : 1, [A, B, C, D] = [0, 1, 2, 3].map((k) => p[(k + o) % 4]);
+    const colmo = h + Math.min(2.2, lato((o + 1) % 4) * 0.3);
+    const M = [(B[0] + C[0]) / 2, colmo, (B[1] + C[1]) / 2], N = [(D[0] + A[0]) / 2, colmo, (D[1] + A[1]) / 2], v = (q) => [q[0], h, q[1]];
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute([v(A), v(B), M, v(A), M, N, v(C), v(D), N, v(C), N, M, v(B), v(C), M, v(D), v(A), N].flat(), 3));
+    g.computeVertexNormals();
+    falde.push(tinge(g, new THREE.Color([0xd9482f, 0xc8623a, 0x3d74c4][i % 7 < 5 ? i % 2 : 2])));
+  }
   // Sul tetto: comignoli, serbatoi e torrini, solo se cadono dentro la pianta
   const xs = p.map((q) => q[0]), zs = p.map((q) => q[1]), cx = xs.reduce((a, b) => a + b) / p.length, cz = zs.reduce((a, b) => a + b) / p.length;
-  if (dentroPianta(p, cx, cz) && i % 4) {
+  if (dentroPianta(p, cx, cz) && i % 4 && !(p.length === 4 && i % 3)) {
     const g = i % 4 === 1 ? new THREE.BoxGeometry(2.2, 2.2, 2.2) : i % 4 === 2 ? new THREE.CylinderGeometry(0.6, 0.6, 1.2, 10) : new THREE.BoxGeometry(0.6, 1.3, 0.6);
     g.translate(cx, piani * 3 + (i % 4 === 1 ? 1.1 : 0.65), cz); rilievi.roba.push(g);
   }
@@ -171,12 +197,17 @@ mappa.edifici.forEach((e, i) => {
 });
 for (const [g, m] of [[bassi, trama(256, 256, (k) => facciata(k, true))], ...alti.map((g, t) => [g, trama(256, 256, (k) => facciata(k, false, t))]), [tetti, null]]) {
   const x = new THREE.Mesh(mergeGeometries(g), new THREE.MeshStandardMaterial({ map: m, vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }));
-  x.castShadow = x.receiveShadow = true; scena.add(x);
+  x.castShadow = x.receiveShadow = true; x.userData.piatto = true; scena.add(x);
 }
 
 for (const [g, colore, metalness] of [[rilievi.solette, 0xd9cfbd, 0], [rilievi.ferro, 0x202225, 0.6], [rilievi.roba, 0xcabfae, 0]]) {
   const x = new THREE.Mesh(mergeGeometries(g), new THREE.MeshStandardMaterial({ color: colore, metalness, roughness: 0.75 }));
   x.castShadow = x.receiveShadow = true; scena.add(x);
+}
+
+for (const g of [colorati, falde]) {
+  const x = new THREE.Mesh(mergeGeometries(g), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide }));
+  x.castShadow = x.receiveShadow = true; x.userData.piatto = true; scena.add(x);
 }
 
 function dentro(x, z) {
@@ -254,7 +285,7 @@ istanze(mergeGeometries([new THREE.CylinderGeometry(0.07, 0.11, 5, 8).translate(
 istanze(new THREE.SphereGeometry(0.18, 8, 8).translate(0.85, 4.9, 0), new THREE.MeshStandardMaterial({ color: 0xfff1c0, emissive: 0x665522 }), lampioni);
 istanze(new THREE.CylinderGeometry(0.18, 0.3, 2.4, 7).translate(0, 1.2, 0), mat(0x5b4330), alberi);
 const chioma = mergeGeometries([[0, 3.3, 0, 1.6], [0.9, 2.9, 0.3, 1.1], [-0.7, 3.1, -0.6, 1.2], [0.1, 4.3, 0.2, 1.1]].map(([x, y, z, r]) => new THREE.IcosahedronGeometry(r, 1).translate(x, y, z)));
-istanze(chioma, new THREE.MeshStandardMaterial({ color: 0x46622f, roughness: 1, flatShading: true }), alberi, (i) => 0.7 + caso(i + 2) * 0.7);
+istanze(chioma, new THREE.MeshStandardMaterial({ color: 0x3fae3f, roughness: 1 }), alberi, (i) => 0.7 + caso(i + 2) * 0.7);
 
 // Campagna attorno a Sacramento: guardrail, siepi, lampioni alti e pini
 const zincato = new THREE.MeshStandardMaterial({ color: 0xb8bcbf, metalness: 0.75, roughness: 0.45, envMap: riflessi });
@@ -285,14 +316,33 @@ for (const s of mappa.strade) for (let i = 1; i < s.p.length; i++) {
 if (lame.length) { const m = new THREE.Mesh(mergeGeometries(lame), zincato); m.castShadow = m.receiveShadow = true; scena.add(m); }
 istanze(new THREE.BoxGeometry(0.09, 0.8, 0.09).translate(0, 0.4, 0), zincato, paletti);
 istanze(mergeGeometries([[0, 0.6, 0, 0.75], [0.2, 1.3, 0.1, 0.65], [-0.2, 1.8, -0.1, 0.45]].map(([x, y, z, r]) => new THREE.IcosahedronGeometry(r, 1).translate(x, y, z))),
-  new THREE.MeshStandardMaterial({ color: 0x5f7a35, roughness: 1, flatShading: true }), cespugli, (i) => 0.85 + caso(i) * 0.3);
+  new THREE.MeshStandardMaterial({ color: 0x57b83c, roughness: 1 }), cespugli, (i) => 0.85 + caso(i) * 0.3);
 istanze(mergeGeometries([new THREE.CylinderGeometry(0.1, 0.16, 10, 8).translate(0, 5, 0), new THREE.BoxGeometry(1.8, 0.1, 0.1).translate(0.85, 10, 0), new THREE.BoxGeometry(0.7, 0.16, 0.3).translate(1.8, 9.95, 0)]), zincato, pali);
 istanze(new THREE.CylinderGeometry(0.2, 0.32, 4, 7).translate(0, 2, 0), mat(0x5b4330), pini);
 istanze(mergeGeometries([[0, 5, 0, 2.3], [1.4, 4.6, 0.4, 1.6], [-1.3, 4.7, -0.5, 1.7], [0.2, 6.1, 0.2, 1.5]].map(([x, y, z, r]) => new THREE.IcosahedronGeometry(r, 1).scale(1, 0.75, 1).translate(x, y, z))),
-  new THREE.MeshStandardMaterial({ color: 0x3d5a2b, roughness: 1, flatShading: true }), pini);
+  new THREE.MeshStandardMaterial({ color: 0x2f9a45, roughness: 1 }), pini);
 mappa.edifici.push(...masseria({ scena, trama, grana, istanze, sullAsfalto, caso }));
 
 mappa.edifici.push(...monumenti({ scena, trama, grana }));
+
+const viali = [], panche = [];
+for (const s of mappa.strade) if (s.w > 3 && s.w < 9) for (let i = 1; i < s.p.length; i++) {
+  const [ax, az] = s.p[i - 1], [bx, bz] = s.p[i], dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz);
+  for (let d = 18; d < l; d += 22) {
+    const x = ax + dx * d / l + dz / l * (s.w / 2 + 1.1), z = az + dz * d / l - dx / l * (s.w / 2 + 1.1);
+    if (libero(x, z, 1) && !sullAsfalto(x, z)) (caso(x * 3 + z) > 0.8 ? panche : viali).push([x, z]);
+  }
+}
+istanze(new THREE.CylinderGeometry(0.14, 0.2, 2, 7).translate(0, 1, 0), mat(0x8a5a34), viali);
+istanze(mergeGeometries([[0, 2.6, 0, 1], [0.55, 2.3, 0.2, 0.7], [-0.5, 2.4, -0.3, 0.75], [0, 3.3, 0, 0.7]].map(([x, y, z, r]) => new THREE.IcosahedronGeometry(r, 2).translate(x, y, z))),
+  mat(0x45b83f), viali, (i) => 0.8 + caso(i + 9) * 0.4);
+istanze(mergeGeometries([new THREE.BoxGeometry(1.6, 0.12, 0.5).translate(0, 0.45, 0), new THREE.BoxGeometry(1.6, 0.5, 0.1).translate(0, 0.8, -0.22), new THREE.BoxGeometry(0.1, 0.45, 0.4).translate(-0.65, 0.22, 0), new THREE.BoxGeometry(0.1, 0.45, 0.4).translate(0.65, 0.22, 0)]), mat(0xb06a32), panche);
+const nuvole = new THREE.Group(); scena.add(nuvole);
+const bianco = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false });
+for (let i = 0; i < 16; i++) {
+  const a = i * 2.4, r = 500 + caso(i) * 300;
+  for (let k = 0; k < 4; k++) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(18 + caso(i * 4 + k) * 14, 2), bianco); m.position.set(Math.cos(a) * r + k * 28 - 40, 190 + caso(i + 1) * 80 + (k % 2) * 8, Math.sin(a) * r); m.scale.y = 0.5; nuvole.add(m); }
+}
 
 // Colline azzurrine all'orizzonte
 const colline = new THREE.CylinderGeometry(1100, 1100, 1, 180, 1, true);
@@ -306,7 +356,7 @@ function pezzo(geometria, materiale, x, y, z, padre) {
 }
 const tessuto = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.85 });
 const pelle = tessuto(0xd9a47c), scuro = tessuto(0x241a14);
-function persona(cMaglia, cPantaloni, cCapelli = scuro) {
+function persona(cMaglia, cPantaloni, cCapelli = scuro, senzaTesta = false) {
   const g0 = new THREE.Group(), corpo = new THREE.Group(); g0.add(corpo); scena.add(g0);
   const giacca = tessuto(cMaglia), jeans = tessuto(cPantaloni);
   function arto(x, y, raggio, lungo, m) {
@@ -318,7 +368,7 @@ function persona(cMaglia, cPantaloni, cCapelli = scuro) {
   pezzo(new THREE.CapsuleGeometry(0.23, 0.38, 4, 12), giacca, 0, 1.24, 0, corpo).scale.z = 0.7;
   pezzo(new THREE.SphereGeometry(0.17, 14, 10), pelle, 0, 1.79, 0, corpo);
   pezzo(new THREE.SphereGeometry(0.182, 14, 8, 0, 6.29, 0, 1.4), cCapelli, 0, 1.81, -0.015, corpo).rotation.x = -0.35;
-  g0.corpo = corpo; return g0;
+  g0.corpo = corpo; if (!senzaTesta) testona(g0, pezzo); return g0;
 }
 function cammina(g, fase, ampiezza) {
   const a = Math.sin(fase) * ampiezza;
@@ -355,7 +405,7 @@ const salvato = JSON.parse(localStorage.getItem('palagianello') || 'null');
 const stato = salvato || { soldi: 20, energia: 50, caffe: 0 };
 const [px, pz] = salvato ? luoghi[1].pos : suStrada(0, 0);
 // Il protagonista: felpa nera col cappuccio, occhiali tondi, capelli castani e barba corta
-const omino = persona(0x16161a, 0x202229, tessuto(0x3a2618));
+const omino = persona(0x16161a, 0x202229, tessuto(0x3a2618), true);
 {
   const testa = omino.corpo, barba = tessuto(0x33241a), montatura = new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.25 });
   for (const x of [-0.072, 0.072]) {
@@ -372,6 +422,7 @@ const omino = persona(0x16161a, 0x202229, tessuto(0x3a2618));
   pezzo(new THREE.TorusGeometry(0.17, 0.07, 10, 24), tessuto(0x16161a), 0, 1.57, -0.06, testa).rotation.x = Math.PI / 2 - 0.35; // cappuccio
   for (const x of [-0.06, 0.06]) pezzo(new THREE.CylinderGeometry(0.008, 0.008, 0.24, 6), tessuto(0x55565c), x, 1.36, 0.175, testa); // lacci
 }
+testona(omino, pezzo, true);
 omino.position.set(px, 0, pz);
 const posto = [4, -4, 3.5, -3.5].flatMap((d) => [[px, pz + d], [px + d, pz]]).find(([x, z]) => libero(x, z, 1.2)) || [px, pz];
 const miaAuto = macchina(0x0d3f8f); miaAuto.position.set(posto[0], 0, posto[1]);
@@ -621,7 +672,8 @@ function guidaAuto(c, av, sx, dt) {
   for (const g of passanti) if (g.giu <= 0 && Math.abs(c.v) > 4 && g.position.distanceTo(c.position) < 2) { g.giu = 7; g.paura = 8; reato(); }
 }
 
-const orologio = new THREE.Clock(); let tempo = 0, passo = 0;
+const orologio = new THREE.Clock(); let tempo = 0, passo = 0, ultimoStile = 0;
+cartone(scena);
 const premuto = (a, b) => (tasti[a] || tasti[b] ? 1 : 0);
 renderer.setAnimationLoop(() => {
   const dt = Math.min(orologio.getDelta(), 0.05); tempo += dt; fermoDa += dt;
@@ -691,7 +743,7 @@ renderer.setAnimationLoop(() => {
     }
   }
   const p = corpoAttivo().position, d = guida ? 9 + Math.abs(guida.v) * 0.12 : 4.8;
-  sole.position.set(p.x + 60, 90, p.z + 40); sole.target.position.copy(p); cielo.position.copy(p); orizzonte.position.set(p.x, 0, p.z);
+  sole.position.set(p.x + 60, 90, p.z + 40); sole.target.position.copy(p); cielo.position.copy(p); nuvole.position.set(p.x, 0, p.z); orizzonte.position.set(p.x, 0, p.z);
   // La telecamera si avvicina se un edificio la coprirebbe
   const oriz = Math.cos(alzo) * d;
   let k = 1.2; while (k < oriz && !dentro(p.x - Math.sin(vista) * (k + 0.6), p.z - Math.cos(vista) * (k + 0.6))) k += 0.4;
@@ -701,10 +753,13 @@ renderer.setAnimationLoop(() => {
   if (resta > 0 && !pausa) { resta -= dt; if (resta <= 0) { tappa = 0; resta = 0; dillo('Tempo scaduto! Ricomincia la missione.'); } }
   faroMeta.visible = !!meta(); if (meta()) faroMeta.position.set(meta()[0], 20, meta()[1]);
   $('obiettivo').textContent = missione() ? `${stato.missione + 1}/10 ${missione().tappe[tappa].testo}${resta > 0 ? ` · ${Math.ceil(resta)} s` : ''}` : 'Tutte le missioni completate!';
-  $('stato').textContent = `${stato.soldi} €  |  Energia ${Math.round(stato.energia)}  |  Caffè ${stato.caffe}${guida ? `  |  ${Math.round(Math.abs(guida.v) * 3.6)} km/h` : ''}${stelle ? '  |  ' + '★'.repeat(stelle) : ''}`;
+  $('soldi').textContent = `${stato.soldi} €`;
+  $('barra-vita').style.width = `${Math.round(stato.energia)}%`;
+  $('extra').textContent = `${guida ? Math.round(Math.abs(guida.v) * 3.6) + ' km/h ' : ''}${'★'.repeat(stelle)}`;
   const testo = allaMeta() ? 'Missione: premi AZIONE (E)' : l ? `${l.nome}: premi AZIONE (E)` : performance.now() < finoA ? avviso : '';
   $('msg').textContent = testo; $('msg').style.display = testo ? '' : 'none';
   disegnaMini(p);
-  renderer.render(scena, camera);
+  if (tempo - ultimoStile > 0.5) { ultimoStile = tempo; cartone(scena); }
+  contorni.render(scena, camera);
 });
 window.__gioco = { meta, mete, camera, gira: (a) => { vista = a; fermoDa = 0; }, strade: mappa.strade, omino, auto: miaAuto, luoghi, stato, passanti, traffico, pattuglie, info: () => ({ stelle, guida: guida && Math.round(guida.v * 3.6) }) };
