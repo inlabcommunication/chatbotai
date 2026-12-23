@@ -398,7 +398,7 @@ for (const x of [-0.55, 0.55]) {
   pezzo(new THREE.BoxGeometry(0.34, 0.14, 0.06), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xbbbbaa }), x, 0.82, 2.13, auto);
   pezzo(new THREE.BoxGeometry(0.34, 0.14, 0.06), new THREE.MeshStandardMaterial({ color: 0xaa0000, emissive: 0x550000 }), x, 0.85, -2.14, auto);
 }
-auto.v = 0; return auto;
+auto.v = 0; auto.tinta = tinta; return auto;
 }
 
 // Partenza: centro del paese. Si riparte da Sacramento se c'è un salvataggio.
@@ -411,6 +411,12 @@ const omino = persona(0x16161a, 0x202229, scuro, true);
 omino.position.set(px, 0, pz);
 const posto = [4, -4, 3.5, -3.5].flatMap((d) => [[px, pz + d], [px + d, pz]]).find(([x, z]) => libero(x, z, 1.2)) || [px, pz];
 const miaAuto = macchina(0x0d3f8f); miaAuto.position.set(posto[0], 0, posto[1]);
+// Le auto che hai preso restano tue; quelle lasciate a Sacramento si ritrovano alla riapertura
+const mie = [];
+for (const a of stato.auto || []) {
+  const c = a.mia ? miaAuto : macchina(a.t);
+  c.position.set(a.x, 0, a.z); c.rotation.y = a.r; if (!a.mia) mie.push(c);
+}
 
 // Grafo delle strade, per traffico, passanti e carabinieri
 const nodi = new Map();
@@ -492,7 +498,7 @@ const meta = () => missione() && mete[missione().tappe[tappa].dove];
 const allaMeta = () => { const m = meta(), p = corpoAttivo().position; return m && Math.hypot(p.x - m[0], p.z - m[1]) < 10; };
 function avanza(dice) {
   const m = missione(); tappa++;
-  if (tappa >= m.tappe.length) { stato.soldi += m.premio; stato.missione++; tappa = 0; resta = 0; dillo(`Missione "${m.nome}" completata: +${m.premio} €. ${dice || ''}`); return; }
+  if (tappa >= m.tappe.length) { queueMicrotask(registra); stato.soldi += m.premio; const nuova = Object.values(LIBERE).find((a) => a.dopo === stato.missione); stato.missione++; tappa = 0; resta = 0; dillo(`Missione "${m.nome}" completata: +${m.premio} €. ${dice || ''}${nuova ? ` Sbloccato: ${nuova.nome}.` : ''}`); return; }
   resta = m.tappe[tappa].tempo || 0; dillo(dice || m.tappe[tappa].testo);
 }
 function miniGioco(titolo, n) {
@@ -563,7 +569,7 @@ function sali() {
     if (!fuori) return dillo('Non c\'è spazio per scendere.');
     guida = null; c.v = 0; omino.position.set(fuori[0], 0, fuori[1]); omino.visible = true; return;
   }
-  const libere = [miaAuto, ...parcheggiate, ...traffico, ...pattuglie].filter((c) => omino.position.distanceTo(c.position) < 4.5);
+  const libere = [miaAuto, ...mie, ...parcheggiate, ...traffico, ...pattuglie].filter((c) => omino.position.distanceTo(c.position) < 4.5);
   if (!libere.length) return dillo('Avvicinati a una macchina.');
   const c = libere.sort((a, b) => omino.position.distanceTo(a.position) - omino.position.distanceTo(b.position))[0];
   const i = traffico.indexOf(c), j = pattuglie.indexOf(c), k = parcheggiate.indexOf(c);
@@ -574,19 +580,54 @@ function sali() {
     metti(autista, 3.9); autista.position.set(c.position.x + 2, 0, c.position.z); passanti.push(autista);
     reato(j >= 0 ? 2 : 1); dillo('Hai rubato una macchina!');
   }
+  if (c !== miaAuto && !mie.includes(c)) mie.push(c);
   guida = c; c.v = 0; omino.visible = false; vista = c.rotation.y;
 }
-const vicino = () => luoghi.find((l) => { const p = corpoAttivo().position; return Math.hypot(p.x - l.pos[0], p.z - l.pos[1]) < 6; });
-const SALUTI = {
-  ottica: 'Mariangela: ciao Nico! Per te non c\'è ancora niente.',
-  arteoro: 'Stefano: ciao Nico! Ripassa più avanti.',
-  diram: 'Gianmarco: ciao Nico! Oggi nessuna consegna per ora.',
-  padel: 'Il campo è libero più tardi.',
+// Attività libere: si sbloccano finendo la missione del posto. Si scommette 1 €: se riesci ne ricevi 2.
+const LIBERE = {
+  mixo: { dopo: 0, nome: 'Prepara un caffè', colpi: 1 },
+  ottica: { dopo: 1, nome: 'Monta un paio di occhiali', colpi: 2 },
+  arteoro: { dopo: 2, nome: 'Crea un gioiello', colpi: 3 },
+  diram: { dopo: 3, nome: 'Carica il furgone', colpi: 2 },
+  padel: { dopo: 4, nome: 'Partita a padel', colpi: 5 },
+  sacramento: { dopo: 5, nome: 'Cucina con Enrico', colpi: 3 },
 };
+const SALUTI = {
+  mixo: 'Antonio: ciao Nico!',
+  ottica: 'Mariangela: ciao Nico!',
+  arteoro: 'Stefano: ciao Nico!',
+  diram: 'Gianmarco: ciao Nico!',
+  padel: 'Il campo è ancora chiuso.',
+};
+// Il posto in cui ti trovi (le attività hanno un raggio comodo di 10 metri)
+const qui = () => { const p = corpoAttivo().position; return Object.keys(LIBERE).find((id) => Math.hypot(p.x - mete[id][0], p.z - mete[id][1]) < 10); };
+const sbloccata = (id) => stato.missione > LIBERE[id].dopo;
+
+// Salvataggio automatico di soldi e progressi; le auto si registrano solo dormendo a casa
+function registra() { try { localStorage.setItem('palagianello', JSON.stringify(stato)); return true; } catch { return false; } }
+function salva() {
+  const [sx, sz] = mete.sacramento;
+  stato.energia = 100;
+  stato.auto = [miaAuto, ...mie].filter((c) => Math.hypot(c.position.x - sx, c.position.z - sz) < 45)
+    .map((c) => ({ x: c.position.x, z: c.position.z, r: c.rotation.y, t: c.tinta, mia: c === miaAuto }));
+  if (!registra()) return dillo('Attenzione: questo browser non permette di salvare.');
+  dillo(`Hai dormito a casa. Partita salvata! Auto parcheggiate qui: ${stato.auto.length}`);
+}
+let scommessa = null;
+function scommetti(id) {
+  if (stato.soldi < 1) return dillo('Ti serve 1 € per giocare.');
+  stato.soldi -= 1; scommessa = id; miniGioco(LIBERE[id].nome, LIBERE[id].colpi);
+  $('istruzioni').textContent += ' Hai puntato 1 €: se riesci ne ricevi 2.';
+}
+function chiudiMenu() { $('menu').style.display = 'none'; pausa = false; }
+$('dormi').onclick = () => { chiudiMenu(); salva(); };
+$('cucina').onclick = () => { chiudiMenu(); scommetti('sacramento'); };
+$('esci').onclick = chiudiMenu;
+
 function azione() {
   if (pausa) return;
   if (!guida) gesto = 1.4;
-  const l = vicino();
+  const id = qui();
   if (allaMeta()) {
     const t = missione().tappe[tappa];
     if (guida) return dillo('Scendi prima dalla macchina.');
@@ -594,38 +635,34 @@ function azione() {
     if (t.colpi) return miniGioco(t.testo, t.colpi);
     return avanza(t.dice);
   }
-  if (!l) {
-    // Fuori missione i titolari rispondono lo stesso, e dicono cosa fare ora
-    const p = corpoAttivo().position;
-    const qui = ATTIVITA.find((n) => n.id in SALUTI && Math.hypot(p.x - mete[n.id][0], p.z - mete[n.id][1]) < 10);
-    const ora = missione() ? ` Adesso: ${missione().tappe[tappa].testo}.` : '';
-    return dillo((qui ? SALUTI[qui.id] : 'Qui non c\'è niente da fare.') + ora);
-  }
+  const ora = missione() ? ` Adesso: ${missione().tappe[tappa].testo}.` : '';
+  if (!id) return dillo('Qui non c\'è niente da fare.' + ora);
   if (guida) return dillo('Scendi prima dalla macchina.');
   if (stelle) return dillo('Prima semina i carabinieri!');
-  if (l.id === 'sacramento') {
-    stato.energia = 100; try { localStorage.setItem('palagianello', JSON.stringify(stato)); } catch {}
-    return dillo('Hai mangiato e dormito. Partita salvata!');
+  if (id === 'sacramento') {
+    if (!sbloccata(id)) return salva();
+    pausa = true; $('menu').style.display = 'flex'; return;
   }
-  if (stato.soldi < 1) return dillo('Non hai i soldi per il caffè.');
-  miniGioco('Caffè da Mixò', 0);
+  if (sbloccata(id)) return scommetti(id);
+  dillo(SALUTI[id] + ora);
 }
 let cursore = 0;
 function ferma() {
-  if (!pausa) return;
+  if (!pausa || $('menu').style.display === 'flex') return;
   const buono = cursore > 0.42 && cursore < 0.58;
-  if (serve) {
-    const t = missione().tappe[tappa];
-    if (buono && ++colpi < serve) { $('istruzioni').textContent = `Bene! Ancora ${serve - colpi}.`; return; }
-    pausa = false; $('gioco').style.display = 'none';
-    if (!buono) return dillo('Sbagliato! Premi AZIONE per riprovare.');
-    if (t.dove === 'mixo') { stato.soldi -= 1; stato.energia = Math.min(100, stato.energia + 30); stato.caffe++; }
-    return avanza('Ottimo lavoro!');
-  }
-  stato.soldi -= 1; stato.energia = Math.min(100, stato.energia + (buono ? 30 : 10));
-  if (buono) stato.caffe++;
+  if (buono && ++colpi < serve) { $('istruzioni').textContent = `Bene! Ancora ${serve - colpi}.`; return; }
   pausa = false; $('gioco').style.display = 'none';
-  dillo(buono ? 'Caffè perfetto! +30 energia' : 'Un po\' amaro... +10 energia');
+  if (scommessa) {
+    if (buono) {
+      stato.soldi += 2;
+      if (scommessa === 'mixo') { stato.energia = Math.min(100, stato.energia + 30); stato.caffe++; }
+    }
+    scommessa = null; registra();
+    return dillo(buono ? 'Riuscito! Hai vinto 2 €.' : 'Sbagliato! Hai perso 1 €.');
+  }
+  if (!buono) return dillo('Sbagliato! Premi AZIONE per riprovare.');
+  if (missione().tappe[tappa].dove === 'mixo') { stato.soldi -= 1; stato.energia = Math.min(100, stato.energia + 30); stato.caffe++; }
+  avanza('Ottimo lavoro!');
 }
 $('ferma').onclick = ferma;
 for (const [id, f] of [['azione', azione], ['auto', sali], ['pugno', pugno], ['salta', salta]]) $(id).onpointerdown = f;
@@ -663,7 +700,7 @@ function guidaAuto(c, av, sx, dt) {
   c.lato = (c.lato || 0) * Math.max(0, 1 - dt * 3) + (frena ? sx * Math.abs(c.v) * dt * 2.5 : 0);
   const lx = c.position.x + Math.cos(c.rotation.y) * c.lato * dt, lz = c.position.z - Math.sin(c.rotation.y) * c.lato * dt;
   if (libero(lx, lz, 1.1)) c.position.set(lx, 0, lz);
-  for (const o of [miaAuto, ...parcheggiate, ...traffico, ...pattuglie]) if (o !== c) {
+  for (const o of [miaAuto, ...mie, ...parcheggiate, ...traffico, ...pattuglie]) if (o !== c) {
     const dx = c.position.x - o.position.x, dz = c.position.z - o.position.z, d = Math.hypot(dx, dz);
     if (d < 2.6 && d > 0) { c.position.x += (dx / d) * (2.6 - d); c.position.z += (dz / d) * (2.6 - d); c.v *= 0.9; }
   }
@@ -750,17 +787,17 @@ renderer.setAnimationLoop(() => {
   let k = 1.2; while (k < oriz && !dentro(p.x - Math.sin(vista) * (k + 0.6), p.z - Math.cos(vista) * (k + 0.6))) k += 0.4;
   camera.position.lerp(new THREE.Vector3(p.x - Math.sin(vista) * k, (guida ? 2 : 1.7) + Math.sin(alzo) * d + (oriz - k) * 0.5, p.z - Math.cos(vista) * k), Math.min(1, dt * 10));
   camera.lookAt(p.x, guida ? 1.4 : 1.7, p.z);
-  const l = vicino();
+  const l = qui();
   if (resta > 0 && !pausa) { resta -= dt; if (resta <= 0) { tappa = 0; resta = 0; dillo('Tempo scaduto! Ricomincia la missione.'); } }
   faroMeta.visible = !!meta(); if (meta()) faroMeta.position.set(meta()[0], 20, meta()[1]);
   $('obiettivo').textContent = missione() ? `${stato.missione + 1}/10 ${missione().tappe[tappa].testo}${resta > 0 ? ` · ${Math.ceil(resta)} s` : ''}` : 'Tutte le missioni completate!';
   $('soldi').textContent = `${stato.soldi} €`;
   $('barra-vita').style.width = `${Math.round(stato.energia)}%`;
   $('extra').textContent = `${guida ? Math.round(Math.abs(guida.v) * 3.6) + ' km/h ' : ''}${'★'.repeat(stelle)}`;
-  const testo = allaMeta() ? 'Missione: premi AZIONE (E)' : l ? `${l.nome}: premi AZIONE (E)` : performance.now() < finoA ? avviso : '';
+  const testo = allaMeta() ? 'Missione: premi AZIONE (E)' : l && !guida && performance.now() >= finoA && (l === 'sacramento' || sbloccata(l)) ? `${l === 'sacramento' ? 'Casa tua' : LIBERE[l].nome + ' (1 €)'}: premi AZIONE (E)` : performance.now() < finoA ? avviso : '';
   $('msg').textContent = testo; $('msg').style.display = testo ? '' : 'none';
   disegnaMini(p);
   if (tempo - ultimoStile > 0.5) { ultimoStile = tempo; cartone(scena); }
   contorni.render(scena, camera);
 });
-window.__gioco = { meta, mete, camera, gira: (a) => { vista = a; fermoDa = 0; }, strade: mappa.strade, omino, auto: miaAuto, luoghi, stato, passanti, traffico, pattuglie, info: () => ({ stelle, guida: guida && Math.round(guida.v * 3.6) }) };
+window.__gioco = { calmati: viaPattuglie, meta, mete, camera, gira: (a) => { vista = a; fermoDa = 0; }, strade: mappa.strade, omino, auto: miaAuto, luoghi, stato, passanti, traffico, pattuglie, info: () => ({ stelle, guida: guida && Math.round(guida.v * 3.6) }) };
