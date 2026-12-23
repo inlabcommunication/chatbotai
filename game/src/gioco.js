@@ -3,6 +3,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import mappa from './mappa.json';
+import { masseria, sgombra } from './masseria.js';
+mappa.edifici = mappa.edifici.filter(sgombra);
 
 const $ = (id) => document.getElementById(id);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -48,7 +50,8 @@ suolo.rotation.x = -Math.PI / 2; suolo.position.y = -0.1; suolo.receiveShadow = 
 const prato = suoloReale('#57703a', 0.12, 0.12);
 mappa.verde.forEach((p) => piano(p, 0.02, prato));
 
-const asfalto = [], extraurbane = [], marciapiedi = [], righe = [];
+const asfalto = [], extraurbane = [], marciapiedi = [], righe = [], sterrato = [striscia0()];
+function striscia0() { const g = new THREE.PlaneGeometry(5, 26); g.rotateX(-Math.PI / 2); g.translate(630, 0.074, 2228); return g; }
 const centri = mappa.edifici.map((e) => e.p[0]);
 const campagna = (x, z) => !centri.some(([a, b]) => Math.abs(a - x) < 45 && Math.abs(b - z) < 45) || z > 1300;
 function striscia(dove, ax, az, bx, bz, larg, lungo, y) {
@@ -59,6 +62,7 @@ function striscia(dove, ax, az, bx, bz, larg, lungo, y) {
 for (const s of mappa.strade) for (let i = 1; i < s.p.length; i++) {
   const [ax, az] = s.p[i - 1], [bx, bz] = s.p[i], l = Math.hypot(bx - ax, bz - az);
   const fuori = campagna((ax + bx) / 2, (az + bz) / 2);
+  if (s.w <= 3 && Math.hypot((ax + bx) / 2 - 632, (az + bz) / 2 - 2200) < 160) { striscia(sterrato, ax, az, bx, bz, 5, l + 3, 0.075); continue; }
   if (s.w > 3 && !fuori) striscia(marciapiedi, ax, az, bx, bz, s.w + 3, l + 2, 0.03);
   striscia(fuori ? extraurbane : asfalto, ax, az, bx, bz, s.w, l + s.w * 0.6, 0.06 + s.w * 0.002);
   if (s.w >= 6.5) for (let d = 2; d < l - 2; d += 7) {
@@ -66,7 +70,7 @@ for (const s of mappa.strade) for (let i = 1; i < s.p.length; i++) {
     striscia(righe, ax + (bx - ax) * a, az + (bz - az) * a, ax + (bx - ax) * b, az + (bz - az) * b, 0.14, Math.hypot(bx - ax, bz - az) * (b - a), 0.09);
   }
 }
-for (const [g, m] of [[marciapiedi, suoloReale('#b5ab9b', 1)], [asfalto, suoloReale('#45464a', 1, 0.1)], [extraurbane, suoloReale('#8d8880', 1, 0.08)], [righe, new THREE.MeshStandardMaterial({ color: 0xe8e4d8 })]]) {
+for (const [g, m] of [[marciapiedi, suoloReale('#b5ab9b', 1)], [asfalto, suoloReale('#45464a', 1, 0.1)], [extraurbane, suoloReale('#8d8880', 1, 0.08)], [sterrato, suoloReale('#d6c29c', 1, 0.09)], [righe, new THREE.MeshStandardMaterial({ color: 0xe8e4d8 })]]) {
   const x = new THREE.Mesh(mergeGeometries(g), m); x.receiveShadow = true; scena.add(x);
 }
 
@@ -283,6 +287,8 @@ istanze(mergeGeometries([new THREE.CylinderGeometry(0.1, 0.16, 10, 8).translate(
 istanze(new THREE.CylinderGeometry(0.2, 0.32, 4, 7).translate(0, 2, 0), mat(0x5b4330), pini);
 istanze(mergeGeometries([[0, 5, 0, 2.3], [1.4, 4.6, 0.4, 1.6], [-1.3, 4.7, -0.5, 1.7], [0.2, 6.1, 0.2, 1.5]].map(([x, y, z, r]) => new THREE.IcosahedronGeometry(r, 1).scale(1, 0.75, 1).translate(x, y, z))),
   new THREE.MeshStandardMaterial({ color: 0x3d5a2b, roughness: 1, flatShading: true }), pini);
+mappa.edifici.push(...masseria({ scena, trama, grana, istanze, sullAsfalto, caso }));
+
 // Colline azzurrine all'orizzonte
 const colline = new THREE.CylinderGeometry(1100, 1100, 1, 180, 1, true);
 const c0 = colline.attributes.position;
@@ -343,7 +349,24 @@ auto.v = 0; return auto;
 const salvato = JSON.parse(localStorage.getItem('palagianello') || 'null');
 const stato = salvato || { soldi: 20, energia: 50, caffe: 0 };
 const [px, pz] = salvato ? luoghi[1].pos : suStrada(0, 0);
-const omino = persona(0x8e2a22, 0x2c3f5e);
+// Il protagonista: felpa nera col cappuccio, occhiali tondi, capelli castani e barba corta
+const omino = persona(0x16161a, 0x202229, tessuto(0x3a2618));
+{
+  const testa = omino.corpo, barba = tessuto(0x33241a), montatura = new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.25 });
+  for (const x of [-0.072, 0.072]) {
+    pezzo(new THREE.TorusGeometry(0.052, 0.011, 8, 24), montatura, x, 1.815, 0.177, testa);
+    pezzo(new THREE.SphereGeometry(0.014, 8, 8), montatura, x, 1.815, 0.163, testa);
+    pezzo(new THREE.BoxGeometry(0.06, 0.014, 0.02), barba, x, 1.882, 0.163, testa); // sopracciglia
+    pezzo(new THREE.BoxGeometry(0.012, 0.012, 0.17), montatura, x * 2.3, 1.825, 0.095, testa); // stanghette
+  }
+  pezzo(new THREE.BoxGeometry(0.045, 0.012, 0.012), montatura, 0, 1.825, 0.18, testa);
+  pezzo(new THREE.SphereGeometry(0.028, 10, 8), pelle, 0, 1.775, 0.172, testa); // naso
+  pezzo(new THREE.SphereGeometry(0.174, 20, 10, 0, 6.29, 2.05, 1.1), barba, 0, 1.79, 0.004, testa);
+  pezzo(new THREE.BoxGeometry(0.09, 0.018, 0.02), barba, 0, 1.738, 0.168, testa); // baffi
+  pezzo(new THREE.SphereGeometry(0.09, 14, 10), tessuto(0x3a2618), 0, 1.965, 0.045, testa).scale.set(1.25, 0.55, 1.3); // ciuffo
+  pezzo(new THREE.TorusGeometry(0.17, 0.07, 10, 24), tessuto(0x16161a), 0, 1.57, -0.06, testa).rotation.x = Math.PI / 2 - 0.35; // cappuccio
+  for (const x of [-0.06, 0.06]) pezzo(new THREE.CylinderGeometry(0.008, 0.008, 0.24, 6), tessuto(0x55565c), x, 1.36, 0.175, testa); // lacci
+}
 omino.position.set(px, 0, pz);
 const posto = [4, -4, 3.5, -3.5].flatMap((d) => [[px, pz + d], [px + d, pz]]).find(([x, z]) => libero(x, z, 1.2)) || [px, pz];
 const miaAuto = macchina(0x0d3f8f); miaAuto.position.set(posto[0], 0, posto[1]);
@@ -631,4 +654,4 @@ renderer.setAnimationLoop(() => {
   disegnaMini(p);
   renderer.render(scena, camera);
 });
-window.__gioco = { gira: (a) => { vista = a; fermoDa = 0; }, strade: mappa.strade, omino, auto: miaAuto, luoghi, stato, passanti, traffico, pattuglie, info: () => ({ stelle, guida: guida && Math.round(guida.v * 3.6) }) };
+window.__gioco = { camera, gira: (a) => { vista = a; fermoDa = 0; }, strade: mappa.strade, omino, auto: miaAuto, luoghi, stato, passanti, traffico, pattuglie, info: () => ({ stelle, guida: guida && Math.round(guida.v * 3.6) }) };
