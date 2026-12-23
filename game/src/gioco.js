@@ -43,12 +43,14 @@ function piano(poligono, y, materiale) {
   g.rotateX(-Math.PI / 2); g.translate(0, y, 0);
   const m = new THREE.Mesh(g, materiale); m.receiveShadow = true; scena.add(m);
 }
-const suolo = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), suoloReale('#a8956a', 600));
+const suolo = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), suoloReale('#9c7453', 600, 0.09));
 suolo.rotation.x = -Math.PI / 2; suolo.position.y = -0.1; suolo.receiveShadow = true; scena.add(suolo);
 const prato = suoloReale('#57703a', 0.12, 0.12);
 mappa.verde.forEach((p) => piano(p, 0.02, prato));
 
-const asfalto = [], marciapiedi = [], righe = [];
+const asfalto = [], extraurbane = [], marciapiedi = [], righe = [];
+const centri = mappa.edifici.map((e) => e.p[0]);
+const campagna = (x, z) => !centri.some(([a, b]) => Math.abs(a - x) < 45 && Math.abs(b - z) < 45) || z > 1300;
 function striscia(dove, ax, az, bx, bz, larg, lungo, y) {
   const g = new THREE.PlaneGeometry(lungo, larg);
   const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * lungo / 4, uv.getY(i) * larg / 4);
@@ -56,14 +58,15 @@ function striscia(dove, ax, az, bx, bz, larg, lungo, y) {
 }
 for (const s of mappa.strade) for (let i = 1; i < s.p.length; i++) {
   const [ax, az] = s.p[i - 1], [bx, bz] = s.p[i], l = Math.hypot(bx - ax, bz - az);
-  if (s.w > 3) striscia(marciapiedi, ax, az, bx, bz, s.w + 3, l + 2, 0.03);
-  striscia(asfalto, ax, az, bx, bz, s.w, l + s.w * 0.6, 0.06 + s.w * 0.002);
+  const fuori = campagna((ax + bx) / 2, (az + bz) / 2);
+  if (s.w > 3 && !fuori) striscia(marciapiedi, ax, az, bx, bz, s.w + 3, l + 2, 0.03);
+  striscia(fuori ? extraurbane : asfalto, ax, az, bx, bz, s.w, l + s.w * 0.6, 0.06 + s.w * 0.002);
   if (s.w >= 6.5) for (let d = 2; d < l - 2; d += 7) {
     const a = d / l, b = (d + 2.5) / l;
     striscia(righe, ax + (bx - ax) * a, az + (bz - az) * a, ax + (bx - ax) * b, az + (bz - az) * b, 0.14, Math.hypot(bx - ax, bz - az) * (b - a), 0.09);
   }
 }
-for (const [g, m] of [[marciapiedi, suoloReale('#b5ab9b', 1)], [asfalto, suoloReale('#45464a', 1, 0.1)], [righe, new THREE.MeshStandardMaterial({ color: 0xe8e4d8 })]]) {
+for (const [g, m] of [[marciapiedi, suoloReale('#b5ab9b', 1)], [asfalto, suoloReale('#45464a', 1, 0.1)], [extraurbane, suoloReale('#8d8880', 1, 0.08)], [righe, new THREE.MeshStandardMaterial({ color: 0xe8e4d8 })]]) {
   const x = new THREE.Mesh(mergeGeometries(g), m); x.receiveShadow = true; scena.add(x);
 }
 
@@ -245,6 +248,47 @@ istanze(new THREE.SphereGeometry(0.18, 8, 8).translate(0.85, 4.9, 0), new THREE.
 istanze(new THREE.CylinderGeometry(0.18, 0.3, 2.4, 7).translate(0, 1.2, 0), mat(0x5b4330), alberi);
 const chioma = mergeGeometries([[0, 3.3, 0, 1.6], [0.9, 2.9, 0.3, 1.1], [-0.7, 3.1, -0.6, 1.2], [0.1, 4.3, 0.2, 1.1]].map(([x, y, z, r]) => new THREE.IcosahedronGeometry(r, 1).translate(x, y, z)));
 istanze(chioma, new THREE.MeshStandardMaterial({ color: 0x46622f, roughness: 1, flatShading: true }), alberi, (i) => 0.7 + caso(i + 2) * 0.7);
+
+// Campagna attorno a Sacramento: guardrail, siepi, lampioni alti e pini
+const zincato = new THREE.MeshStandardMaterial({ color: 0xb8bcbf, metalness: 0.75, roughness: 0.45, envMap: riflessi });
+const lame = [], paletti = [], cespugli = [], pali = [], pini = [];
+const [sacX, sacZ] = geo(40.5887224, 16.9839727);
+for (const s of mappa.strade) for (let i = 1; i < s.p.length; i++) {
+  const [ax, az] = s.p[i - 1], [bx, bz] = s.p[i], dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz);
+  const mx = (ax + bx) / 2, mz = (az + bz) / 2;
+  if (l < 1 || !campagna(mx, mz) || Math.hypot(mx - sacX, mz - sacZ) > 1100) continue;
+  const tx = dx / l, tz = dz / l;
+  for (const lato of s.w >= 9 ? [-1, 1] : s.w > 3 ? [-1] : []) {
+    for (let d = 0; d < l; d += 2.5) {
+      const x = ax + tx * (d + 1.25) - tz * lato * (s.w / 2 + 0.7), z = az + tz * (d + 1.25) + tx * lato * (s.w / 2 + 0.7);
+      if (sullAsfalto(x, z)) continue;
+      paletti.push([x, z]);
+      lame.push(new THREE.BoxGeometry(2.55, 0.3, 0.07).rotateY(-Math.atan2(tz, tx)).translate(x, 0.65, z));
+    }
+  }
+  if (s.w > 3 && s.w < 9) for (let d = 0; d < l; d += 1.6) {
+    const x = ax + tx * d - tz * (s.w / 2 + 2), z = az + tz * d + tx * (s.w / 2 + 2);
+    if (!sullAsfalto(x, z) && !dentro(x, z)) cespugli.push([x, z]);
+  }
+  if (s.w >= 6) for (let d = 15; d < l; d += 45) {
+    const x = ax + tx * d + tz * (s.w / 2 + 1.6), z = az + tz * d - tx * (s.w / 2 + 1.6);
+    if (!sullAsfalto(x, z)) { pali.push([x, z]); if (caso(x + z) > 0.6) pini.push([x + tz * 6, z - tx * 6]); }
+  }
+}
+if (lame.length) { const m = new THREE.Mesh(mergeGeometries(lame), zincato); m.castShadow = m.receiveShadow = true; scena.add(m); }
+istanze(new THREE.BoxGeometry(0.09, 0.8, 0.09).translate(0, 0.4, 0), zincato, paletti);
+istanze(mergeGeometries([[0, 0.6, 0, 0.75], [0.2, 1.3, 0.1, 0.65], [-0.2, 1.8, -0.1, 0.45]].map(([x, y, z, r]) => new THREE.IcosahedronGeometry(r, 1).translate(x, y, z))),
+  new THREE.MeshStandardMaterial({ color: 0x5f7a35, roughness: 1, flatShading: true }), cespugli, (i) => 0.85 + caso(i) * 0.3);
+istanze(mergeGeometries([new THREE.CylinderGeometry(0.1, 0.16, 10, 8).translate(0, 5, 0), new THREE.BoxGeometry(1.8, 0.1, 0.1).translate(0.85, 10, 0), new THREE.BoxGeometry(0.7, 0.16, 0.3).translate(1.8, 9.95, 0)]), zincato, pali);
+istanze(new THREE.CylinderGeometry(0.2, 0.32, 4, 7).translate(0, 2, 0), mat(0x5b4330), pini);
+istanze(mergeGeometries([[0, 5, 0, 2.3], [1.4, 4.6, 0.4, 1.6], [-1.3, 4.7, -0.5, 1.7], [0.2, 6.1, 0.2, 1.5]].map(([x, y, z, r]) => new THREE.IcosahedronGeometry(r, 1).scale(1, 0.75, 1).translate(x, y, z))),
+  new THREE.MeshStandardMaterial({ color: 0x3d5a2b, roughness: 1, flatShading: true }), pini);
+// Colline azzurrine all'orizzonte
+const colline = new THREE.CylinderGeometry(1100, 1100, 1, 180, 1, true);
+const c0 = colline.attributes.position;
+for (let i = 0; i < c0.count; i++) { const a = Math.atan2(c0.getZ(i), c0.getX(i)); c0.setY(i, c0.getY(i) > 0 ? 45 + 18 * Math.sin(a * 5) + 9 * Math.sin(a * 13 + 1) : -5); }
+const orizzonte = new THREE.Mesh(colline, new THREE.MeshBasicMaterial({ color: 0x8ea6bf, side: THREE.BackSide, fog: false }));
+scena.add(orizzonte);
 
 function pezzo(geometria, materiale, x, y, z, padre) {
   const m = new THREE.Mesh(geometria, materiale); m.position.set(x, y, z); m.castShadow = true; padre.add(m); return m;
@@ -574,7 +618,7 @@ renderer.setAnimationLoop(() => {
     }
   }
   const p = corpoAttivo().position, d = guida ? 9 + Math.abs(guida.v) * 0.12 : 4.8;
-  sole.position.set(p.x + 60, 90, p.z + 40); sole.target.position.copy(p); cielo.position.copy(p);
+  sole.position.set(p.x + 60, 90, p.z + 40); sole.target.position.copy(p); cielo.position.copy(p); orizzonte.position.set(p.x, 0, p.z);
   // La telecamera si avvicina se un edificio la coprirebbe
   const oriz = Math.cos(alzo) * d;
   let k = 1.2; while (k < oriz && !dentro(p.x - Math.sin(vista) * (k + 0.6), p.z - Math.cos(vista) * (k + 0.6))) k += 0.4;
@@ -587,4 +631,4 @@ renderer.setAnimationLoop(() => {
   disegnaMini(p);
   renderer.render(scena, camera);
 });
-window.__gioco = { omino, auto: miaAuto, luoghi, stato, passanti, traffico, pattuglie, info: () => ({ stelle, guida: guida && Math.round(guida.v * 3.6) }) };
+window.__gioco = { gira: (a) => { vista = a; fermoDa = 0; }, strade: mappa.strade, omino, auto: miaAuto, luoghi, stato, passanti, traffico, pattuglie, info: () => ({ stelle, guida: guida && Math.round(guida.v * 3.6) }) };
