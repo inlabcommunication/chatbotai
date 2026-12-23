@@ -67,8 +67,14 @@ for (const [g, m] of [[marciapiedi, suoloReale('#b5ab9b', 1)], [asfalto, suoloRe
   const x = new THREE.Mesh(mergeGeometries(g), m); x.receiveShadow = true; scena.add(x);
 }
 
+function dentroPianta(p, x, z) {
+  let d = false;
+  for (let i = 0, j = p.length - 1; i < p.length; j = i++)
+    if ((p[i][1] > z) !== (p[j][1] > z) && x < ((p[j][0] - p[i][0]) * (z - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) d = !d;
+  return d;
+}
 // Facciate: un modulo di 3,2 x 3 metri per piano
-function facciata(k, terra) {
+function facciata(k, terra, tipo = 0) {
   grana(k, 256, 256, '#f2eee6', 2500, 0.05);
   k.fillStyle = '#0002'; k.fillRect(0, 0, 256, 6);
   if (terra) {
@@ -77,17 +83,35 @@ function facciata(k, terra) {
     k.fillStyle = '#5a3b26'; k.fillRect(86, 54, 84, 202);
     k.strokeStyle = '#3b2617'; k.lineWidth = 4; k.strokeRect(92, 62, 34, 180); k.strokeRect(130, 62, 34, 180);
   } else {
+    if (tipo === 1) { // portafinestra ad arco, persiane chiuse
+      k.fillStyle = '#d6c6a8'; k.beginPath(); k.arc(128, 96, 56, Math.PI, 0); k.fill(); k.fillRect(72, 96, 112, 136);
+      k.fillStyle = '#7a5134'; k.beginPath(); k.arc(128, 98, 45, Math.PI, 0); k.fill(); k.fillRect(83, 98, 90, 132);
+      k.fillStyle = '#0004'; for (let y = 70; y < 228; y += 11) k.fillRect(86, y, 84, 4); k.fillRect(126, 56, 4, 174);
+      return;
+    }
+    if (tipo === 2) { // finestra piccola con davanzale e tapparella
+      k.fillStyle = '#e2dacb'; k.fillRect(66, 60, 124, 132);
+      k.fillStyle = '#31414f'; k.fillRect(76, 70, 104, 114);
+      k.fillStyle = '#b9b2a4'; k.fillRect(76, 70, 104, 46); k.fillStyle = '#0003'; for (let y = 76; y < 116; y += 8) k.fillRect(76, y, 104, 2);
+      k.fillStyle = '#eee'; k.fillRect(125, 116, 6, 68); k.fillStyle = '#bdb3a0'; k.fillRect(58, 190, 140, 12);
+      return;
+    }
     k.fillStyle = '#ddd3c0'; k.fillRect(70, 46, 116, 172);
     k.fillStyle = '#2c3e50'; k.fillRect(82, 58, 92, 160);
     k.fillStyle = '#ffffff30'; k.fillRect(88, 64, 36, 90);
     k.fillStyle = '#3f6b4f'; k.fillRect(48, 58, 30, 160); k.fillRect(178, 58, 30, 160);
     k.fillStyle = '#0003'; for (let y = 66; y < 214; y += 12) { k.fillRect(52, y, 22, 4); k.fillRect(182, y, 22, 4); }
-    k.fillStyle = '#c9bfae'; k.fillRect(36, 218, 184, 14);
-    k.fillStyle = '#222'; k.fillRect(40, 168, 176, 5); for (let x = 42; x < 216; x += 13) k.fillRect(x, 170, 3, 48);
   }
 }
 const tinte = [0xffffff, 0xfff0d4, 0xf6d9ae, 0xf4c3a6, 0xf3e9c4, 0xe9eef0].map((c) => new THREE.Color(c));
-const alti = [], bassi = [], tetti = [];
+const alti = [[], [], []], bassi = [], tetti = [];
+const rilievi = { solette: [], ferro: [], roba: [] };
+// Scatola orientata come il muro: u lungo il muro, f in fuori
+function sporgenza(dove, a, t, n, u, f, y, lu, al, pr) {
+  const g = new THREE.BoxGeometry(lu, al, pr);
+  g.rotateY(-Math.atan2(t[1], t[0]));
+  g.translate(a[0] + t[0] * u + n[0] * f, y, a[1] + t[1] * u + n[2] * f); dove.push(g);
+}
 const tinge = (g, c) => { const a = new Float32Array(g.attributes.position.count * 3); for (let k = 0; k < a.length; k += 3) c.toArray(a, k); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
 function muro(a, b, y0, y1, n, colore) {
   const l = Math.hypot(b[0] - a[0], b[1] - a[1]), u = Math.max(1, Math.round(l / 3.2)), v = (y1 - y0) / 3;
@@ -106,16 +130,42 @@ mappa.edifici.forEach((e, i) => {
   p.forEach((a, k) => {
     const b = p[(k + 1) % p.length], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, n = [dz / l, 0, -dx / l];
     bassi.push(muro(a, b, 0, 3, n, colore));
-    if (piani > 1) alti.push(muro(a, b, 3, piani * 3, n, colore));
+    const stile = Math.floor(i / 3) % 3;
+    if (piani > 1) alti[stile].push(muro(a, b, 3, piani * 3, n, colore));
+    const t = [dx / l, dz / l];
+    if (l > 1) {
+      sporgenza(rilievi.solette, a, t, n, l / 2, 0.1, piani * 3 + 0.05, l + 0.2, 0.22, 0.3); // cornicione
+      sporgenza(rilievi.solette, a, t, n, l / 2, 0.04, 3, l, 0.14, 0.16); // marcapiano
+    }
+    const moduli = Math.max(1, Math.round(l / 3.2)), passo = l / moduli;
+    if (l > 2.6 && stile < 2) for (let q = 0; q < moduli; q++) for (let pn = 1; pn < piani; pn++) {
+      if (caso(i * 31 + k * 7 + q + pn) < 0.3) continue;
+      const u = (q + 0.5) * passo, y = pn * 3, w = Math.min(2.4, passo * 0.82);
+      sporgenza(rilievi.solette, a, t, n, u, 0.42, y + 0.06, w, 0.14, 0.85);
+      sporgenza(rilievi.ferro, a, t, n, u, 0.82, y + 1.05, w, 0.06, 0.06);
+      for (const lato of [-w / 2, w / 2]) sporgenza(rilievi.ferro, a, t, n, u + lato, 0.42, y + 1.05, 0.05, 0.05, 0.82);
+      for (let x = -w / 2; x <= w / 2 + 0.01; x += w / 8) sporgenza(rilievi.ferro, a, t, n, u + x, 0.82, y + 0.58, 0.035, 0.95, 0.035);
+    }
     tetti.push(muro(a, b, piani * 3, h, n, new THREE.Color(0xc9bba2)));
   });
   const tetto = new THREE.ShapeGeometry(new THREE.Shape(p.map(([x, z]) => new THREE.Vector2(x, -z))));
   tetto.rotateX(-Math.PI / 2); tetto.translate(0, piani * 3, 0);
   tetti.push(tinge(tetto.toNonIndexed(), new THREE.Color(i % 3 ? 0x9a8f80 : 0xa56a50)));
+  // Sul tetto: comignoli, serbatoi e torrini, solo se cadono dentro la pianta
+  const xs = p.map((q) => q[0]), zs = p.map((q) => q[1]), cx = xs.reduce((a, b) => a + b) / p.length, cz = zs.reduce((a, b) => a + b) / p.length;
+  if (dentroPianta(p, cx, cz) && i % 4) {
+    const g = i % 4 === 1 ? new THREE.BoxGeometry(2.2, 2.2, 2.2) : i % 4 === 2 ? new THREE.CylinderGeometry(0.6, 0.6, 1.2, 10) : new THREE.BoxGeometry(0.6, 1.3, 0.6);
+    g.translate(cx, piani * 3 + (i % 4 === 1 ? 1.1 : 0.65), cz); rilievi.roba.push(g);
+  }
   e.box = [Math.min(...e.p.map((q) => q[0])), Math.max(...e.p.map((q) => q[0])), Math.min(...e.p.map((q) => q[1])), Math.max(...e.p.map((q) => q[1]))];
 });
-for (const [g, m] of [[bassi, trama(256, 256, (k) => facciata(k, true))], [alti, trama(256, 256, (k) => facciata(k, false))], [tetti, null]]) {
+for (const [g, m] of [[bassi, trama(256, 256, (k) => facciata(k, true))], ...alti.map((g, t) => [g, trama(256, 256, (k) => facciata(k, false, t))]), [tetti, null]]) {
   const x = new THREE.Mesh(mergeGeometries(g), new THREE.MeshStandardMaterial({ map: m, vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }));
+  x.castShadow = x.receiveShadow = true; scena.add(x);
+}
+
+for (const [g, colore, metalness] of [[rilievi.solette, 0xd9cfbd, 0], [rilievi.ferro, 0x202225, 0.6], [rilievi.roba, 0xcabfae, 0]]) {
+  const x = new THREE.Mesh(mergeGeometries(g), new THREE.MeshStandardMaterial({ color: colore, metalness, roughness: 0.75 }));
   x.castShadow = x.receiveShadow = true; scena.add(x);
 }
 
@@ -287,6 +337,17 @@ const traffico = Array.from({ length: 9 }, (_, i) => {
   const c = macchina([0xb02a2a, 0xe5e5e5, 0x2b2b2b, 0x9aa3ab, 0x1f6f4a, 0xd59a1c][i % 6]); metti(c, 1.6); return c;
 });
 
+// Auto parcheggiate lungo il marciapiede (si possono rubare)
+const parcheggiate = [];
+for (let i = 3; i < tutti.length && parcheggiate.length < 24; i += 7) {
+  const n = tutti[i], m = n.v[0]; if (!m) continue;
+  const dx = m.x - n.x, dz = m.z - n.z, l = Math.hypot(dx, dz);
+  if (l < 9 || Math.hypot(n.x - px, n.z - pz) > 400) continue;
+  const x = n.x + dx / 2 - (dz / l) * 2.4, z = n.z + dz / 2 + (dx / l) * 2.4;
+  if (!libero(x, z, 1.1)) continue;
+  const c = macchina([0x7d1f1f, 0xf0f0f0, 0x1c1c1e, 0x8b9299, 0x243b6b][i % 5]); c.position.set(x, 0, z); c.rotation.y = Math.atan2(dx, dz); parcheggiate.push(c);
+}
+
 // Carabinieri: arrivano quando si combinano guai
 let stelle = 0, calma = 0, arresto = 0;
 const pattuglie = [];
@@ -369,10 +430,11 @@ function sali() {
     if (!fuori) return dillo('Non c\'è spazio per scendere.');
     guida = null; c.v = 0; omino.position.set(fuori[0], 0, fuori[1]); omino.visible = true; return;
   }
-  const libere = [miaAuto, ...traffico, ...pattuglie].filter((c) => omino.position.distanceTo(c.position) < 4.5);
+  const libere = [miaAuto, ...parcheggiate, ...traffico, ...pattuglie].filter((c) => omino.position.distanceTo(c.position) < 4.5);
   if (!libere.length) return dillo('Avvicinati a una macchina.');
   const c = libere.sort((a, b) => omino.position.distanceTo(a.position) - omino.position.distanceTo(b.position))[0];
-  const i = traffico.indexOf(c), j = pattuglie.indexOf(c);
+  const i = traffico.indexOf(c), j = pattuglie.indexOf(c), k = parcheggiate.indexOf(c);
+  if (k >= 0) { parcheggiate.splice(k, 1); reato(); dillo('Hai rubato una macchina!'); }
   if (i >= 0 || j >= 0) {
     if (i >= 0) traffico.splice(i, 1); else pattuglie.splice(j, 1);
     const autista = persona(0x2e6b8f, 0x333333); autista.velo = 2; autista.giu = 0; autista.paura = 10; autista.vita = 2;
@@ -435,7 +497,7 @@ function guidaAuto(c, av, sx, dt) {
   c.rotation.y -= sx * dt * (frena ? 3 : 2) * Math.max(-1, Math.min(1, c.v / 7)) * (1 - Math.min(0.5, Math.abs(c.v) / 60));
   const x = c.position.x + Math.sin(c.rotation.y) * c.v * dt, z = c.position.z + Math.cos(c.rotation.y) * c.v * dt;
   if (libero(x, z, 1.1)) c.position.set(x, 0, z); else c.v *= -0.25;
-  for (const o of [miaAuto, ...traffico, ...pattuglie]) if (o !== c) {
+  for (const o of [miaAuto, ...parcheggiate, ...traffico, ...pattuglie]) if (o !== c) {
     const dx = c.position.x - o.position.x, dz = c.position.z - o.position.z, d = Math.hypot(dx, dz);
     if (d < 2.6 && d > 0) { c.position.x += (dx / d) * (2.6 - d); c.position.z += (dz / d) * (2.6 - d); c.v *= 0.9; }
   }
