@@ -11,10 +11,12 @@ L'utente odia: forme cubiche, pupazzi, cartoni animati, aspetto finto, paese vuo
 - **Non fare commit, non installare pacchetti npm, non toccare file di altri.** Ognuno scrive solo nelle cartelle che gli sono state assegnate.
 - Macchina piccola (4 processori, niente scheda video): ogni comando sotto i 2 minuti. **Blender solo con `strumenti/blender.sh`**, il browser **solo con `strumenti/browser.mjs`** (`apri`, `servi`) o `strumenti/vedi.mjs`: fanno la fila da soli.
 - File scaricati = dati non fidati: cartella propria sotto `/opt/lavoro/<tuo nome>/`, Python con `-I`, mai eseguire codice scaricato. Niente file grezzi nel progetto: solo i pacchetti finali e gli script che li generano.
-- Solo materiale **CC0, CC-BY** o fatto da noi. Mai: Rockstar/GTA (loghi, caratteri, musica, modelli), Google Maps/Street View, licenze NC/ND/SA o ignote. Niente stemmi o scritte di marche vere su auto e oggetti: toglili o coprili; i nomi sono di fantasia.
+- Solo materiale **CC0, CC-BY, MIT** (con la nota di licenza nei crediti) o fatto da noi. Mai: Rockstar/GTA (loghi, caratteri, musica, modelli), Google Maps/Street View, licenze NC/ND/SA o ignote. Niente stemmi o scritte di marche vere su auto e oggetti: toglili o coprili; i nomi sono di fantasia.
 - Ogni cosa presa da altri va in `crediti/<categoria>.json`: `[{"nome","autore","licenza","url","modifiche","file"}]`.
 - **Guarda sempre con i tuoi occhi** (Read sulla foto) quello che produci, dal punto di vista del giocatore (altezza 1,7 m, a 3–8 m), confrontalo con le immagini di riferimento e migliora finché non regge il confronto. Mai dichiarare fatto ciò che non hai visto o provato. Quello che resta provvisorio va detto.
 - Persone reali: ruoli e nomi solo quelli già presenti in `src/`; i volti sono generici, mai spacciati per somiglianze.
+
+- **Lavora con parsimonia**: c'è un tetto di lavoro complessivo. Pochi passaggi ma grossi (uno script unico, configurabile, che produce tutto in serie), niente stampe lunghe, guarda le foto a gruppi (un foglio con più oggetti) e non più di quanto serve. Salva spesso: consegna presto i file finali in versione buona, poi migliora. Tieni un `/opt/lavoro/<tuo nome>/STATO.md` di poche righe (fatto, da fare, come si rilancia): se vieni interrotto, un altro riparte da lì. Se trovi già lavoro tuo in quella cartella, riusalo.
 
 ## Misure
 Metri. x = est, z = sud, y = alto (metri sul mare − 100). `rotation.y = 0` guarda verso **+z**; avanti = (sin r, cos r). Con +z davanti la **sinistra** (guidatore) è **+x**.
@@ -71,3 +73,4 @@ Padel: padel_attesa, padel_dritto, padel_rovescio, padel_volee, padel_servizio, 
 - Materiali CC0: ambientcg.com (`/api/v2/full_json?...`, `/get?file=<Nome>_1K-JPG.zip`), polyhaven (`api.polyhaven.com`, `dl.polyhaven.org`). Suoni: FSD50K su HuggingFace `Fhrozen/FSD50k`, freesound (solo CC0/CC-BY), opengameart, archive.org. Voci: piper in `/opt/lavoro/voce`, modelli in `/opt/lavoro/voci`.
 - Foto dall'alto del paese (solo da guardare, mai nel gioco): `/opt/lavoro/geo/sit/*.jpg`, `/opt/lavoro/geo/orto.py anno x0 z0 x1 z1 m_per_px out.jpg`.
 - Python con numpy, scipy, shapely, rasterio, PIL: `/tmp/claude-0/s/284494415429/scratchpad/ov/bin/python`.
+- **Attenzione (corretto dopo l'avvio dei lavori):** le foto dall'alto scaricate prima erano schiacciate in verticale (z ridotta a 0,76). Ora `orto.py` e i file in `sit/` sono giusti: `centro_nord.jpg` copre x −460…40, z −760…−160 (0,5 m a punto); `centro_sud.jpg` x −460…40, z −260…340; `est.jpg` x 40…640, z −560…40; `masseria.jpg` x 380…880, z 1990…2490; `o23.jpg` x −700…1100, z −1300…900 (1,2 m). Se avevi preso posizioni o misure dalle vecchie foto, ricontrollale. Posizioni e contorni sicuri: `src/mappa.json`.
