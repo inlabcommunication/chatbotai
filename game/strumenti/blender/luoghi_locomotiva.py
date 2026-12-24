@@ -1,5 +1,5 @@
 # Locomotiva a vapore da esposizione. Modello: "USATC S160 2-8-0 Steam Locomotive" di stevem4 (CC-BY): macchina che in Italia fu il gruppo 736. Scritte tolte, ricolorata, binario nostro.
-import sys,glob; sys.path.insert(0,'/home/user/chatbotai/game/strumenti/blender')
+import sys,glob; sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 from luoghi_base import *
 MAT.update({'nero':(None,1,(.026,.026,.029),.38,.3),'rossol':(None,1,(.36,.018,.012),.45,.1),'acciaio':(None,1,(.42,.42,.43),.34,.85),'ottone':(None,1,(.55,.36,.12),.3,.9),'carbone':(None,1,(.012,.012,.013),.85,0),'ruggine':(None,1,(.17,.075,.035),.85,.2)})
 def carica():

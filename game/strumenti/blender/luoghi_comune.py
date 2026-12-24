@@ -1,9 +1,9 @@
 # Municipio (via D'Azeglio) come nelle foto vere I_075 e I_076: corpo anni '80 a tre piani, fasce di pannelli rigati beige e rosa, finestre a nastro coi telai verdi, torrette di vetro negli angoli,
 # bovindi triangolari sfalsati, piano terra arretrato, coronamento di tessere. Pianta vera (carta + foto dall'alto). Coordinate mondo; y=0 = terreno in (58,-280), cioe' 33.65.
-import sys; sys.path.insert(0,'/home/user/chatbotai/game/strumenti/blender')
+import sys; sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 from luoghi_base import *
 import luoghi_base; luoghi_base.occlusione=occlusione_fine
-IMP=json.load(open('/home/user/chatbotai/game/src/mappa.json'))['edifici'][47]['p']; ORI=(58,-280)
+IMP=json.load(open(sys.path[0]+'/../../src/mappa.json'))['edifici'][47]['p']; ORI=(58,-280)
 CAMBIO=67.7   # a est di qui le fasce diventano rosa
 zf=lambda x:-277.3+(x-58.1)*.0470  # linea della facciata sud
 OVEST=[(48.9,-303),(48.9,-300.5),(48,-299.6),(48.7,-298.7),(44.8,-295.2),(48.5,-291.1),(47.7,-290.3),(51,-286.6),(51.1,-284.5),(48,-284.4),(47.8,-277),(56.8,-276.1),(58.1,-277.3)]

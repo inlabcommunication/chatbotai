@@ -1,5 +1,5 @@
 # Masseria Sacramento (coordinate mondo; origine in 630,2254). Facciata a nord (-z).
-import sys; sys.path.insert(0,'/home/user/chatbotai/game/strumenti/blender')
+import sys; sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 from luoghi_base import *
 CX,CZ=630,2254; Q=.40   # quota del basamento
 def rett(x0,x1,z0,z1): return [(x0,z0),(x1,z0),(x1,z1),(x0,z1)]

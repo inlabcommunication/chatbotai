@@ -1,7 +1,7 @@
 // Foto degli alberi con la luce del gioco, usando COLOR_0 come fara' il gioco (R vento, G occlusione).
 // node strumenti/blender/verde_prova_alberi.mjs cartella [via alte giardino muretto via_lod1 alte_lontano ...]
 import { build } from 'esbuild'; import { apri, servi } from '../browser.mjs'; import { join, resolve } from 'node:path';
-const G = '/home/user/chatbotai/game', dove = resolve(process.argv[2]);
+const G = new URL('../..', import.meta.url).pathname.replace(/\/$/, ''), dove = resolve(process.argv[2]);
 const lab = `import * as THREE from 'three'; import { creaCielo } from './app/motore/cielo.js'; import { modello, BASE } from './app/motore/caricatore.js'; BASE.url='/risorse/';
 window.monta = async () => {
  const r = new THREE.WebGLRenderer({antialias:true, preserveDrawingBuffer:true}); r.setSize(1400,850); document.body.append(r.domElement); r.shadowMap.enabled=true; r.shadowMap.type=THREE.PCFSoftShadowMap; r.toneMapping=THREE.ACESFilmicToneMapping;

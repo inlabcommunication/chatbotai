@@ -207,13 +207,13 @@ function scrivi() { const d = new Document(), b = d.createBuffer(), s = d.create
     for (const k of NOMI) { if (k === 'Root') continue; const R = c.L.map(l => l[k]), dito = /_0[123]_/.test(k), tol = dito ? 1.6 : /thigh|calf|foot|pelvis/.test(k) ? .3 : lento ? .6 : .45; let mx = 0; for (let i = 1; i < c.n; i++) mx = Math.max(mx, ang(R[0], R[i])); if (mx < (dito ? 2 : .25)) { agg(k, 'rotation', 'VEC4', [0], R[0].toArray()); continue; } const t = rid(c.n, (a, e, j) => ang(Z.copy(R[a]).slerp(R[e], (j - a) / (e - a)), R[j]), tol); agg(k, 'rotation', 'VEC4', t, t.flatMap(i => R[i].toArray())); }
     const t = rid(c.n, (a, e, j) => c.B[a].clone().lerp(c.B[e], (j - a) / (e - a)).distanceTo(c.B[j]) * 1000, 1.5); agg('pelvis', 'translation', 'VEC3', t, t.flatMap(i => c.B[i].toArray())); }
   console.log('chiavi', chiavi); return d; }
-if (!solo) { const r = await impacca(scrivi(), '/home/user/chatbotai/game/risorse/persone/animazioni.json', { meta: { clip: META } }); console.log(JSON.stringify(r)); writeFileSync(A.LAV + 'fonti.json', JSON.stringify(FONTI)); }
-else { const r = await impacca(scrivi(), '/home/user/chatbotai/game/risorse/persone/animazioni_prova.json', { meta: { clip: META } }); console.log(JSON.stringify(r)); }
+if (!solo) { const r = await impacca(scrivi(), new URL('../../risorse/persone/animazioni.json', import.meta.url).pathname, { meta: { clip: META } }); console.log(JSON.stringify(r)); writeFileSync(A.LAV + 'fonti.json', JSON.stringify(FONTI)); }
+else { const r = await impacca(scrivi(), new URL('../../risorse/persone/animazioni_prova.json', import.meta.url).pathname, { meta: { clip: META } }); console.log(JSON.stringify(r)); }
 
 if (!solo) { // crediti
   const rb = [], cm = [], st = [], no = []; for (const [n, f] of Object.entries(FONTI)) { for (const x of f) (x.startsWith('rb/') ? rb : x.startsWith('cmu/') ? cm : x.startsWith('st/') ? st : no).push(`${n}${x === 'nostro' ? '' : ' (' + x.split('/')[1] + ')'}`); }
   const mod = 'portate sullo scheletro del gioco, tagliate, raddrizzate, raccordate, piedi e mani corretti, in parte fuse con pose nostre. Clip: ', file = 'risorse/persone/animazioni.json', u = a => [...new Set(a)].join(', ');
-  writeFileSync('/home/user/chatbotai/game/crediti/animazioni.json', JSON.stringify([
+  writeFileSync(new URL('../../crediti/animazioni.json', import.meta.url).pathname, JSON.stringify([
     { nome: 'Microsoft Rocketbox Avatar Library (movimenti)', autore: 'Microsoft Research - Copyright (c) 2020 Microsoft, MIT License', licenza: 'MIT', url: 'https://github.com/microsoft/Microsoft-Rocketbox', modifiche: mod + u(rb), file },
     { nome: 'CMU Graphics Lab Motion Capture Database', autore: 'Carnegie Mellon University - The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.', licenza: 'CMU Mocap: uso, modifica e inclusione in prodotti anche commerciali liberi; vietato rivendere i dati da soli', url: 'https://mocap.cs.cmu.edu/faqs.php', modifiche: mod + u(cm), file },
     { nome: 'The 100STYLE Dataset', autore: 'Ian Mason', licenza: 'CC-BY 4.0', url: 'https://www.ianxmason.com/100style/', modifiche: mod + u(st), file },

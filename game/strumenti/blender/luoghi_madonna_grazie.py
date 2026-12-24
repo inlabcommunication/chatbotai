@@ -1,5 +1,5 @@
 # Chiesa Madonna delle Grazie: dalle foto vere 90 e 91 (tarate) e dalla pianta (case 1690 e 1691). Coordinate mondo, quote vere: strada 54,5, terrazza 56,67, muro bianco 64,9, campanile 83.
-import sys; sys.path.insert(0,'/home/user/chatbotai/game/strumenti/blender')
+import sys; sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 from luoghi_chiese_base import *
 POS,ROT,Q=(4,-520),-.045,54.5; Y=56.67; YP=57.55; K=lambda x,z:(x,z+.045*x); p3=lambda q,y:V((q[0],y,q[1])); mix=lambda a,b,t:(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t)
 A=(-10.5,-524.5); AU,AN=(.871,.491),(-.491,.871); FA=lambda u,s:(A[0]+AU[0]*u+AN[0]*s,A[1]+AU[1]*u+AN[1]*s)      # filo dell'ingresso

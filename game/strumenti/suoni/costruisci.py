@@ -5,7 +5,7 @@ sys.path.insert(0, '/opt/lavoro/suoni/script')
 from cerca import I, ok; from foglio import leggi
 from scipy.signal import butter, sosfilt, welch, resample_poly
 from scipy.io import wavfile
-SR = 32000; D = '/opt/lavoro/suoni/'; G = '/home/user/chatbotai/game/'; O = G + 'risorse/suoni/'; R = np.random.default_rng(5); usati = {}
+SR = 32000; D = '/opt/lavoro/suoni/'; G = os.path.abspath(os.path.dirname(os.path.abspath(__file__)) + '/../..') + '/'; O = G + 'risorse/suoni/'; R = np.random.default_rng(5); usati = {}
 def L(i, a=0, b=None, uso=''):
     assert ok(I[str(i)]), i; usati.setdefault(str(i), set()).add(uso or 'effetti'); x = leggi(f'{D}grezzi/{i}.wav', SR).astype(float); return x[int(a * SR):int(b * SR) if b else None]
 def fil(x, tipo, f, o=2): return sosfilt(butter(o, f, tipo, fs=SR, output='sos'), x)

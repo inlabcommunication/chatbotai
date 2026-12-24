@@ -1,6 +1,6 @@
 # Scuola materna di Parco Casale come nella foto vera I_079: volume di intonaco grigio chiaro col profilo spezzato a trapezi (i tetti a denti corrono per tutta la lunghezza), una finestra quadrata sulla strada, cancelli e recinzione verdi.
 # Locale (rot .1323): +x = strada (est), +z = sud; muro sulla strada a x=10.2 da z=-8.33 (spigolo nord) a z=10.54. y=0 = terreno in (340,-373), circa 45.5; allo spigolo nord il terreno e' a +0.8, a sud a -0.9.
-import sys; sys.path.insert(0,'/home/user/chatbotai/game/strumenti/blender')
+import sys; sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 from luoghi_base import *
 import luoghi_base; luoghi_base.occlusione=occlusione_fine
 ORI=(340,-373); ROT=.1323; XE,XO,ZN,ZS=10.2,-17.9,-8.33,10.54

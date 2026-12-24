@@ -1,6 +1,6 @@
 // Prova dei materiali: superfici affiancate viste ad altezza uomo. node strumenti/blender/verde_prova_mat.mjs cartellaFoto
 import { build } from 'esbuild'; import { apri, servi } from '../browser.mjs'; import { join, resolve } from 'node:path';
-const G = '/home/user/chatbotai/game', dove = resolve(process.argv[2] || '/opt/lavoro/verde/prove');
+const G = new URL('../..', import.meta.url).pathname.replace(/\/$/, ''), dove = resolve(process.argv[2] || '/opt/lavoro/verde/prove');
 const lab = `import * as THREE from 'three'; import { creaCielo } from './app/motore/cielo.js';
 window.mostra = async () => {
  const r = new THREE.WebGLRenderer({antialias:true, preserveDrawingBuffer:true}); r.setSize(1600,900); document.body.append(r.domElement); r.shadowMap.enabled=true; r.toneMapping=THREE.ACESFilmicToneMapping;

@@ -1,5 +1,5 @@
 # Chiesa Cristiana Evangelica: dalla foto vera 110 (tarata) e dalla pianta (case 2646-2651, che sono un solo edificio). Quote vere: strada 10,2, pavimento 11,64, gronda 17,2-17,95.
-import sys; sys.path.insert(0,'/home/user/chatbotai/game/strumenti/blender')
+import sys; sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 from luoghi_chiese_base import *
 NE,OV,SU_=(257.4,210.9),(-.9835,.181),(.1855,.9827); P_=lambda a,b:(NE[0]+OV[0]*a+SU_[0]*b,NE[1]+OV[1]*a+SU_[1]*b)   # a: dalla facciata verso ovest, b: dal filo nord verso sud
 LU,LA=25.4,14.55; F,SO,H=11.64,16.45,17.95; ROT=round(math.atan2(-OV[0],-OV[1]),4); p3=lambda q,y:V((q[0],y,q[1])); EST=V((-OV[0],0,-OV[1])); NORD=V((-SU_[0],0,-SU_[1]))

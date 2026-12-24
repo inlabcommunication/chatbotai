@@ -1,5 +1,5 @@
 // Fogli veloci di figure a stecchini per scegliere i tagli: node animazioni_stecchi.mjs foglio.jpg id[:da:a[:n]] ...   (oppure importato: foglio(file, [{nome,clip}]))
-import { createRequire } from 'node:module'; const sharp = createRequire('/home/user/chatbotai/game/package.json')('sharp'); import { sorgente, taglia, fk, v, LATI, bassoPiede, FPS, verso } from './animazioni_lib.mjs';
+import { createRequire } from 'node:module'; const sharp = createRequire(import.meta.url)('sharp'); import { sorgente, taglia, fk, v, LATI, bassoPiede, FPS, verso } from './animazioni_lib.mjs';
 const CAT = [['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'head'], ...LATI.flatMap(s => [['spine_03', 'clavicle_' + s, 'upperarm_' + s, 'lowerarm_' + s, 'hand_' + s, 'middle_01_' + s, 'middle_03_' + s], ['hand_' + s, 'thumb_01_' + s, 'thumb_03_' + s], ['pelvis', 'thigh_' + s, 'calf_' + s, 'foot_' + s, 'ball_' + s]])];
 export async function foglio(file, voci, { passi = 12, cw = 105, ch = 130, az = 35, scala = 55 } = {}) {
   let s = ''; const a = az * Math.PI / 180, W = passi * cw + 10, H = voci.length * ch;

@@ -1,5 +1,5 @@
 # Ponte di Santo Stefano: vecchio viadotto ferroviario in pietra, 7 arcate, oggi passeggiata. Coordinate mondo; y=0 = piano del camminamento.
-import sys; sys.path.insert(0,'/home/user/chatbotai/game/strumenti/blender')
+import sys; sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 from luoghi_base import *
 ORI=(-360,-198.4); LG=2.75   # mezza larghezza
 ASSE=[(-462,-200.2),(-440,-199.6),(-420.5,-198.9),(-403,-198.4),(-385.5,-198.1),(-368,-198.2),(-350.5,-198.7),(-333,-199.6),(-315.5,-200.9),(-298,-202.6),(-284,-203.9)]

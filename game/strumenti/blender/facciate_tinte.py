@@ -59,5 +59,5 @@ salva('misto_c', np.dstack([srgb(C), AL])); salva('misto_n', H); salva('misto_a'
 # --- patina dei muri (la usa chi fa i muri): R macchie larghe, G colature verticali, B chiazze fini; .5 = neutro
 N = 512; fb = lambda s, k: sum(macchie(N, N, s / 2 ** i, k + i) * .55 ** i for i in range(5)); norma = lambda a, f: np.clip(.5 + a / a.std() * f, 0, 1)
 r = fb(60, 60); d = nd.gaussian_filter1d(np.random.default_rng(70).normal(size=(N, N)), 70, axis=0, mode='wrap'); d = nd.gaussian_filter1d(d, 1.6, axis=1, mode='wrap'); d /= d.std(); d = d * np.clip(fb(45, 71) * .6 + .6, 0, 2); b = fb(9, 80); b = np.where(b > .9, (b - .9) * 1.2, 0)
-Image.fromarray((np.dstack([norma(r, .17), norma(d, .15), np.clip(.5 - b * .4, 0, 1)]) * 255).astype('uint8')).save('/home/user/chatbotai/game/risorse/kit/patina.webp', quality=80)
+Image.fromarray((np.dstack([norma(r, .17), norma(d, .15), np.clip(.5 - b * .4, 0, 1)]) * 255).astype('uint8')).save(os.path.dirname(os.path.abspath(__file__)) + '/../../risorse/kit/patina.webp', quality=80)
 s = Image.new('RGB', (2060, 520), '#556'); [s.paste(Image.open(T + n + '.png').convert('RGB').resize((510, 510)), (i * 515, 0)) for i, n in enumerate(['persiane_c', 'pietra_c', 'misto_c', 'vetro_c'])]; s.save(L + 'foto/tinte.jpg')

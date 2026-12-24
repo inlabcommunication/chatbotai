@@ -1,5 +1,5 @@
 # Chiesa Maria SS. del Rosario: rifatta sulle foto vere 23, 88, 89 (misure prese con le foto tarate: gronda a quota 27, spigolo 27,85, tamburi, gradoni, campanile alto 26 m). Coordinate mondo, quote vere.
-import sys; sys.path.insert(0,'/home/user/chatbotai/game/strumenti/blender')
+import sys; sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 from luoghi_chiese_base import *
 IMP=[(15.0,17.7),(36.6,12.7),(41.2,12.4),(59.2,8.6),(60.4,7.9),(61.9,8.6),(62,10.4),(67.6,9.2),(68.8,14.4),(72.7,13.5),(75.3,24.6),(75.4,32.7),(64.4,38.6),(62.6,36.2),(36,42.4),(33.2,40.4)]   # edificio (casa 2161 della pianta) piu' sagrato e aiuole
 NW,SW=(40.6,15.2),(33.0,39.4); T_=((SW[0]-NW[0])/25.365,(SW[1]-NW[1])/25.365); I_=(T_[1],-T_[0])   # lungo il bordo verso la piazza; dentro

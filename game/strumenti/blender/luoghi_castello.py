@@ -1,5 +1,5 @@
 # Castello Stella Caracciolo: vertici veri presi dalla foto dall'alto (coordinate mondo), portati in locale. Facciata sud = +z locale.
-import sys; sys.path.insert(0,'/home/user/chatbotai/game/strumenti/blender')
+import sys; sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 from luoghi_base import *
 ORI=(-212.0,-501.5); ROT=-.19
 def L(x,z): dx,dz=x-ORI[0],z-ORI[1]; c,s=math.cos(ROT),math.sin(ROT); return (dx*c-dz*s,dx*s+dz*c)

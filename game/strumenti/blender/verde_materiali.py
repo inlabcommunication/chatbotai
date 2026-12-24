@@ -4,7 +4,7 @@ import os, sys, json
 import numpy as np
 from PIL import Image, ImageDraw
 
-G = '/home/user/chatbotai/game/'; SRC = '/opt/lavoro/verde/mat/'; OUT = G + 'risorse/materiali/'; N = 1024
+G = os.path.abspath(os.path.dirname(os.path.abspath(__file__)) + '/../..') + '/'; SRC = '/opt/lavoro/verde/mat/'; OUT = G + 'risorse/materiali/'; N = 1024
 os.makedirs(OUT, exist_ok=True)
 
 def lin(a): return np.where(a <= .04045, a / 12.92, ((a + .055) / 1.055) ** 2.4)

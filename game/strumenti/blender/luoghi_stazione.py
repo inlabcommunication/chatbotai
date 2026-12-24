@@ -1,6 +1,6 @@
 # Vecchia stazione com'e' oggi (foto vere C_065, C_066, C_068 e foto dall'alto): due corpi a due piani di mattoncini, intonaco crema e lamiera grecata, in mezzo sul lato di via Roma un corpo basso col terrazzo e le pareti gialle.
 # Locale: +z = sud (lato della vecchia ferrovia), -z = via Roma. Impronta vera 22,7 x 10,5. y=0 = terreno al centro (31.55): su via Roma il terreno e' a +0.35.
-import sys; sys.path.insert(0,'/home/user/chatbotai/game/strumenti/blender')
+import sys; sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 from luoghi_base import *
 import luoghi_base; luoghi_base.occlusione=occlusione_fine
 ORI=(-112.35,-224.8); ROT=.022; hx,hz=11.35,5.25; W0,W1=-3.75,3.65; ZR=-hz+3.3; H=8.35; F0=7.75; HB=4.75   # rientro da W0 a W1, cima, fascia bianca, parapetto del terrazzo

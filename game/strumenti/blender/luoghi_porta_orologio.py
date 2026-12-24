@@ -1,6 +1,6 @@
 # Porta dell'Orologio: arco fra Piazza De Gasperi e Corso Repubblica, sulla casa 781 della pianta; misurata sulle foto 3, 5, 6, 8, 87 dell'utente.
 # Origine: centro del fornice sul lato piazza (nord), y=0 = piazza. -z locale = verso la piazza, +z = verso il corso (la strada scende di 1,2 m).
-import sys; sys.path.insert(0,'/home/user/chatbotai/game/strumenti/blender')
+import sys; sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 from luoghi_base import *
 ORI=(-210.3,-378.78); ROT=-.083; LO,MO=telaio(ORI,ROT); TV=terreno_vero(); Y0=TV(*ORI); qt=lambda x,z:TV(*MO(x,z))-Y0
 C='concio'; ZS=7.3

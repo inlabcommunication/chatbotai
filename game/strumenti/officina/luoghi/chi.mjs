@@ -1,0 +1,4 @@
+import { pagina } from '/home/user/chatbotai/game/strumenti/prove/pagina.mjs';
+const p = await pagina('app/prova-gioco.js', { w: 640, h: 400, attesa: 110000 }), P = p.P;
+await P.evaluate(() => window.avvia({ q: 'media', moduli: [], stato: { ora: 15, giorno: 1 } }));
+console.log(await P.evaluate(async () => { await G.citta.prepara(-112, -458); G.giocatore.metti(-112, -466, 0); G.fuoco.copy(G.giocatore.pos); for (let i = 0; i < 8; i++) { G.passo(1 / 30); await new Promise(r => setTimeout(r, 40)); } const o = []; G.citta.urti.vicini(-114, -463, -110, -452, u => { if (u.luogo !== 'scalinata') o.push(JSON.stringify({ k: u.k, x: u.x, z: u.z, x1: u.x1, z1: u.z1, x2: u.x2, z2: u.z2, r: u.r, a: u.a, b: u.b, y0: u.y0, y1: u.y1, muro: u.muro, albero: u.albero, c: u.cosa?.n, pz: u.pezzo })); }); return o.join('\n'); })); await p.chiudi(); process.exit(0);

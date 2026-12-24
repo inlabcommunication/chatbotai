@@ -1,0 +1,16 @@
+p='/opt/lavoro/materiali2/fai.py'; t=open(p).read()
+def r(a,b):
+    global t; assert t.count(a)==1,a; t=t.replace(a,b)
+r("caldo = (r.standard_normal(K) * .035)[ident]; c = c * riga(f) * np.stack([1 + caldo, np.ones_like(caldo), 1 - caldo * 1.6], 2)","caldo = (r.standard_normal(K).clip(-1.5, 1.5) * tono_)[ident]; c = c * riga(f) * np.stack([1 + caldo, np.ones_like(caldo), 1 - caldo * 1.6], 2)")
+r("nero, ru, q=(78, 72), allinea=None)","nero, ru, q=(78, 72), allinea=None, tono_=.018)")
+r("macchie(seme + 7, 40, .9, nero) * macchie(seme + 17, 9, 1.3, nero * .7)","macchie(seme + 7, 55, .5, nero, 2.2) * macchie(seme + 17, 5, 1.0, nero * .8, 1.6)")
+i=t.index("def conci():"); j=t.index("def mattoni():")
+t=t[:i]+"""def conci(): pietra('conci', 2.2, [.31, .35, .29, .34, .27, .36, .28], .40, .82, 'sandstone_blocks_04', 1, .55, (1.05, 1, .87), .62, 621, .010, (150, 134, 108), .005, .004, .014, .10, 1.0, .003, .9, .30, .84, q=(78, 74), tono_=.03)
+"""+t[j:]
+r("c = c * np.stack([1 + .03 * s, np.ones_like(s), 1 - .05 * s], 2)","c = verso(c, (.31, .27, .215), .72) * np.stack([1 + .03 * s, np.ones_like(s), 1 - .05 * s], 2)")
+r("(1.075, 1, .83), .5, 1.5); y =","(1.09, 1, .78), .5, 1.35); y =")
+r("(.45, .185, .14), .72","(.45, .19, .135), .72")
+r("i in 'concrete_pavers_02 PavingStones092 PavingStones046 sandstone_blocks_08 Bricks101","i in 'concrete_pavers_02 PavingStones092 PavingStones046 Bricks101")
+r("basole, tufo e lastre'","basole, tufo, lastre e conci'")
+r("C = json.load(open(P));","C = [x for x in json.load(open(P)) if x['nome'] != 'sandstone_blocks_08'];")
+open(p,'w').write(t)

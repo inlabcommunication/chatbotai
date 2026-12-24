@@ -1,6 +1,6 @@
 # Centro sportivo: tensostruttura (cupola di telo beige su muretti di blocchi, piazzale con cancello color ruggine) e campetto sintetico recintato con pali e rete verdi, gradinata verde, scuola bianca a ovest.
 # Coordinate locali: origine (130,30) del mondo, +x est, +z sud, girate di 2,7 gradi come gli edifici veri; y=0 = quota 17.60 (il terreno scende verso sud).
-import sys; sys.path.insert(0,'/home/user/chatbotai/game/strumenti/blender')
+import sys; sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 from luoghi_base import *
 QUOTA=17.60; ORI=(130,30); ROT=.0475; C,S=math.cos(ROT),math.sin(ROT)
 MAT.update({'telone':('telone',4,(1,1,1),.6,0),'blocchi':('blocchi',2,(1,1,1),.95,0),'calce':('calce',4,(1,1,1),.9,0),'retegriglia':('retegriglia',.5,(1,1,1),.5,.4),'retealta':('retealta',1,(1,1,1),.8,0),'ruggine':(None,1,(.17,.06,.028),.75,.1),'lamiera':(None,1,(.30,.31,.31),.5,.35),'grigioferro':(None,1,(.42,.43,.43),.5,.5),'paloverde':(None,1,(.015,.09,.05),.5,.2),'erbafinta':('erbafinta',1.5,(1,1,1),.95,0),'riga':(None,1,(.80,.80,.76),.9,0),'verdechiaro':(None,1,(.16,.36,.20),.7,.1),'telaiob':(None,1,(.16,.19,.17),.6,.1)})

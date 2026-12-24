@@ -1,6 +1,6 @@
 # Stazione ferroviaria di oggi: fabbricato basso a un piano con fascia piana, avancorpo d'ingresso, due pensiline scure lungo i binari, cabina ocra, orologio.
 # Coordinate locali: +x lungo i binari verso est, +z verso i binari (sud); origine al centro del fabbricato, y=0 = marciapiede (quota 5.70).
-import sys; sys.path.insert(0,'/home/user/chatbotai/game/strumenti/blender')
+import sys; sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 from luoghi_base import *
 QUOTA=5.70; ORI=(678.5,237.25); ROT=.1862; C,S=math.cos(ROT),math.sin(ROT)
 MAT.update({'pannelli':('pannelli',3.6,(1,1,1),.9,0),'masselli':('masselli',.9,(1,1,1),.9,0),'cemliscio':('cemliscio',4,(1,1,1),.9,0),'ocra':('ocra',4,(1,1,1),.9,0),'acciaio':(None,1,(.055,.062,.066),.5,.4),'tettolam':(None,1,(.30,.31,.31),.55,.4),'grigioferro':(None,1,(.30,.31,.31),.5,.5),'giallo':(None,1,(.62,.44,.05),.8,0),'telaiob':(None,1,(.62,.60,.54),.6,.1),'neon':(None,1,(.8,.8,.78),.5,0)}); MAT['cemliscio']=('calce',4,(1,1,1),.9,0)

@@ -1,5 +1,5 @@
 # Due campi da padel 10x20 (locale: lato lungo lungo z), casetta con insegna, recinzione. Posizione vera dalla foto est.
-import sys; sys.path.insert(0,'/home/user/chatbotai/game/strumenti/blender')
+import sys; sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 from luoghi_base import *
 ORI=(137.7,-515.0); ROT=-.07
 def rete(B,a,b,y0,y1,m='rete'):

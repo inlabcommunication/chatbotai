@@ -1,6 +1,6 @@
 # Stadio Conte: muro di cinta di cemento a casseforme su Via Iacovone (ovest) e verso la pineta di Via dello Sport (nord), portale con cancello aperto, tribuna con ringhiera color ruggine.
 # Coordinate locali: x=0 faccia del muro sulla strada, +x verso il campo, z lungo il muro verso sud; origine davanti al portale. y=0 = quota 14.47.
-import sys; sys.path.insert(0,'/home/user/chatbotai/game/strumenti/blender')
+import sys; sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 from luoghi_base import *
 QUOTA=14.47; ORI=(319.7,47.0); ROT=-.0878; C,S=math.cos(ROT),math.sin(ROT)
 MAT.update({'cassero':('cassero',3,(1,1,1),.93,0),'blocchi':('blocchi',2,(1,1,1),.95,0),'calce':('calce',4,(1,1,1),.9,0),'ruggine':(None,1,(.27,.088,.036),.75,.1),'lamiera':(None,1,(.17,.21,.21),.5,.35),'grigioferro':(None,1,(.30,.31,.31),.5,.5)})

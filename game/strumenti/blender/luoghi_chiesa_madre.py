@@ -1,6 +1,6 @@
 # Chiesa di San Pietro, Piazza De Gasperi: piccola, in conci chiari, misurata sulle foto dell'utente (1, 14, 87) e sulla casa 721 della pianta.
 # Origine: centro della facciata sud, y=0 = piazza. +z locale = verso la piazza. Il file si chiama ancora chiesa_madre perche' la storia usa quel nome.
-import sys; sys.path.insert(0,'/home/user/chatbotai/game/strumenti/blender')
+import sys; sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 from luoghi_base import *
 ORI=(-207.15,-418.15); ROT=-.1135; LO,MO=telaio(ORI,ROT); TV=terreno_vero(); Y0=TV(*ORI); q=lambda x,z:TV(*MO(x,z))-Y0
 C='concio'; S=2.08; FX=3.976

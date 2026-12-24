@@ -1,6 +1,6 @@
 # Ufficio postale come nella foto vera I_077: edificio basso bianco, fascia alta di lamiera a greche beige col bordo giallo, finestre a lamelle verticali, portico d'ingresso giallino nell'angolo a destra.
 # Coordinate mondo; pianta vera 15,4 x 15,4 (case 2311, 2312, 2313 della carta). y=0 = terreno in (119.4,-289), cioe' 33.90. Insegna generica, nessun marchio.
-import sys; sys.path.insert(0,'/home/user/chatbotai/game/strumenti/blender')
+import sys; sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 from luoghi_base import *
 import luoghi_base; luoghi_base.occlusione=occlusione_fine
 ORI=(119.4,-289); Q=[(111.6,-296.6),(112,-281.2),(127.2,-281.7),(126.7,-297.1)]   # ovest (via), sud, est, nord

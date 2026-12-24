@@ -1,5 +1,5 @@
 # Scalinata monumentale di Via Garibaldi: gradini di pietra chiara fra le case (ovest) e il muro bianco del giardino coi pini (est). Coordinate mondo; y=0 = strada ai piedi (quota 47.30).
-import sys; sys.path.insert(0,'/home/user/chatbotai/game/strumenti/blender')
+import sys; sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 from luoghi_base import *
 QUOTA=47.30; ORI=(-113,-431.6); N=26; A=.148; P=.38; Z0=-431.6; ZT=Z0-N*P; YT=N*A   # 26 gradini da 14,8 x 38 cm: su di 3,85 m
 MAT.update({'gradini':('gradini',4,(1,1,1),.82,0),'calce':('calce',4,(1,1,1),.9,0),'terrapini':('terrapini',3,(1,1,1),1,0),'masselli':('masselli',1.3,(1,1,1),.9,0),'verdeferro':(None,1,(.03,.10,.055),.55,.2),'grigioferro':(None,1,(.30,.31,.31),.5,.5)})

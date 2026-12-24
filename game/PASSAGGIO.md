@@ -3,10 +3,11 @@
 Per chi riprende il lavoro in un'altra chat. Leggi questo file per primo, poi `PROGETTO.md` (come è fatto il gioco, regole, formato delle schede) e `RAPPORTO.md` (cosa c'è, cosa è provato, cosa è provvisorio). Situazione al 24 dicembre 2026.
 
 ## 1. Dove sta tutto
-- Codice: questo repository, ramo **`claude/brave-newton-2a3c8p`**, cartella `game/`. Su `main` il gioco nuovo non c'è: parti sempre dal ramo.
-- Il resto del repository (`api/`, `src/`, `vercel.json`, `firestore.rules`) è un'altra app dell'utente: non toccarla.
-- **Il repository è pubblico**: mai metterci foto dell'utente, dati personali, password, chiavi, nomi di titolari senza il suo consenso.
-- Ultima versione consegnata all'utente: commit `e61a526` (schermo nero, retromarcia, telefono più grande). Tutto quello che c'è dopo è il "paese vero": **non ancora consegnato e non ancora riprovato per intero**.
+- Il gioco è tutto nella cartella dove sta questo file (quella con `package.json`): i comandi si lanciano da lì.
+- È nato nel repository `inlabcommunication/chatbotai`, ramo `claude/brave-newton-2a3c8p`, cartella `game/`, insieme a un'altra app dell'utente che non va toccata. Il 24 dicembre 2026 l'utente ha deciso di creare **un repository solo per il gioco**: se stai leggendo questo file lì, quella è la copia buona e il vecchio ramo resta solo come riserva.
+- L'utente carica il gioco dal sito di GitHub in tre file `gta-palagianello-1di3.zip`, `2di3`, `3di3`. Se ci sono ancora: aprili tutti nella cartella principale, controlla che il gioco si costruisca, cancella gli zip e salva su GitHub.
+- Mai mettere nel repository password, chiavi, dati personali, nomi di titolari senza il loro consenso. Le foto dell'utente solo se lo chiede lui e solo se il repository è privato.
+- Ultima versione consegnata all'utente: commit `e61a526` del vecchio repository (schermo nero, retromarcia, telefono più grande). Tutto quello che c'è dopo è il "paese vero": **non ancora consegnato e non ancora riprovato per intero**.
 - Il gioco si prova in una pagina privata (artifact) dell'account che l'ha creata. Da un altro account quella pagina non si può aggiornare: se ne crea una nuova (punto 8).
 
 ## 2. Con chi lavori
@@ -24,12 +25,11 @@ Chiesto prima e ancora valido: storia con salvataggi vecchi che si aprono ancora
 
 ## 4. Ripartire
 ```
-cd game
 bash strumenti/lavoro/prepara.sh /percorso/dello/zip-foto.zip
 ```
 Installa le librerie, crea il Python (`/tmp/gta/ov/bin/python`: numpy, scipy, shapely, pillow), apre i dati della carta e mette le foto in `foto_utente/` (ignorata da git). Le foto le ha l'utente: se non le ha allegate, chiedigliele, senza non si può fare il punto 5. Poi:
 
-| Cosa | Comando (da `game/`) |
+| Cosa | Comando (dalla cartella del gioco) |
 |---|---|
 | Costruire il gioco | `node build.mjs` → `dist/sito/` |
 | Controllare le schede delle case | `node strumenti/prove/schede.mjs tutte` |
@@ -53,7 +53,7 @@ Al massimo 3 browser di prova insieme (c'è una coda automatica).
 - Taratura di 67 foto in `strumenti/prove/tarature/`.
 
 **Da fare**
-1. **Le vie, casa per casa.** I file `app/mondo/veri/zona-*.js` sono quasi vuoti: `zona-c` ed `zona-e` hanno solo una prova (quella di `zona-e` è fatta male, va rifatta), `zona-f` poche righe, gli altri niente. Quello che si vede in ogni foto, zona per zona, con regole e metodo, è scritto in **`strumenti/lavoro/zone.js`**. È anche un flusso di squadre pronto da lanciare, ma nove squadre insieme consumano moltissimo: meglio una o due zone alla volta. Ordine consigliato: C (piazza del Mixò, il gioco comincia lì), B (Corso Repubblica), A (Piazza De Gasperi), E ed E2 (Corso Gramsci), poi F, I, G/L, D/H.
+1. **Le vie, casa per casa.** I file `app/mondo/veri/zona-*.js` sono quasi vuoti: `zona-c` ed `zona-e` hanno solo una prova (quella di `zona-e` è fatta male, va rifatta), `zona-f` poche righe, gli altri niente. Quello che si vede in ogni foto, zona per zona, con regole e metodo, è scritto in **`strumenti/lavoro/zone.js`**. È anche un flusso di squadre pronto da lanciare (con `args: {gioco: 'percorso della cartella'}`), ma nove squadre insieme consumano moltissimo: meglio una o due zone alla volta. Ordine consigliato: C (piazza del Mixò, il gioco comincia lì), B (Corso Repubblica), A (Piazza De Gasperi), E ed E2 (Corso Gramsci), poi F, I, G/L, D/H.
 2. Rifare i suoli quando le liste `suoli` sono scritte.
 3. Guardare a occhio TUTTE le coppie foto/gioco e insistere sulle più deboli. Mai guardate in grande finora: 15–20, 30–32, 94–97, 99, 108.
 4. Le sistemazioni del punto 6.
@@ -83,7 +83,7 @@ Le prove passate con la versione consegnata sono elencate in `RAPPORTO.md`.
 - Pagina giocabile: il contenuto di `dist/sito/` (circa 187 file, 73 MB) come artifact privato. Limiti: 256 file e 64 MB per volta, 32 MB per file: la prima volta si carica in due giri (prima `index.html` e una parte, poi il resto), dopo solo i file cambiati. Tipi rifiutati: `.glb .gltf .bin .ktx2 .hdr .dat .data .glsl` (per questo i modelli sono JSON). Niente richieste verso altri siti; audio e schermo intero solo dopo un tocco.
 - La pagina si apre solo a chi l'ha creata finché l'utente non la condivide.
 - A ogni consegna l'utente vuole: cosa c'è di nuovo, errori corretti, file cambiati, cosa è provvisorio, modelli mancanti, dipendenze esterne, prove fatte, problemi aperti.
-- Salvare spesso su questo ramo. Niente richieste di unione (pull request) se non le chiede.
+- Salvare spesso su GitHub. Niente richieste di unione (pull request) se non le chiede.
 
 ## 9. Regole che non si toccano
 - Le foto di Street View si guardano e si misurano, non si copiano mai nelle texture. Mai persone vere, targhe, marchi. Negozi non clienti: insegne generiche.
