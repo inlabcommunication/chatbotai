@@ -2,7 +2,7 @@
 # Foglio delle anteprime di Poly Haven: interni_mini.sh uscita.jpg id...
 o=$1; shift; cd /opt/lavoro/interni/mini
 for i in "$@"; do [ -s $i.png ] || echo $i; done | xargs -r -P 8 -I{} curl -s "https://cdn.polyhaven.com/asset_img/thumbs/{}.png?width=256&height=256" -o {}.png
-/tmp/claude-0/s/284494415429/scratchpad/ov/bin/python -I - "$o" "$@" <<'P'
+/tmp/gta/ov/bin/python -I - "$o" "$@" <<'P'
 import sys
 from PIL import Image,ImageDraw
 n=sys.argv[2:];C=10;L=170

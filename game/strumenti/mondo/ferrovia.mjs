@@ -1,6 +1,6 @@
 // Asse della ferrovia a doppio binario dai dati OpenStreetMap: risorse/mondo/ferrovia.json {asse:[[x,z,ponte]...]}
 import fs from 'node:fs';
-const R = JSON.parse(fs.readFileSync('/tmp/claude-0/s/284494415429/scratchpad/rails.json')).filter(([, p]) => true).map(([b, p]) => ({ b, p: p[0][0] < p.at(-1)[0] ? p : [...p].reverse() }));
+const R = JSON.parse(fs.readFileSync('/tmp/gta/rails.json')).filter(([, p]) => true).map(([b, p]) => ({ b, p: p[0][0] < p.at(-1)[0] ? p : [...p].reverse() }));
 const vicino = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < .8; const usati = new Set();
 function catena(inizio) { const o = []; let c = inizio; while (c) { usati.add(c); for (const q of c.p) if (!o.length || !vicino(o.at(-1), q)) o.push([q[0], q[1], c.b === 'viaduct' ? 1 : 0]); c = R.find(r => !usati.has(r) && vicino(r.p[0], o.at(-1))); } return o; }
 const v = R.filter(r => r.b === 'viaduct').sort((a, b) => a.p[0][1] - b.p[0][1]), A = catena(v[0]), B = catena(v[1]); console.log(A.length, B.length, A.at(-1), B.at(-1));

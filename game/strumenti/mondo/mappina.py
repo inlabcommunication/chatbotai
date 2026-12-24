@@ -1,8 +1,8 @@
 # Pianta delle case con numeri e punti foto: python3 -I mappina.py uscita.png x0 z0 x1 z1 pixelPerMetro [muri]
 import sys,json,csv,math
 from PIL import Image,ImageDraw,ImageFont
-P='/tmp/claude-0/s/284494415429/scratchpad/'; out=sys.argv[1]; x0,z0,x1,z1,S=map(float,sys.argv[2:7]); muri=len(sys.argv)>7
-d=json.load(open(P+'paese/pianta.json')); W,H=int((x1-x0)*S),int((z1-z0)*S); im=Image.new('RGB',(W,H),(214,214,210)); g=ImageDraw.Draw(im,'RGBA')
+import os; QUI=os.path.dirname(os.path.abspath(__file__)); FOTO=(os.environ.get('FOTO_VERE') or QUI+'/../../foto_utente').rstrip('/')+'/'; out=sys.argv[1]; x0,z0,x1,z1,S=map(float,sys.argv[2:7]); muri=len(sys.argv)>7
+d=json.load(open(QUI+'/pianta.json')); W,H=int((x1-x0)*S),int((z1-z0)*S); im=Image.new('RGB',(W,H),(214,214,210)); g=ImageDraw.Draw(im,'RGBA')
 try: F=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',13); f2=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',9); F3=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',15)
 except Exception: F=f2=F3=ImageFont.load_default()
 X=lambda p:((p[0]-x0)*S,(p[1]-z0)*S); col={'antico':(246,238,214),'anni50':(240,214,170),'anni70':(214,190,160),'moderno':(224,224,232),'rurale':(220,232,206)}
@@ -25,7 +25,7 @@ for n,L in d['luoghi'].items():
     if L.get('impronta'): g.polygon([X(p) for p in L['impronta']],outline=(200,0,0,255),width=3)
     p=L.get('pos'); 
     if p: g.text(X(p),n,fill=(200,0,0),font=F3,anchor='mm')
-for r in csv.DictReader(open(P+'paese/zip/punti_foto.csv',encoding='utf-8-sig')):
+for r in csv.DictReader(open(FOTO+'punti_foto.csv',encoding='utf-8-sig')):
     x=(float(r['lon'])-16.9765)*111320*math.cos(math.radians(40.609)); z=-(float(r['lat'])-40.609)*110950
     if not(x0<x<x1 and z0<z<z1): continue
     c=X((x,z))

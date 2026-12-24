@@ -529,7 +529,7 @@ def condizionatore(P,u,v,w=0):
     if not P.B.lod: P.B.f([P.p(u-.1+.2*math.cos(t),v+.28+.2*math.sin(t),w+.345) for t in [2*pi*i/12 for i in range(12)]],'grata',P.n); P.box(u-.38,u-.34,v-.12,v,w,w+.3,'grata'); P.box(u+.34,u+.38,v-.12,v,w,w+.3,'grata')
 # ---- Piazza De Gasperi (chiesa San Pietro, porta dell'Orologio, castello): trame di luoghi_trame_piazza.py e attrezzi in comune
 MAT.update({'concio':('concio',3,(1,1,1),.86,0),'castel':('castel',3,(1,1,1),.92,0),'muraglia':('muraglia',3,(1,1,1),.94,0),'roccia':('roccia',2.4,(1,1,1),.95,0),'calce':('calce',4,(1,1,1),.9,0),'marrone':(None,1,(.20,.075,.045),.6,0),'profilo':(None,1,(.70,.60,.45),.85,0),'mattone':(None,1,(.33,.10,.055),.7,0)})
-PIANTA='/tmp/claude-0/s/284494415429/scratchpad/paese/pianta.json'
+import os as _os; PIANTA=_os.path.join(_os.path.dirname(_os.path.abspath(__file__)),'../mondo/pianta.json')
 def terreno_vero():
     """quota del terreno del gioco (metri), letta dalla pianta vera"""
     T=json.load(open(PIANTA))['terra']; nx,nz,h=T['nx'],T['nz'],T['h']

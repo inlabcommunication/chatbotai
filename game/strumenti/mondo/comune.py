@@ -3,7 +3,8 @@ from shapely.geometry import Polygon,LineString,Point,MultiPolygon,box
 from shapely.ops import unary_union
 LON0,LAT0=16.9765,40.6090; KX,KZ=111320*math.cos(math.radians(LAT0)),110950
 def m(lon,lat): return ((lon-LON0)*KX,(LAT0-lat)*KZ)
-S='/opt/lavoro/geo/sit/'
+import os; QUI=os.path.dirname(os.path.abspath(__file__)); BASE_DATI=QUI+'/dati/' if os.path.isdir(QUI+'/dati/mondo') else '/opt/lavoro/' # li apre strumenti/lavoro/prepara.sh
+S=BASE_DATI+'geo/sit/'
 def ctr(n): return json.load(open(f'{S}ctr{n}.json'))
 def anelli(f): return [[m(*p[:2]) for p in r] for r in f['geometry']['rings']]
 def poli(f):
@@ -16,7 +17,7 @@ def poli(f):
     return g if not g.is_empty else None
 def linee(f): return [LineString([m(*p[:2]) for p in r]) for r in f['geometry']['paths'] if len(r)>1]
 import xml.etree.ElementTree as ET
-LAV='/opt/lavoro/mondo/'
+LAV=BASE_DATI+'mondo/'
 _d=None
 def quota(x,z):
     """quota (m s.l.m.) dal terreno a maglia di 5 m, bilineare"""
@@ -36,7 +37,7 @@ def pezzi(g):
     return [p for p in g.geoms if p.geom_type in('Polygon','MultiPolygon') for p in ([p] if p.geom_type=='Polygon' else p.geoms)]
 def edifici():
     """contorni veri delle case: OpenStreetMap/Overture + carta regionale dove mancano, cortili tolti"""
-    M=json.load(open('/home/user/chatbotai/game/src/mappa.json')); A=[Polygon(e['p']).buffer(0) for e in M['edifici']]; U=unary_union([p for p in A if p.area>4])
+    M=json.load(open(QUI+'/../../src/mappa.json')); A=[Polygon(e['p']).buffer(0) for e in M['edifici']]; U=unary_union([p for p in A if p.area>4])
     ag=[];cor=[]
     for f in ctr(5):
         d=f['attributes']['DESCR']; p=poli(f)

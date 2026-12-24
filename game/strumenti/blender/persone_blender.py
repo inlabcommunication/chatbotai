@@ -8,7 +8,7 @@ from bl_ext.user_default.mpfb.services.humanservice import HumanService
 from bl_ext.user_default.mpfb.services.targetservice import TargetService
 QUI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, QUI)
 from persone_elenco import ELENCO
-D = '/opt/lavoro/mpfb/dati'; LAV = '/opt/lavoro/persone/lav'; PY = '/tmp/claude-0/s/284494415429/scratchpad/ov/bin/python'
+D = '/opt/lavoro/mpfb/dati'; LAV = '/opt/lavoro/persone/lav'; PY = '/tmp/gta/ov/bin/python'
 nome = sys.argv[sys.argv.index('--') + 1]; C = ELENCO[nome]; T0 = time.time(); random.seed(nome); PIENE = C.get('ossa', 'ridotte') == 'piene'; TOTC = C.get('triangoli', 6700)
 def log(*a): print(f'[{nome} {time.time()-T0:.0f}s]', *a)
 

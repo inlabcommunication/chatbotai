@@ -4,7 +4,7 @@ import { Document } from '@gltf-transform/core';
 import { io, impacca } from '../impacca.mjs';
 import { build } from 'esbuild'; import { apri, servi } from '../browser.mjs';
 import { writeFileSync, readFileSync, mkdirSync, statSync } from 'node:fs'; import { execFileSync } from 'node:child_process';
-const G = '/home/user/chatbotai/game', W = '/opt/lavoro/verde/atlas', PY = '/tmp/claude-0/s/284494415429/scratchpad/ov/bin/python';
+const G = '/home/user/chatbotai/game', W = '/opt/lavoro/verde/atlas', PY = '/tmp/gta/ov/bin/python';
 
 /* ---------- vettori ---------- */
 const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];

@@ -1,8 +1,10 @@
 # GTA Palagianello — come è fatto e regole per chi ci lavora
 
+A che punto è il lavoro e come si riparte: `PASSAGGIO.md`. I percorsi `/opt/lavoro/…` sono dell'officina 3D della prima sessione e servono solo per rifare i modelli.
+
 Gioco 3D realistico, mondo aperto, in terza persona, per telefono e PC, nel browser. Paese vero: Palagianello (TA).
-Riferimento visivo: le immagini dell'utente `scratchpad/utente/pic/003.png`, `004.png`, `005.png` (percorso intero:
-`/tmp/claude-0/s/284494415429/scratchpad/utente/pic/`). **Guardale prima di fare qualunque cosa.** Ora dorata, case pugliesi di intonaco
+Riferimento visivo: le immagini dell'utente `stile_003.jpg`, `stile_004.jpg`, `stile_005.jpg` (percorso intero:
+`foto_utente/vecchie/`). **Guardale prima di fare qualunque cosa.** Ora dorata, case pugliesi di intonaco
 chiaro con cornici in pietra, persiane verdi, balconi in ferro battuto con fiori, lastricato, lampioni, tavolini, piccole auto italiane.
 L'utente odia: forme cubiche, pupazzi, cartoni animati, aspetto finto, paese vuoto, cose che si attraversano. Vuole: realismo, persone vere, movimenti come GTA.
 
@@ -59,8 +61,8 @@ Origine e rotazione vere in meta: `{pos:[x,z],rot,impronta:[[x,z],..] (poligono 
 ### Suoni — `risorse/suoni/*.mp3` + `suoni/indice.json`. `{suoni:{nome:[[file,inizio,durata],…varianti]}, cicli:{nome:[file,inizio,durata]}, motori:{famiglia:[[ciclo,scoppi al secondo]]}, radio, testi}`. Ogni mp3 comincia con uno schiocco a 0,1 s che serve a correggere il ritardo del browser. Si rifanno con `strumenti/suoni/musica.py` e `costruisci.py` (Python di `/opt/lavoro/suoni/venv`); prova: `node strumenti/prove/suoni.mjs`.
 
 ## Le foto vere dell'utente e come si leggono
-104 foto di Street View fatte dall'utente (`$FOTO=/tmp/claude-0/s/284494415429/scratchpad/paese/zip/<ZONA>_<nnn>_<titolo>.jpg`, elenco `punti_foto.csv`). **Servono solo da guardare e misurare**: nel gioco non entra mai un loro pixel, ne' persone, targhe o marchi veri. Il paese del gioco deve assomigliare a queste foto, restando realistico.
-Python: `PY=/tmp/claude-0/s/284494415429/scratchpad/ov/bin/python`. Tutto in metri del gioco.
+104 foto di Street View fatte dall'utente (`$FOTO=foto_utente/<ZONA>_<nnn>_<titolo>.jpg`, elenco `punti_foto.csv`). **Servono solo da guardare e misurare**: nel gioco non entra mai un loro pixel, ne' persone, targhe o marchi veri. Il paese del gioco deve assomigliare a queste foto, restando realistico.
+Python: `PY=/tmp/gta/ov/bin/python`. Tutto in metri del gioco.
 - Pianta con numeri di casa e di muro: `$PY -I strumenti/mondo/mappina.py uscita.png x0 z0 x1 z1 pxPerMetro muri`.
 - `$PY -I strumenti/mondo/foto_vere.py sopra 9,10 uscita.jpg`: la foto con sopra i muri della pianta (`casa/muro`, spigoli `casa.vertice` in rosso, righello dei pixel).
 - `$PY -I strumenti/mondo/foto_vere.py tara 9 700=432.2 88,745=442.14 …`: trova posizione e angolo veri della macchina foto da 3-5 spigoli riconosciuti (`colonna[,riga del piede]=casa.vertice`, foto 1440x940). Le foto hanno 90 gradi di apertura in verticale (111-114 in orizzontale: lo strumento lo sa): gia' senza taratura la pianta cade quasi giusta (1-3 m, 2-5 gradi). Foto dello stesso punto si tarano insieme: `tara 42,43,44 42:955=458.3 44:1345=453.3 …`. Scarti sotto 15 px = buona. **Va fatto prima di misurare**: le posizioni di partenza sbagliano di 1-3 m. Resta scritta in `strumenti/prove/tarature/NNN.json`.
@@ -118,7 +120,7 @@ Padel: padel_attesa, padel_dritto, padel_rovescio, padel_volee, padel_servizio, 
 - Movimenti veri registrati (CMU): elenco `/opt/lavoro/anim/meta.jsonl`, file `https://huggingface.co/datasets/codepawl/cmu-mocap-glb/resolve/main/engine/<id>/<id>.glb`.
 - Materiali CC0: ambientcg.com (`/api/v2/full_json?...`, `/get?file=<Nome>_1K-JPG.zip`), polyhaven (`api.polyhaven.com`, `dl.polyhaven.org`). Suoni: FSD50K su HuggingFace `Fhrozen/FSD50k`, freesound (solo CC0/CC-BY), opengameart, archive.org. Voci: piper in `/opt/lavoro/voce`, modelli in `/opt/lavoro/voci`.
 - Foto dall'alto del paese (solo da guardare, mai nel gioco): `/opt/lavoro/geo/sit/*.jpg`, `/opt/lavoro/geo/orto.py anno x0 z0 x1 z1 m_per_px out.jpg`.
-- Python con numpy, scipy, shapely, rasterio, PIL: `/tmp/claude-0/s/284494415429/scratchpad/ov/bin/python`.
+- Python con numpy, scipy, shapely, rasterio, PIL: `/tmp/gta/ov/bin/python`.
 - **Attenzione (corretto dopo l'avvio dei lavori):** le foto dall'alto scaricate prima erano schiacciate in verticale (z ridotta a 0,76). Ora `orto.py` e i file in `sit/` sono giusti: `centro_nord.jpg` copre x −460…40, z −760…−160 (0,5 m a punto); `centro_sud.jpg` x −460…40, z −260…340; `est.jpg` x 40…640, z −560…40; `masseria.jpg` x 380…880, z 1990…2490; `o23.jpg` x −700…1100, z −1300…900 (1,2 m). Se avevi preso posizioni o misure dalle vecchie foto, ricontrollale. Posizioni e contorni sicuri: `src/mappa.json`.
 ## Motore nuovo (app/) — contratto fra i moduli
 Il gioco si chiama col nome che sta in un posto solo: `app/nome.js` (`NOME`). Tutto in italiano, anche i nomi nel codice. Righe dense ma leggibili, un commento dove serve capire il perche'.

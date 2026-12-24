@@ -1,7 +1,7 @@
 # Materiali del paese aggiunti guardando le foto vere: lastre masselli mattoncini cubetti conci mattoni piastre.
 # Uso: <python con numpy e PIL> -I fai.py [nome ...]   grezzi in /opt/lavoro/materiali2/g (CC0), funzioni di strumenti/blender/verde_materiali.py
 import sys, json, glob
-V = '/home/user/chatbotai/game/strumenti/blender/verde_materiali.py'; t = open(V).read(); exec(compile(t[:t.index("USATI = '")], V, 'exec'))
+import os as _os; V = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '../blender/verde_materiali.py'); t = open(V).read(); exec(compile(t[:t.index("USATI = '")], V, 'exec'))
 Q = '/opt/lavoro/materiali2/g/'; SUFF = {'c': ('Color', 'diff'), 'n': ('NormalGL', 'nor_gl'), 'r': ('Roughness', 'arm'), 'a': ('AmbientOcclusion', 'arm')}
 vecchio = leggi
 def leggi(i, k, grigio=False, giri=1):

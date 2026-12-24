@@ -1,5 +1,7 @@
 # GTA Palagianello
 
+> **Riprendi il lavoro da qui: [PASSAGGIO.md](PASSAGGIO.md)** (a che punto siamo, cosa manca, come ripartire).
+
 *Un paese vero. Una vita tutta tua.* Gioco 3D realistico a mondo aperto, in terza persona, per telefono e PC, dentro il browser.
 Si gioca nel paese vero di Palagianello (TA): strade, case, colline, gravina e campagna fino alla Masseria Sacramento, in scala 1:1.
 Gioco indipendente di InLab Communication, non affiliato a Rockstar Games o Take-Two Interactive.

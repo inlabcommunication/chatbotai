@@ -1,5 +1,7 @@
 # GTA Palagianello — resoconto dell'aggiornamento
 
+> Questo rapporto descrive la versione consegnata (`e61a526`). I lavori venuti dopo, ancora in corso, sono in [PASSAGGIO.md](PASSAGGIO.md).
+
 ## 1. Che cosa c'è
 **Il paese vero.** Palagianello in scala 1:1 dalla carta della Regione Puglia: 3.322 case, 109 vie coi loro nomi, oltre 20 km di strade, 2.186 alberi più gli uliveti, gravina, viadotto, ferrovia, campagna fino alla Masseria Sacramento. Giorno e notte, lampioni, finestre accese, pioggia ogni tanto, il treno regionale che passa sul viadotto.
 
