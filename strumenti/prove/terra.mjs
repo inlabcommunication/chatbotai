@@ -1,8 +1,8 @@
-// Terra e case nere sotto un cielo normale, provocate apposta: node strumenti/prove/terra.mjs [cartella] [luce,controllo,strisce,rete] [qualita]
+// Terra e case nere sotto un cielo normale, provocate apposta: node strumenti/prove/terra.mjs [cartella] [luce,controllo,strisce,rete] [qualita] [telefono]
 // luce: numeri impossibili nella luce d'ambiente; controllo: la luce nuova nasce rotta; sempre: nasce sempre rotta; strisce: le immagini dei materiali si leggono vuote; rete: ogni immagine e ogni edificio si perde la prima volta
-import { apri, servi } from '../browser.mjs'; const [, , dir = 'dist/sito', quali = 'luce,controllo,sempre,strisce,rete', q = 'bassa'] = process.argv; const s = await servi(dir); let brutte = 0; const dorme = ms => new Promise(r => setTimeout(r, ms));
+import { apri, servi } from '../browser.mjs'; const [, , dir = 'dist/sito', quali = 'luce,controllo,sempre,strisce,rete', q = 'bassa', tel] = process.argv; const s = await servi(dir); let brutte = 0; const dorme = ms => new Promise(r => setTimeout(r, ms));
 for (const modo of quali.split(',')) {
-  const b = await apri({ w: 480, h: 270 }), P = b.pagina, visti = new Set(); let persi = 0, r = {}; P.setDefaultTimeout(90000);
+  const b = await apri(tel ? { w: 740, h: 360, telefono: true } : { w: 480, h: 270 }), P = b.pagina, visti = new Set(); let persi = 0, r = {}; P.setDefaultTimeout(90000);
   await P.addInitScript(([m, q]) => { localStorage.setItem('palagianello-opzioni', JSON.stringify({ qualita: q })); if (m === 'strisce') { const o = CanvasRenderingContext2D.prototype.getImageData; let k = 0; CanvasRenderingContext2D.prototype.getImageData = function (...a) { const d = o.apply(this, a); if ((this.canvas.height >= 7000 || (this.canvas.width === 256 && this.canvas.height === 256)) && k++ < 3) d.data.fill(0); return d; }; } }, [modo, q]);
   if (modo === 'rete') await P.route(/\/risorse\/(materiali|kit|luoghi)\/(?!indice)/, x => { const u = new URL(x.request().url()).pathname; if (visti.has(u)) return x.continue(); visti.add(u); persi++; return x.abort(); });
   const guarda = () => P.evaluate(() => { const gl = G.renderer.getContext(); G.disegna(); const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, b = new Uint8Array(4), f = y0 => { let s = 0, n = 0; for (let i = 1; i < 12; i++) for (let j = 0; j < 5; j++) { gl.readPixels(w * i / 12 | 0, h * (y0 + j * .05) | 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); s += b[0] + b[1] + b[2]; n += 3; } return Math.round(s / n); }; return { terra: f(.05), cielo: f(.72) }; });
@@ -13,6 +13,7 @@ for (const modo of quali.split(',')) {
     if (modo === 'sempre') { await P.evaluate(() => { const R = G.renderer; R.readRenderTargetPixelsAsync = async (...a) => { a[5].fill(0x7e00); }; G.cielo.rinasci(); }); await dorme(6000); r.scartata = await P.evaluate(() => G.cielo.guasti > 0 && !G.scena.environment); r.dopo = await guarda(); }
     if (modo === 'strisce') r.dopo = r.prima;
     if (modo === 'rete') { await P.waitForFunction(() => { let n = 0; G.scena.traverse(() => n++); return n > 100; }); r.dopo = r.prima; r.stanza = await P.evaluate(async () => { await G.interni.entra('mixo'); await new Promise(r => setTimeout(r, 2500)); const V = new Set(); G.scena.traverse(o => { for (const m of [].concat(o.material || [])) for (const k of ['map', 'normalMap', 'roughnessMap']) if (m[k]?.image?.complete === false) V.add(m[k]); }); return V.size; }); r.persi = persi; }
+    r.telefono = await P.evaluate(() => !!G.q.telefono); if (process.env.FOTO) await P.screenshot({ path: `${process.env.FOTO}/terra-${modo}.png` });
     r.ok = r.dopo.terra > 60 && r.scartata !== false && !r.stanza;
   } catch (e) { r.errore = e.message.slice(0, 200); }
   if (!r.ok) brutte++; console.log(r.ok ? 'BENE ' : 'MALE ', modo.padEnd(10), JSON.stringify(r), b.errori.filter(e => !/ERR_FAILED|Failed to load/.test(e)).slice(0, 3)); await b.chiudi();
