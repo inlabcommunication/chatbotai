@@ -34,6 +34,7 @@ def osm():
 def pezzi(g):
     if g is None or g.is_empty: return []
     if g.geom_type=='Polygon': return [g]
+    if not hasattr(g,'geoms'): return [] # una linea rimasta da un taglio
     return [p for p in g.geoms if p.geom_type in('Polygon','MultiPolygon') for p in ([p] if p.geom_type=='Polygon' else p.geoms)]
 def edifici():
     """contorni veri delle case: OpenStreetMap/Overture + carta regionale dove mancano, cortili tolti"""
