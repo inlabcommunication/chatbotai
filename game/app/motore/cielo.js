@@ -23,7 +23,7 @@ void main(){ vec3 d=normalize(vD); float y=max(d.y,0.), c=dot(d,uSole);
 const C = h => new THREE.Color(h);
 // chiavi lungo il giorno, per altezza del sole in gradi: colori lineari gia pronti
 const CHIAVI = [
-  { a: -18, z: C('#04070f'), o: C('#0a1120'), c: C('#0c1526'), sole: C('#8fb0ff'), i: .0, amb: .16, esp: 1.5, neb: C('#0a1120') },
+  { a: -18, z: C('#04070f'), o: C('#0a1120'), c: C('#0c1526'), sole: C('#8fb0ff'), i: .0, amb: .24, esp: 1.5, neb: C('#0a1120') },
   { a: -7, z: C('#0e1a38'), o: C('#3a4468'), c: C('#8a5a5a'), sole: C('#ff9a5a'), i: .0, amb: .35, esp: 1.35, neb: C('#343d5c') },
   { a: -1, z: C('#23407c'), o: C('#a58a92'), c: C('#ff8a48'), sole: C('#ff8a45'), i: .35, amb: .6, esp: 1.15, neb: C('#9a8a92') },
   { a: 6, z: C('#2f62ad'), o: C('#d9c3a6'), c: C('#ffb066'), sole: C('#ffb26b'), i: 2.7, amb: .85, esp: 1.0, neb: C('#cfc0ab') },

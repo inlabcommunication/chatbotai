@@ -10,9 +10,9 @@ export async function creaHud(G) {
   const eNot = el('<div class="notifiche"></div>', h), eSot = el('<div class="sottot"></div>', h), eBar = el('<div class="barre"></div>', h); let eBan = null;
   const H = { elemento: h }, su = (e, f) => vie.push(B.su(e, f)); let coda = [], soldiVisti = null, tDelta = 0, tVia = 2, viaOra = '', luogoOra = '', tNome = 0, tLento = 0, obiettivo = null, tAi = 0, tSot = 0, stelle = 0, ferita = 0, tBan = 0; const barre = new Map(), banner = [];
   // ---- interazione: piu moduli possono parlare nello stesso fotogramma, vince chi ha qualcosa da dire
-  let intOra = null, intNuova = null, intTolta = false;
+  let intOra = null, intNuova = null, intTolta = false, tInv = 0;
   /** scritta con il tasto ("Prendi un caffe", 'E'); null la toglie */
-  H.interazione = (testo, tasto = 'E', azione = 'azione') => { if (testo) intNuova = { testo, tasto, azione }; else intTolta = true; };
+  H.interazione = (testo, tasto = 'E', azione = 'azione') => { if (testo && typeof testo === 'object') ({ testo, tasto = 'E', azione = 'azione' } = testo); tInv = 0; if (testo) intNuova = { testo, tasto, azione }; else intTolta = true; };
   Object.defineProperty(H, 'interazioneOra', { get: () => intOra });
   function interazioni() { if (intNuova) { intOra = intNuova; intNuova = null; } else if (intTolta) intOra = null; intTolta = false; let m = intOra; if (!m && suggerita) m = suggerita; eInt.hidden = !m; if (m) { scrivi(eIntT, m.testo); scrivi(eIntK, m.tasto); } }
   let suggerita = null; H.autoVicina = null;
@@ -38,7 +38,7 @@ export async function creaHud(G) {
   H.nascondi = si => { h.classList.toggle('via', !!si); };
   H.stelle = (n, cerca = false) => { stelle = Math.max(0, Math.min(5, n | 0)); eStelle.hidden = !stelle; [...eStelle.children].forEach((e, i) => e.classList.toggle('si', i >= 5 - stelle)); classe(eStelle, 'cerca', cerca); };
   // ---- eventi del gioco
-  su('obiettivo', o => { H.obiettivo(o?.testo, o); }); su('aiuto', a => H.aiuto(a?.testo ?? a, a?.tempo)); su('avviso', t => H.notifica({ testo: t?.testo ?? t })); su('notifica', n => H.notifica(n)); su('salvato', () => H.notifica({ testo: 'Partita salvata', icona: 'salva', tempo: 2.2 }));
+  su('obiettivo', o => { H.obiettivo(o?.testo, o); }); su('aiuto', a => { if (a?.invito) { H.interazione(a.invito); tInv = a.tempo || 1.4; } else H.aiuto(a?.testo ?? a, a?.tempo); }); su('avviso', t => H.notifica({ testo: t?.testo ?? t })); su('notifica', n => H.notifica(n)); su('salvato', () => H.notifica({ testo: 'Partita salvata', icona: 'salva', tempo: 2.2 }));
   su('ricercato', r => { const l = r?.livello ?? 0; if (l > stelle && !stelle) H.notifica({ titolo: 'Sei ricercato', testo: 'I carabinieri ti stanno cercando.', icona: 'sirena' }); H.stelle(l, r?.cerca); }); su('ferito', f => { ferita = Math.min(1, ferita + .25 + (f?.d || 5) / 45); });
   su('ko', () => H.banner('K.O.', 'Ti portano in ospedale', 'rosso', 4.5)); su('arrestato', () => H.banner('Arrestato', 'Finisci in caserma', 'blu', 4.5));
   su('missione', m => { if (!m) return; if (m.fase === 'riuscita') H.banner('Missione compiuta', m.nome || '', 'oro', 5); else if (m.fase === 'fallita') H.banner('Missione fallita', m.perche || m.nome || '', 'rosso', 4.5); else if (m.fase === 'inizio' && m.nome) H.banner(m.nome, m.sotto || '', 'bianco', 3.2); });
@@ -52,7 +52,7 @@ export async function creaHud(G) {
   let tT = 0, vPrima = -1;
   function tachimetro(dt) { const v = G.giocatore.auto, t = v?.telaio; if (tac.hidden === !!t) { tac.hidden = !t; vPrima = -1; } if (!t || (tT -= dt) > 0) return; tT = .05; const k = Math.round(Math.abs(t.v) * 3.6); if (k !== vPrima) { vPrima = k; scrivi(eVel, String(k)); } const bici = v.meta.tipo === 'bici'; eGiri.setAttribute('stroke-dasharray', `${(Math.min(1, bici ? k / 32 : t.giri || 0) * 100).toFixed(1)} 200`); scrivi(eMar, bici ? 'B' : t.v < -.6 ? 'R' : Math.abs(t.v) < .3 && !G.comandi.mov.y ? 'N' : String(Math.max(1, t.marcia))); const b = Math.min(1, t.carburante / 50), d = Math.max(0, 1 - t.danni); eBen.style.setProperty('--v', b.toFixed(2)); eDan.style.setProperty('--v', d.toFixed(2)); classe(eBen, 'poco', b < .14); classe(eDan, 'poco', d < .35); eBen.style.visibility = bici ? 'hidden' : ''; }
   H.aggiorna = dt => {
-    const s = S(); interazioni(); mostraBanner(dt); tachimetro(dt);
+    const s = S(); if (tInv > 0 && (tInv -= dt) <= 0) intTolta = true; interazioni(); mostraBanner(dt); tachimetro(dt);
     if (soldiVisti === null) soldiVisti = s.soldi || 0; const m = s.soldi || 0; if (soldiVisti !== m) { const d = m - soldiVisti, p = d * Math.min(1, dt * 7); soldiVisti = Math.abs(d) < .6 ? m : soldiVisti + p; } scrivi(eSoldi, euro(soldiVisti === m ? m : Math.round(soldiVisti)));
     if ((tLento -= dt) < 0) { tLento = .25; scrivi(eOra, orario(s.ora)); const notte = s.ora < 6.3 || s.ora > 20; if (eSole._n !== notte) { eSole._n = notte; eSole.innerHTML = icona(notte ? 'luna' : 'sole', true); } vicino(); eOb.classList.contains('nuovo'); const dm = obiettivo ? G.radar?.distanza?.() : null; scrivi(eObD, dm > 12 ? metri(dm) : ''); }
     if ((tVia -= dt) < 0) { tVia = .9; if (!daZona) dove(); } if (tNome > 0 && (tNome -= dt) <= 0) eVia.classList.remove('si');

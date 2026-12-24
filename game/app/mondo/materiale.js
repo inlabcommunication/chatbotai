@@ -1,5 +1,5 @@
 // Il materiale unico del paese: terra, strade, muri e tetti con texture a strati, sporco, macchie e finestre accese di notte.
-import * as THREE from 'three';
+import * as THREE from 'three'; import { applica } from '../motore/lucistrada.js';
 import { BASE, progresso } from '../motore/caricatore.js';
 import { STRATI, LONTANO, S } from './strati.js';
 import { LATO } from './terreno.js';
@@ -19,7 +19,7 @@ export async function creaMateriale(q) {
   const tP = new THREE.Texture(await img('kit/patina.webp')); tP.wrapS = tP.wrapT = THREE.RepeatWrapping; tP.generateMipmaps = true; tP.minFilter = THREE.LinearMipmapLinearFilter; tP.flipY = false; tP.needsUpdate = true;
   const lati = [...STRATI.map(([, l]) => LATO / Math.round(LATO / l)), 1];
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }); m.name = 'paese'; if (q.dettaglio) m.defines = { ...m.defines, DETTAGLIO: 1 };
-  m.onBeforeCompile = s => {
+  m.onBeforeCompile = s => { applica(s);
     Object.assign(s.uniforms, comuni, { tC: { value: tC }, tN: { value: tN }, tP: { value: tP }, uLato: { value: lati } });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
 attribute float strato; attribute vec4 tinta; attribute vec4 pesi; varying float vStr; varying vec4 vTin,vPes; varying vec2 vM; varying vec3 vMondo;`)

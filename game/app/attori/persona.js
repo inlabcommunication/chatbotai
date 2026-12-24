@@ -1,5 +1,5 @@
 // Una persona vera: corpo, vestiti tinti, movimenti registrati mescolati fra loro (fermo, cammina, corre, scatta) e azioni.
-import * as THREE from 'three';
+import * as THREE from 'three'; import { applica } from '../motore/lucistrada.js';
 import { modello, copia } from '../motore/caricatore.js';
 const cl = THREE.MathUtils.clamp, SFERA = new THREE.Sphere(new THREE.Vector3(0, .95, 0), 1.7), SU = /spine_0[23]|neck|head|clavicle|arm_|hand_|thumb|index|middle|ring|pinky/;
 let ANIM = null; const tagliate = new Map();
@@ -12,7 +12,7 @@ function clipPer(nome, ossa, tipo, su) {
 }
 export function tingi(m, t = {}) {
   const u = m.userData.tinte = { uMaglia: { value: new THREE.Color(t.maglia || '#fff') }, uPantaloni: { value: new THREE.Color(t.pantaloni || '#fff') }, uCapelli: { value: new THREE.Color(t.capelli || '#fff') } };
-  m.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uMaglia,uPantaloni,uCapelli;').replace('#include <color_fragment>', '#ifdef USE_COLOR\n vec3 qT=step(.5,vColor.rgb); diffuseColor.rgb*=mix(vec3(1.),uMaglia,qT.r)*mix(vec3(1.),uPantaloni,qT.g)*mix(vec3(1.),uCapelli,qT.b);\n#elif defined(USE_COLOR_ALPHA)\n vec3 qT=step(.5,vColor.rgb); diffuseColor.rgb*=mix(vec3(1.),uMaglia,qT.r)*mix(vec3(1.),uPantaloni,qT.g)*mix(vec3(1.),uCapelli,qT.b);\n#endif'); };
+  m.onBeforeCompile = s => { applica(s); Object.assign(s.uniforms, u); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uMaglia,uPantaloni,uCapelli;').replace('#include <color_fragment>', '#ifdef USE_COLOR\n vec3 qT=step(.5,vColor.rgb); diffuseColor.rgb*=mix(vec3(1.),uMaglia,qT.r)*mix(vec3(1.),uPantaloni,qT.g)*mix(vec3(1.),uCapelli,qT.b);\n#elif defined(USE_COLOR_ALPHA)\n vec3 qT=step(.5,vColor.rgb); diffuseColor.rgb*=mix(vec3(1.),uMaglia,qT.r)*mix(vec3(1.),uPantaloni,qT.g)*mix(vec3(1.),uCapelli,qT.b);\n#endif'); };
   m.customProgramCacheKey = () => 'persona-tinte'; return m;
 }
 const scegli = (l, f) => l?.length ? l[Math.floor(f() * l.length) % l.length] : undefined;

@@ -1,2 +1,111 @@
-// (segnaposto) fumo, scintille, polvere, luci e rifiniture
-export async function creaEffetti(G) { return { aggiorna() { } }; }
+// Fumo, polvere, scintille, schegge, foglie, segni delle gomme. Tutto in tre disegni soli (sfumate, luminose, segni).
+// In qualita' 'alta' (G.q.effetti) anche ombre negli angoli, bagliore di notte e rifinitura; altrove nessun passaggio in piu'.
+import * as THREE from 'three';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'; import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'; import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'; import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js'; import { N8AOPass } from 'n8ao';
+const cl = (v, a, b) => v < a ? a : v > b ? b : v, MOLLE = { sterrato: [.62, .52, .39], campo: [.5, .4, .28], orto: [.47, .37, .26], prato: [.5, .46, .32], natura: [.55, .47, .34], bordo: [.56, .5, .4] };
+let seme = 77; const caso = () => ((seme = (seme * 16807) % 2147483647) - 1) / 2147483646, fra = (a, b) => a + (b - a) * caso();
+
+/** foglio di quattro figure: 0 sbuffo, 1 scintilla, 2 foglia, 3 scheggia */
+function figure() {
+  const N = 256, t = document.createElement('canvas'); t.width = t.height = N; const c = t.getContext('2d'), M = N / 2; c.clearRect(0, 0, N, N);
+  for (let i = 0; i < 46; i++) { const a = fra(0, 6.28), d = Math.sqrt(caso()) * 34, x = M / 2 + Math.cos(a) * d, y = M / 2 + Math.sin(a) * d, r = fra(9, 26) * (1 - d / 80), k = c.createRadialGradient(x, y, 0, x, y, r), g = 205 + (caso() * 50 | 0) - (y - M / 2) * .5 | 0; k.addColorStop(0, `rgba(${g},${g},${g},.27)`); k.addColorStop(1, `rgba(${g},${g},${g},0)`); c.fillStyle = k; c.fillRect(0, 0, M, M); }
+  c.save(); c.translate(M * 1.5, M / 2); const k = c.createRadialGradient(0, 0, 0, 0, 0, 58); k.addColorStop(0, 'rgba(255,255,255,1)'); k.addColorStop(.25, 'rgba(255,255,255,.55)'); k.addColorStop(1, 'rgba(255,255,255,0)'); c.scale(.22, 1); c.fillStyle = k; c.fillRect(-60, -60, 120, 120); c.restore();
+  c.save(); c.translate(M / 2, M * 1.5); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(0, -52); c.quadraticCurveTo(26, -10, 0, 44); c.quadraticCurveTo(-26, -10, 0, -52); c.fill(); c.strokeStyle = 'rgba(150,150,150,1)'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, -48); c.lineTo(0, 56); c.stroke(); c.restore();
+  c.save(); c.translate(M * 1.5, M * 1.5); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(-30, -34); c.lineTo(34, -12); c.lineTo(4, 40); c.closePath(); c.fill(); c.restore();
+  const x = new THREE.CanvasTexture(t); x.colorSpace = THREE.SRGBColorSpace; x.generateMipmaps = true; return x;
+}
+/** un mucchio di particelle: quadretti rivolti alla telecamera, un solo disegno */
+class Mucchio {
+  constructor(scena, tex, max, luminose) {
+    this.max = max; this.l = []; this.luminose = luminose; const g = this.geo = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-.5, -.5, 0, .5, -.5, 0, .5, .5, 0, -.5, .5, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); const at = (n, k) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(max * k), k); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, a); return a; }; this.a = at('posto', 4); this.b = at('tinta', 4); this.c = at('giro', 3); g.instanceCount = 0;
+    this.mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: true, blending: luminose ? THREE.AdditiveBlending : THREE.NormalBlending, uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { foglio: { value: null }, luce: { value: new THREE.Color(1, 1, 1) } }]),
+      vertexShader: `attribute vec4 posto; attribute vec4 tinta; attribute vec3 giro; varying vec2 vU; varying vec4 vT; varying float vP;
+#include <fog_pars_vertex>
+void main(){ vec4 mvPosition = viewMatrix * vec4(posto.xyz, 1.); vec2 q = position.xy * vec2(1., giro.z) * posto.w; float s = sin(giro.x), c = cos(giro.x); mvPosition.xy += vec2(q.x*c - q.y*s, q.x*s + q.y*c); vP = -mvPosition.z; vU = (position.xy + .5) * .5 + vec2(mod(giro.y, 2.) * .5, giro.y < 1.5 ? .5 : 0.); vT = tinta; gl_Position = projectionMatrix * mvPosition;
+#include <fog_vertex>
+}`, fragmentShader: `uniform sampler2D foglio; uniform vec3 luce; varying vec2 vU; varying vec4 vT; varying float vP;
+#include <common>
+#include <fog_pars_fragment>
+void main(){ vec4 t = texture2D(foglio, vU); float a = t.a * vT.a * smoothstep(.25, 1.6, vP); if (a < .004) discard; gl_FragColor = vec4(t.rgb * vT.rgb * luce, a);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+#include <fog_fragment>
+}` }); this.mat.uniforms.foglio.value = tex; this.m = new THREE.Mesh(g, this.mat); this.m.frustumCulled = false; this.m.renderOrder = luminose ? 8 : 7; this.m.castShadow = false; this.m.visible = false; scena.add(this.m);
+  }
+  /** x y z, vx vy vz, dimensione iniziale e finale, vita, colore rgb, opacita, figura, giro, peso (gravita), aria (freno), lungo, terra (quota dove rimbalza) */
+  metti(p) { if (this.l.length >= this.max) { if (this.luminose) return; this.l.shift(); } p.t = 0; this.l.push(p); }
+  aggiorna(dt, cam) {
+    const L = this.l; let n = 0; if (!L.length) { if (this.m.visible) { this.m.visible = false; this.geo.instanceCount = 0; } return; } let k = 0;
+    for (let i = 0; i < L.length; i++) { const p = L[i]; p.t += dt; if (p.t >= p.vita) continue; const f = Math.exp(-dt * p.aria); p.vx *= f; p.vz *= f; p.vy = p.vy * f - p.peso * 9.8 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.terra !== undefined && p.y < p.terra && p.vy < 0) { p.y = p.terra; p.vy *= -.35; p.vx *= .55; p.vz *= .55; p.gv *= .4; } if (p.dondola) { p.x += Math.sin(p.t * 2.6 + p.dondola) * .5 * dt; p.vy = Math.max(p.vy, -.75); } p.r += p.gv * dt; L[k++] = p; } L.length = k;
+    if (!this.luminose && k > 1) { const e = cam.matrixWorldInverse.elements; for (const p of L) p.d = e[2] * p.x + e[6] * p.y + e[10] * p.z; L.sort((a, b) => a.d - b.d); }
+    const A = this.a.array, B = this.b.array, C = this.c.array; for (const p of L) { const q = p.t / p.vita, e = 1 - (1 - q) * (1 - q), i = n * 4; A[i] = p.x; A[i + 1] = p.y; A[i + 2] = p.z; A[i + 3] = p.s0 + (p.s1 - p.s0) * e; B[i] = p.c[0]; B[i + 1] = p.c[1]; B[i + 2] = p.c[2]; B[i + 3] = p.a * Math.min(1, q / (p.nasce || .08)) * (1 - q) ** (p.secco ? .3 : 1.3); let r = p.r; if (p.corre) { const m = cam.matrixWorldInverse.elements, sx = m[0] * p.vx + m[4] * p.vy + m[8] * p.vz, sy = m[1] * p.vx + m[5] * p.vy + m[9] * p.vz; r = Math.atan2(-sx, sy); } C[n * 3] = r; C[n * 3 + 1] = p.f; if (p.f === 0) A[i + 3] *= 1.55; C[n * 3 + 2] = (p.lungo || 1) * (p.sfarfalla ? .25 + .75 * Math.abs(Math.sin(p.t * p.sfarfalla)) : 1); n++; }
+    this.geo.instanceCount = n; this.m.visible = n > 0; for (const [a, z] of [[this.a, 4], [this.b, 4], [this.c, 3]]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * z); a.needsUpdate = true; }
+  }
+  via() { this.m.removeFromParent(); this.geo.dispose(); this.mat.dispose(); }
+}
+/** strisce nere lasciate dalle gomme: un anello di quadretti che sbiadiscono in un minuto */
+class Segni {
+  constructor(scena, max) { this.max = max; this.i = 0; this.t = 0; this.ult = new Map(); const g = this.geo = new THREE.BufferGeometry(), P = new Float32Array(max * 12), A = new Float32Array(max * 12), I = new Uint32Array(max * 6); for (let k = 0; k < max; k++) I.set([0, 2, 1, 1, 2, 3].map(q => q + k * 4), k * 6); A.fill(-999); g.setAttribute('position', new THREE.BufferAttribute(P, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('dati', new THREE.BufferAttribute(A, 3).setUsage(THREE.DynamicDrawUsage)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.setDrawRange(0, 0);
+    this.mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -6, side: THREE.DoubleSide, uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { ora: { value: 0 } }]), vertexShader: `attribute vec3 dati; varying vec3 vD;
+#include <fog_pars_vertex>
+void main(){ vD = dati; vec4 mvPosition = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * mvPosition;
+#include <fog_vertex>
+}`, fragmentShader: `uniform float ora; varying vec3 vD;
+#include <common>
+#include <fog_pars_fragment>
+void main(){ float b = 1. - pow(abs(vD.y * 2. - 1.), 6.), r = .8 + .2 * sin(vD.y * 37.); float a = vD.x * b * r * clamp((62. - (ora - vD.z)) / 25., 0., 1.); if (a < .01) discard; gl_FragColor = vec4(vec3(.012, .011, .010), a);
+#include <colorspace_fragment>
+#include <fog_fragment>
+}` }); this.m = new THREE.Mesh(g, this.mat); this.m.frustumCulled = false; this.m.renderOrder = 3; scena.add(this.m); }
+  traccia(k, x, y, z, larga, forza) {
+    const u = this.ult.get(k), t = this.t; if (!u || t - u.t > .25 || Math.hypot(x - u.x, z - u.z) > 3) { this.ult.set(k, { x, y, z, t, f: 0, px: null }); return; } const dx = x - u.x, dz = z - u.z, d = Math.hypot(dx, dz); u.t = t; if (d < .22) return; const nx = -dz / d * larga / 2, nz = dx / d * larga / 2, P = this.geo.attributes.position, D = this.geo.attributes.dati, i = this.i, a = u.px === null ? [u.x - nx, u.y, u.z - nz, u.x + nx, u.y, u.z + nz] : u.px, b = [x - nx, y, z - nz, x + nx, y, z + nz]; P.array.set([...a, ...b], i * 12); D.array.set([u.f, 0, t, u.f, 1, t, forza, 0, t, forza, 1, t], i * 12); P.addUpdateRange(i * 12, 12); D.addUpdateRange(i * 12, 12); P.needsUpdate = D.needsUpdate = true; this.i = (i + 1) % this.max; this.n = Math.min(this.max, (this.n || 0) + 1); this.geo.setDrawRange(0, this.n * 6); u.x = x; u.y = y; u.z = z; u.f = forza; u.px = b;
+  }
+  aggiorna(dt) { this.t += dt; this.mat.uniforms.ora.value = this.t; if (this.ult.size > 60) for (const [k, u] of this.ult) if (this.t - u.t > 2) this.ult.delete(k); }
+  via() { this.m.removeFromParent(); this.geo.dispose(); this.mat.dispose(); }
+}
+const FINE = { uniforms: { tDiffuse: { value: null }, passo: { value: new THREE.Vector2() }, notte: { value: 0 } }, vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 passo; uniform float notte; varying vec2 vU; float L(vec3 c){ return dot(c, vec3(.299, .587, .114)); }
+void main(){ vec3 m = texture2D(tDiffuse, vU).rgb; float lm = L(m), a = L(texture2D(tDiffuse, vU + vec2(-.5, -.5) * passo).rgb), b = L(texture2D(tDiffuse, vU + vec2(.5, -.5) * passo).rgb), c = L(texture2D(tDiffuse, vU + vec2(-.5, .5) * passo).rgb), d = L(texture2D(tDiffuse, vU + vec2(.5, .5) * passo).rgb);
+ float mn = min(lm, min(min(a, b), min(c, d))), mx = max(lm, max(max(a, b), max(c, d))); vec3 o = m; if (mx - mn > max(.035, mx * .1)) { vec2 v = vec2(-((a + b) - (c + d)), (a + c) - (b + d)); float r = 1. / (min(abs(v.x), abs(v.y)) + max((a + b + c + d) * .03, .008)); v = clamp(v * r, -7., 7.) * passo; vec3 p = .5 * (texture2D(tDiffuse, vU - v / 6.).rgb + texture2D(tDiffuse, vU + v / 6.).rgb), q = p * .5 + .25 * (texture2D(tDiffuse, vU - v * .5).rgb + texture2D(tDiffuse, vU + v * .5).rgb); float lq = L(q); o = lq < mn || lq > mx ? p : q; }
+ float l = L(o); o = mix(vec3(l), o, 1.05); o *= mix(vec3(1.018, 1.003, .972), vec3(.99, 1., 1.02), notte); o += vec3(.006, .003, -.004) * (1. - l); vec2 u = vU - .5; o *= 1. - .3 * smoothstep(.32, .86, length(u * vec2(1.05, .95))); o += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 255.; gl_FragColor = vec4(o, 1.); }` };
+
+export async function creaEffetti(G) {
+  const q = G.q.nome, tex = figure(), nor = new Mucchio(G.scena, tex, q === 'bassa' ? 150 : q === 'media' ? 260 : 420, false), luc = new Mucchio(G.scena, tex, q === 'bassa' ? 60 : 130, true), segni = new Segni(G.scena, q === 'bassa' ? 260 : 700), quanto = q === 'bassa' ? .55 : q === 'media' ? .8 : 1, via = [], E = { nor, luc, segni }; luc.mat.uniforms.luce.value.setRGB(1, 1, 1);
+  const lontano = p => { const m = G.cam.matrixWorld.elements; return Math.hypot(p.x - m[12], (p.y ?? 0) - m[13], p.z - m[14]); }, quota = (x, z, y) => G.T.altezza(x, z, (y ?? 0) + .6);
+  // --- mattoncini
+  const base = { s0: .3, s1: 1, vita: 1, a: .4, f: 0, r: 0, gv: 0, peso: 0, aria: 1.5, c: [1, 1, 1] };
+  /** sbuffo generico. o: {n, c, a, s0, s1, vita, su, spinta, vx, vz, largo} */
+  E.sbuffo = (p, o = {}) => { if (lontano(p) > 90) return; const n = Math.max(1, Math.round((o.n || 4) * quanto)); for (let i = 0; i < n; i++) { const a = fra(0, 6.28), k = (o.spinta ?? .6) * fra(.3, 1), w = o.largo || .15; nor.metti({ ...base, x: p.x + fra(-w, w), y: (p.y ?? 0) + fra(0, w), z: p.z + fra(-w, w), vx: Math.cos(a) * k + (o.vx || 0), vy: (o.su ?? .5) * fra(.5, 1.2), vz: Math.sin(a) * k + (o.vz || 0), s0: (o.s0 ?? .25) * fra(.8, 1.2), s1: (o.s1 ?? 1.1) * fra(.8, 1.25), vita: (o.vita ?? 1) * fra(.75, 1.2), a: o.a ?? .3, c: o.c || [.75, .73, .7], r: a, gv: fra(-.7, .7), aria: o.aria ?? 1.8, peso: o.peso ?? 0 }); } };
+  E.polvere = (p, o = {}) => { const s = o.suolo || G.T.tipo(p.x, p.z), c = MOLLE[s] || [.66, .62, .55]; E.sbuffo(p, { c, ...o }); };
+  E.scintille = (p, n = 14, v) => { if (lontano(p) > 80) return; const y = quota(p.x, p.z, p.y) + .03; for (let i = 0; i < n * quanto; i++) { const a = fra(0, 6.28), k = fra(1.5, 6.5), c = fra(.55, 1); luc.metti({ ...base, x: p.x, y: Math.max(p.y ?? y, y + .1), z: p.z, vx: Math.cos(a) * k + (v?.x || 0) * .5, vy: fra(.8, 4.4), vz: Math.sin(a) * k + (v?.z || 0) * .5, s0: .2, s1: .1, vita: fra(.25, .75), a: 1, c: [4, 2.1 * c, .55 * c], f: 1, corre: true, lungo: 1.3, peso: .9, aria: .9, terra: y, nasce: .001 }); } };
+  E.schegge = (p, n = 10, c = [.75, .83, .85], v) => { if (lontano(p) > 60) return; const y = quota(p.x, p.z, p.y) + .02; for (let i = 0; i < n * quanto; i++) { const a = fra(0, 6.28), k = fra(.6, 3.6), s = fra(.05, .13), g = fra(.6, 1.1); nor.metti({ ...base, x: p.x + fra(-.2, .2), y: Math.max(p.y ?? y, y + .15), z: p.z + fra(-.2, .2), vx: Math.cos(a) * k + (v?.x || 0) * .5, vy: fra(.6, 3.2), vz: Math.sin(a) * k + (v?.z || 0) * .5, s0: s, s1: s, vita: fra(1.4, 3), a: .95, secco: true, c: c.map(x => x * g), f: 3, r: a, gv: fra(-14, 14), sfarfalla: fra(5, 13), peso: 1, aria: .5, terra: y, nasce: .001 }); } };
+  E.foglie = (p, n = 3, forza = 0) => { const y = quota(p.x, p.z, p.y) + .02; for (let i = 0; i < n; i++) { const a = fra(0, 6.28), g = fra(.6, 1.15), s = fra(.09, .16), v = caso() < .6; nor.metti({ ...base, x: p.x + fra(-.8, .8), y: p.y ?? y, z: p.z + fra(-.8, .8), vx: .35 + Math.cos(a) * (.2 + forza), vy: forza ? fra(.6, 1.6) : -.3, vz: Math.sin(a) * (.2 + forza), s0: s, s1: s, vita: fra(4, 7), a: .95, secco: true, c: v ? [.3 * g, .36 * g, .13 * g] : [.52 * g, .36 * g, .14 * g], f: 2, r: a, gv: fra(-2.5, 2.5), sfarfalla: fra(1.5, 4), dondola: a + .1, peso: .1, aria: .5, terra: y, nasce: .02 }); } };
+  // --- gomme, polvere, motore rovinato: chi sta vicino, a turno
+  const _p = new THREE.Vector3(), _v = new THREE.Vector3(), debiti = new WeakMap(); let vicini = [], tV = 0;
+  function ruote(v, dt) {
+    const t = v.telaio; if (!t) return; const C = t.comandi, va = Math.abs(t.v || 0); let D = debiti.get(v); if (!D) debiti.set(v, D = { f: [0, 0, 0, 0], m: 0 }); const lim = v === G.giocatore.auto ? 1 : .5, vel = t.b?.linvel?.() || { x: 0, z: 0 };
+    if (va > 1.5 || t.sgomma > .1) for (let i = 0; i < t.ruote.length; i++) { const w = t.ruote[i]; if (!w.tocca) continue; const s = cl((w.slitta || 0), 0, 1), molle = MOLLE[w.suolo]; if (s < .24 && !(molle && va > 3.5)) continue; _p.set(w.x, .02, w.z).applyQuaternion(v.q).add(v.pos); const larga = v.meta.larghezzaRuota || .17;
+      if (molle) { D.f[i] += dt * (cl(va / 9, 0, 1.6) * 7 + s * 14) * lim * quanto; while (D.f[i] > 1) { D.f[i]--; nor.metti({ ...base, x: _p.x + fra(-.15, .15), y: _p.y + .05, z: _p.z + fra(-.15, .15), vx: vel.x * .16 + fra(-.5, .5), vy: fra(.3, .9), vz: vel.z * .16 + fra(-.5, .5), s0: .35, s1: fra(1.4, 2.4) + va * .04, vita: fra(1, 1.9), a: .17 + .13 * cl(va / 15, 0, 1), c: molle, r: fra(0, 6.28), gv: fra(-.6, .6), aria: 1.3 }); } if (s > .5) segni.traccia(v.id * 8 + i, _p.x, quota(_p.x, _p.z, _p.y) + .012, _p.z, larga, .22 * s); }
+      else { segni.traccia(v.id * 8 + i, _p.x, quota(_p.x, _p.z, _p.y) + .012, _p.z, larga, .25 + .4 * s); if (s > .27 && (va > 3.5 || t.sgomma > .2)) { D.f[i] += dt * (6 + s * 22) * lim * quanto; while (D.f[i] > 1) { D.f[i]--; nor.metti({ ...base, x: _p.x + fra(-.1, .1), y: _p.y + .08, z: _p.z + fra(-.1, .1), vx: vel.x * .2 + fra(-.5, .5), vy: fra(.25, .8), vz: vel.z * .2 + fra(-.5, .5), s0: .28, s1: fra(1.5, 2.7), vita: fra(1.1, 2.2), a: .2 + .25 * s, c: [.86, .86, .87], r: fra(0, 6.28), gv: fra(-.7, .7), aria: 1.5 }); } } } }
+    const dan = t.danni ?? v.danni ?? 0; if (dan > .6 && v.meta.tipo !== 'bici') { D.m += dt * (3 + 11 * (dan - .6) / .4) * lim * quanto; const nero = cl((dan - .6) / .35, 0, 1); while (D.m > 1) { D.m--; const l = v.meta.lunghezza || 4, h = v.meta.altezza || 1.4; _p.set(fra(-.35, .35) * (v.meta.larghezza || 1.6) * .6, h * .58, v.nome === 'moto' || v.nome === 'vespa' ? 0 : l * .34).applyQuaternion(v.q).add(v.pos); const g = .62 - .5 * nero * fra(.8, 1); nor.metti({ ...base, x: _p.x, y: _p.y, z: _p.z, vx: vel.x * .25 + .25 + fra(-.2, .2), vy: fra(.9, 1.7), vz: vel.z * .25 + fra(-.2, .2), s0: .25, s1: fra(1.2, 2.3), vita: fra(1.4, 2.6), a: .22 + .3 * nero, c: [g, g, g * 1.02], r: fra(0, 6.28), gv: fra(-.8, .8), aria: .7, nasce: .15 }); } }
+  }
+  // --- eventi
+  const pt = d => d?.p?.x !== undefined ? d.p : d?.chi?.pos || d?.v?.pos || null, alto = (p, h) => _v.set(p.x, (p.y || 0) + h, p.z);
+  const EV = {
+    urtoAuto: d => { const p = pt(d), dv = d.dv ?? 3; if (!p) return; const vel = d.v?.telaio?.b?.linvel?.(); if (dv > 2.5) E.scintille(p, cl(dv * 2.2, 5, 34), vel); if (dv > 5) E.schegge(p, cl(dv * 1.4, 5, 24), undefined, vel); if (dv > 6) E.schegge(p, 5, [.12, .12, .13], vel); if (dv > 3.5) E.polvere(p, { n: cl(dv * .8, 3, 9), a: .28, s1: 1.7, spinta: 1.4, vita: 1.3 }); },
+    oggetto: d => { const p = pt(d), n = String(d.n || ''); if (!p) return; if (/siep|piant|vaso|fior|alber|cespug|oleandr/.test(n)) { E.foglie(alto(p, .5), 9, 1.6); E.schegge(alto(p, .3), 5, [.5, .3, .2]); } else { E.schegge(alto(p, .4), 8, [.45, .42, .38]); E.polvere(p, { n: 4 }); } },
+    colpito: d => { const p = pt(d); if (p) E.sbuffo(alto(p, fra(1.1, 1.5)), { n: d.danno > 15 ? 6 : 4, c: [.78, .74, .68], a: d.parato ? .12 : .24, s0: .1, s1: .55, vita: .5, spinta: 1.1, su: .25 }); }, stesa: d => { const p = pt(d); if (p) setTimeout(() => E.polvere(p, { n: 7, a: .24, s1: 1.2, largo: .5, su: .25, vita: 1.1 }), 330); }, investita: d => { const p = pt(d); if (p) E.polvere(p, { n: 6, a: .28, s1: 1.3 }); },
+    atterra: d => { const p = pt(d); if (p) E.polvere(p, { n: cl((d.v || 3) * .9, 2, 8), a: MOLLE[G.T.tipo(p.x, p.z)] ? .28 : .13, s1: .8, spinta: 1, su: .15, vita: .7 }); }, passo: d => { const p = pt(d); if (!p || (d.v || 0) < 3.4 || G.interni?.dentro) return; const c = MOLLE[d.suolo]; if (c) E.sbuffo(p, { n: 2, c, a: .2, s0: .12, s1: .6, vita: .7, spinta: .4, su: .3 }); }, entraAuto: d => { const v = d.v; if (!v || v.nome === 'bicicletta') return; const s = v.meta?.scarico; if (s) setTimeout(() => { if (v.pos) E.sbuffo(_p.set(...s).applyQuaternion(v.q).add(v.pos), { n: 4, c: [.7, .7, .72], a: .16, s0: .1, s1: .7, vita: 1.1, spinta: .3, su: .3 }); }, 700); }
+  }; for (const [k, f] of Object.entries(EV)) { const u = G.bus.su(k, d => f(d || {})); if (typeof u === 'function') via.push(u); }
+  let tF = 0; const VERDE = new Set(['prato', 'orto', 'natura', 'piazza', 'campo', 'bordo', 'vialetto']);
+  E.aggiorna = dt => {
+    const n = G.cielo?.notte ?? 0, l = nor.mat.uniforms.luce.value; l.setRGB(1.25, 1.18, 1.08).lerp(_c, n); if ((tV -= dt) < 0) { tV = .4; vicini = G.veicoli.tutti.filter(v => v.telaio && lontano(v.pos) < 65).slice(0, q === 'bassa' ? 4 : 9); } for (const v of vicini) ruote(v, dt); const A = G.giocatore?.auto; if (A && !vicini.includes(A)) ruote(A, dt);
+    if ((tF -= dt) < 0) { tF = fra(.5, 1.6) / quanto; const F = G.fuoco, a = fra(0, 6.28), d = fra(3, 13), x = F.x + Math.cos(a) * d, z = F.z + Math.sin(a) * d; if (!G.interni?.dentro && VERDE.has(G.T.tipo(x, z))) E.foglie({ x, y: quota(x, z, F.y) + fra(2, 4.5), z }, 1); if (A && Math.abs(A.telaio?.v || 0) > 8 && VERDE.has(G.T.tipo(A.pos.x, A.pos.z))) E.foglie({ x: A.pos.x, y: A.pos.y + .2, z: A.pos.z }, 3, 1.2); }
+    segni.aggiorna(dt); nor.aggiorna(dt, G.cam); luc.aggiorna(dt, G.cam);
+  }; const _c = new THREE.Color(.17, .17, .19);
+  // --- solo in alta
+  if (G.q.effetti) {
+    const R = G.renderer, w = innerWidth, h = innerHeight, comp = new EffectComposer(R, new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType })), ao = new N8AOPass(G.scena, G.cam, w, h), c = ao.configuration; c.aoRadius = 1.7; c.distanceFalloff = .7; c.intensity = 2.1; c.color = new THREE.Color(.05, .035, .03); c.halfRes = true; c.gammaCorrection = false; c.autoDetectTransparency = false; c.transparencyAware = false; ao.setQualityMode('Medium'); comp.addPass(ao); const gl = new UnrealBloomPass(new THREE.Vector2(w / 2, h / 2), .3, .35, .95); comp.addPass(gl); comp.addPass(new OutputPass()); const fine = new ShaderPass(FINE); comp.addPass(fine); E.passi = { ao, gl, fine, comp };
+    E.disegna = () => { const n = G.cielo?.notte ?? 0; gl.enabled = n > .08; gl.strength = .06 + .12 * n; gl.threshold = 1.05 - .1 * n; fine.uniforms.notte.value = n; comp.render(); }; E.ridimensiona = (w, h, s) => { comp.setPixelRatio(s); comp.setSize(w, h); fine.uniforms.passo.value.set(1 / (w * s), 1 / (h * s)); }; E.ridimensiona(w, h, R.getPixelRatio()); via.push(() => { comp.dispose(); ao.dispose?.(); gl.dispose(); });
+  }
+  E.togli = () => { for (const f of via) f(); nor.via(); luc.via(); segni.via(); tex.dispose(); if (G.effetti === E) G.effetti = null; }; G.effetti = E; return E;
+}

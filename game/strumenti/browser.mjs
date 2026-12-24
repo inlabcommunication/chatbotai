@@ -13,7 +13,7 @@ export async function servi(radice, extra = {}) {
 }
 /** const b = await apri({w,h,telefono}); b.pagina ...; await b.chiudi() */
 export async function apri(o = {}) {
-  const lascia = await posto(); process.on('exit', lascia);
+  const lascia = process.env.SUBITO ? () => { } : await posto(); process.on('exit', lascia);
   const br = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
   const ctx = await br.newContext({ viewport: { width: o.w || 1280, height: o.h || 720 }, deviceScaleFactor: o.dpr || 1, hasTouch: !!o.telefono, isMobile: !!o.telefono, locale: 'it-IT' });
   const pagina = await ctx.newPage(), errori = []; pagina.on('pageerror', e => errori.push('ERRORE ' + (e.stack || e).toString().slice(0, 600))); pagina.on('console', m => { if (m.type() === 'error') errori.push('console: ' + m.text().slice(0, 400)); });
