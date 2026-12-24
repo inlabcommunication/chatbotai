@@ -6,4 +6,4 @@ set -e; [ -n "$1" ] && ZIP=$(realpath "$1"); cd "$(dirname "$0")/../.."; mkdir -
 [ -x /tmp/gta/ov/bin/python ] || { python3 -m venv /tmp/gta/ov; /tmp/gta/ov/bin/pip -q install numpy scipy shapely pillow mapbox_earcut; }
 [ -d strumenti/mondo/dati/mondo ] || { mkdir -p strumenti/mondo/dati; tar -xJf strumenti/mondo/dati.tar.xz -C strumenti/mondo/dati; }
 if [ -n "$ZIP" ]; then T=$(mktemp -d); unzip -q -o "$ZIP" -d "$T"; C=$(find "$T" -name punti_foto.csv | head -1); [ -n "$C" ] || { echo "nello zip manca punti_foto.csv"; exit 1; }; mkdir -p foto_utente; cp -r "$(dirname "$C")"/. foto_utente/; rm -rf "$T"; fi
-echo "foto: $(ls foto_utente 2>/dev/null | grep -cE '^[A-Z]_[0-9]{3}_') (devono essere 104)"; node strumenti/prove/schede.mjs tutte | tail -1; echo "pronto"
+echo "foto: $(ls foto_utente 2>/dev/null | grep -cE '^[A-Z]_[0-9]{3}_') (devono essere 103)"; node strumenti/prove/schede.mjs tutte | tail -1; echo "pronto"

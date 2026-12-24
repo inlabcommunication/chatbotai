@@ -8,7 +8,7 @@
 import sys,json,csv,math,os,subprocess
 import numpy as np
 from PIL import Image,ImageDraw,ImageFont
-QUI=os.path.dirname(os.path.abspath(__file__)); FOTO=(os.environ.get('FOTO_VERE') or QUI+'/../../foto_utente').rstrip('/')+'/' # le foto dell'utente, fuori da git
+QUI=os.path.dirname(os.path.abspath(__file__)); CART=(os.environ.get('FOTO_VERE') or QUI+'/../../foto_utente').rstrip('/')+'/' # le foto dell'utente, fuori da git
 TAR=QUI+'/../prove/tarature/'
 D=json.load(open(QUI+'/pianta.json')); CASE={u['id']:u for u in D['case']}
 try: # le misure scritte nelle schede valgono anche qui
@@ -24,11 +24,11 @@ def terra(x,z):
 for N in NUOVE: # corpi che la carta non ha
     p=N['p']; n=len(p); A=sum(p[j][0]*p[(j+1)%n][1]-p[(j+1)%n][0]*p[j][1] for j in range(n)); y=N.get('y',max(terra(*q) for q in p)+.05); u=dict(dict(pt=3.4,pi=3.1,piani=1,par=.3),**{k:N[k] for k in('pt','pi','piani','par') if k in N},id=N['id'],p=p,k=N.get('k',[3]*n),giro=1 if A>0 else -1,y=y,ymin=y-1); u.update({a:v for a,v in SCH.get(str(N['id']),{}).items() if a in('piani','pt','pi','par')}); CASE[N['id']]=u; D['case'].append(u)
 FOTO={}
-for r in csv.DictReader(open(FOTO+'punti_foto.csv',encoding='utf-8-sig')):
+for r in csv.DictReader(open(CART+'punti_foto.csv',encoding='utf-8-sig')):
     FOTO[int(r['foto'])]=dict(x=(float(r['lon'])-16.9765)*KX,z=-(float(r['lat'])-40.609)*KZ,a=float(r['direzione_gradi']) if r['direzione_gradi'] else 0,file=r['file'],titolo=r['titolo'])
 ALTE={}
 def alta(n):
-    if n not in ALTE: ALTE[n]=Image.open(FOTO+''+FOTO[n]['file']).size[1]-TESTA
+    if n not in ALTE: ALTE[n]=Image.open(CART+''+FOTO[n]['file']).size[1]-TESTA
     return ALTE[n]
 def aperta(n): return math.degrees(2*math.atan(W/alta(n))) # apertura orizzontale
 def taratura(n):
@@ -39,7 +39,7 @@ class Camera:
         a,p=s.a,s.p; s.R=np.array([math.cos(a),0,math.sin(a)]); s.F=np.array([math.sin(a)*math.cos(p),math.sin(p),-math.cos(a)*math.cos(p)]); s.U=np.array([-math.sin(a)*math.sin(p),math.cos(p),math.cos(a)*math.sin(p)]); s.f=W/2/math.tan(s.fov/2); s.C=np.array([s.x,s.y,s.z])
     def proietta(s,x,y,z):
         d=np.stack([np.asarray(x,float)-s.x,np.asarray(y,float)-s.y,np.asarray(z,float)-s.z],-1); Z=d@s.F; Zs=np.where(Z>.05,Z,np.nan); return W/2+(d@s.R)/Zs*s.f, s.cy-(d@s.U)/Zs*s.f, Z
-def apri(n): return Image.open(FOTO+''+FOTO[n]['file']).convert('RGB').crop((0,TESTA,W,TESTA+H))
+def apri(n): return Image.open(CART+''+FOTO[n]['file']).convert('RGB').crop((0,TESTA,W,TESTA+H))
 def muri(u):
     n=len(u['p'])
     for j in range(n):

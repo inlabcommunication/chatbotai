@@ -61,7 +61,7 @@ Origine e rotazione vere in meta: `{pos:[x,z],rot,impronta:[[x,z],..] (poligono 
 ### Suoni — `risorse/suoni/*.mp3` + `suoni/indice.json`. `{suoni:{nome:[[file,inizio,durata],…varianti]}, cicli:{nome:[file,inizio,durata]}, motori:{famiglia:[[ciclo,scoppi al secondo]]}, radio, testi}`. Ogni mp3 comincia con uno schiocco a 0,1 s che serve a correggere il ritardo del browser. Si rifanno con `strumenti/suoni/musica.py` e `costruisci.py` (Python di `/opt/lavoro/suoni/venv`); prova: `node strumenti/prove/suoni.mjs`.
 
 ## Le foto vere dell'utente e come si leggono
-104 foto di Street View fatte dall'utente (`$FOTO=foto_utente/<ZONA>_<nnn>_<titolo>.jpg`, elenco `punti_foto.csv`). **Servono solo da guardare e misurare**: nel gioco non entra mai un loro pixel, ne' persone, targhe o marchi veri. Il paese del gioco deve assomigliare a queste foto, restando realistico.
+103 foto di Street View fatte dall'utente (`$FOTO=foto_utente/<ZONA>_<nnn>_<titolo>.jpg`, elenco `punti_foto.csv`). **Servono solo da guardare e misurare**: nel gioco non entra mai un loro pixel, ne' persone, targhe o marchi veri. Il paese del gioco deve assomigliare a queste foto, restando realistico.
 Python: `PY=/tmp/gta/ov/bin/python`. Tutto in metri del gioco.
 - Pianta con numeri di casa e di muro: `$PY -I strumenti/mondo/mappina.py uscita.png x0 z0 x1 z1 pxPerMetro muri`.
 - `$PY -I strumenti/mondo/foto_vere.py sopra 9,10 uscita.jpg`: la foto con sopra i muri della pianta (`casa/muro`, spigoli `casa.vertice` in rosso, righello dei pixel).

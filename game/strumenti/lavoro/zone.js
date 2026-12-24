@@ -5,7 +5,7 @@ export const meta = {
 }
 // Prima: bash strumenti/lavoro/prepara.sh foto.zip . Per lavorare su poche zone alla volta basta accorciare FILE in fondo.
 const S = '/tmp/gta', G = '/home/user/chatbotai/game'
-const COMUNE = z => `Lavori nel progetto ${G} (gioco 3D in three.js ambientato nel paese vero di Palagianello, TA). Scrivi in italiano. L'utente ha mandato 104 foto del paese e vuole che il gioco SOMIGLI A QUELLE FOTO restando realistico: chi ci abita deve riconoscere ogni via a colpo d'occhio. Il motore e' pronto e provato: tu descrivi case, pavimentazioni, alberi, lampioni e arredi della TUA zona in un file di schede, guardando le foto.
+const COMUNE = z => `Lavori nel progetto ${G} (gioco 3D in three.js ambientato nel paese vero di Palagianello, TA). Scrivi in italiano. L'utente ha mandato 103 foto del paese e vuole che il gioco SOMIGLI A QUELLE FOTO restando realistico: chi ci abita deve riconoscere ogni via a colpo d'occhio. Il motore e' pronto e provato: tu descrivi case, pavimentazioni, alberi, lampioni e arredi della TUA zona in un file di schede, guardando le foto.
 
 LA TUA ZONA
 ${z.testo}

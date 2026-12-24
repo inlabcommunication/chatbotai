@@ -15,7 +15,7 @@ L'utente è italiano, ha un'agenzia di comunicazione a cui il gioco fa pubblicit
 Vuole: realismo, persone vere, movimenti alla GTA, guida libera, auto da rubare, botte, il paese vero riconoscibile a colpo d'occhio. Non vuole: forme cubiche, pupazzi, cartoni, aspetto finto, paese vuoto, cose che si attraversano.
 
 ## 3. Cosa ha chiesto, in ordine
-1. **Il paese deve somigliare alle sue 104 foto**, restando realistico (vie, case, esterno dei negozi, a partire da VisionOttica Capone). È il lavoro grosso in corso: punto 5.
+1. **Il paese deve somigliare alle sue 103 foto**, restando realistico (vie, case, esterno dei negozi, a partire da VisionOttica Capone). È il lavoro grosso in corso: punto 5.
 2. **Le macchine**: ha scritto di guardare che macchine ci sono nel gioco, probabilmente non lo convincono. Fotografa tutti i 16 mezzi dentro il gioco vero (`risorse/auto/indice.json`), giudicali, migliora i più deboli, mostraglieli. Non ancora iniziato. Restano come vuole lui: Maggiolina rossa cabrio in piazza, `sportiva` e `toro` rarissime, moto custom vicino al Mixò. Forme riconoscibili, nomi di fantasia, niente marchi.
 3. **Interni dei negozi**: manderà foto dell'interno; quando arrivano, rifare `app/mondo/stanze-locali.js` (oggi le stanze sono più larghe delle facciate nuove).
 4. **Schermo nero** mentre si cammina, **retromarcia**, **telefono in gioco troppo piccolo**: corretti e consegnati in `e61a526`, aspettano la sua conferma su un telefono vero. Se lo schermo nero torna: texture compresse per la GPU e qualità di partenza più bassa sui telefoni (la causa era la memoria video dell'iPhone).
@@ -80,7 +80,7 @@ Se si rifanno i modelli dei luoghi: `luoghi_trame_piazza.py` DOPO `luoghi_trame.
 Le prove passate con la versione consegnata sono elencate in `RAPPORTO.md`.
 
 ## 8. Consegna
-- Pagina giocabile: il contenuto di `dist/sito/` (circa 175 file, 68 MB) come artifact privato. Limiti: 256 file e 64 MB per volta, 32 MB per file: la prima volta si carica in due giri (prima `index.html` e una parte, poi il resto), dopo solo i file cambiati. Tipi rifiutati: `.glb .gltf .bin .ktx2 .hdr .dat .data .glsl` (per questo i modelli sono JSON). Niente richieste verso altri siti; audio e schermo intero solo dopo un tocco.
+- Pagina giocabile: il contenuto di `dist/sito/` (circa 187 file, 73 MB) come artifact privato. Limiti: 256 file e 64 MB per volta, 32 MB per file: la prima volta si carica in due giri (prima `index.html` e una parte, poi il resto), dopo solo i file cambiati. Tipi rifiutati: `.glb .gltf .bin .ktx2 .hdr .dat .data .glsl` (per questo i modelli sono JSON). Niente richieste verso altri siti; audio e schermo intero solo dopo un tocco.
 - La pagina si apre solo a chi l'ha creata finché l'utente non la condivide.
 - A ogni consegna l'utente vuole: cosa c'è di nuovo, errori corretti, file cambiati, cosa è provvisorio, modelli mancanti, dipendenze esterne, prove fatte, problemi aperti.
 - Salvare spesso su questo ramo. Niente richieste di unione (pull request) se non le chiede.
