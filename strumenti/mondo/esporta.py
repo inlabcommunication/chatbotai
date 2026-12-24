@@ -16,7 +16,7 @@ def delta(a): return np.diff(a.astype(np.int64),prepend=0).astype(np.int64)
 def d32(a): return delta(np.asarray(a)).astype('int32')
 def d16(a): return (delta(a)&0xffff).astype('uint16')
 def terreno():
-    d=np.load(LAV+'dtm.npz'); H=d['H'].astype(float)-BASE; h=np.round(H*100).astype(int); dd=h.copy(); dd[:,1:]-=h[:,:-1]; dd[1:,0]-=h[:-1,0]
+    d=np.load(LAV+'dtm.npz'); from gravina import rimodella; H=rimodella(d['H'].astype(float),X0,Z0,S)-BASE; h=np.round(H*100).astype(int); dd=h.copy(); dd[:,1:]-=h[:,:-1]; dd[1:,0]-=h[:-1,0]
     v=pickle.load(open(LAV+'verde.pkl','rb')); scrivi('terreno',dict(H=dd.astype('int16'),natura=v['raster'].astype('uint8')),dict(x0=X0,z0=Z0,passo=S,nx=NX,nz=NZ,base=BASE,classi=v['classi']))
 CL=['asfalto','basole','cordolo','marciapiede','piazza','vialetto','sterrato','campo','prato','cemento','orto','natura','bordo']; RIAL={'cordolo','marciapiede','piazza'}; ALT=12
 def suolo():

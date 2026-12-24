@@ -1,7 +1,7 @@
 // Com'e' fatto davvero il paese: schede ricavate guardando le foto dell'utente (mai copiandone i pixel). Una zona per file; il formato e' spiegato in PROGETTO.md, "Schede del paese vero".
 // Ogni file esporta { case: {numeroCasa: scheda}, nuove: {numero da 9000 in su: {p: [[x,z]…], k: [3,1,2,1], …misure}}, suoli: [], recinti: [], oggetti: [], alberi: [], via: { oggetti: [], alberi: [], muri: [] } }
-import A from './zona-a.js'; import B from './zona-b.js'; import C from './zona-c.js'; import D from './zona-d.js'; import E from './zona-e.js'; import E2 from './zona-e2.js'; import F from './zona-f.js'; import G from './zona-g.js'; import H from './zona-h.js'; import I from './zona-i.js'; import L from './zona-l.js';
-const ZONE = { A, B, C, D, E, E2, F, G, H, I, L };
+import A from './zona-a.js'; import B from './zona-b.js'; import C from './zona-c.js'; import D from './zona-d.js'; import E from './zona-e.js'; import E2 from './zona-e2.js'; import F from './zona-f.js'; import G from './zona-g.js'; import H from './zona-h.js'; import I from './zona-i.js'; import L from './zona-l.js'; import S from './zona-s.js';
+const ZONE = { A, B, C, D, E, E2, F, G, H, I, L, S };
 export const VERI = new Map(), DOPPIE = [], NUOVE = [], SUOLI = [], RECINTI = [], OGGETTI = [], ALBERI = [], VIA = { oggetti: [], alberi: [], muri: [] };
 for (const [z, Z] of Object.entries(ZONE)) { for (const k in Z.case || {}) { if (VERI.has(+k)) DOPPIE.push(`${k} (${VERI.get(+k).zona} e ${z})`); VERI.set(+k, { ...VERI.get(+k), zona: z, ...Z.case[k] }); } for (const k in Z.nuove || {}) NUOVE.push({ id: +k, ...Z.nuove[k] }); SUOLI.push(...(Z.suoli || [])); RECINTI.push(...(Z.recinti || [])); OGGETTI.push(...(Z.oggetti || [])); ALBERI.push(...(Z.alberi || [])); VIA.oggetti.push(...(Z.via?.oggetti || [])); VIA.alberi.push(...(Z.via?.alberi || [])); VIA.muri.push(...(Z.via?.muri || [])); }
 /** il punto sta in una delle zone sgombrate a mano? (cosa = 'oggetti' | 'alberi' | 'muri') */

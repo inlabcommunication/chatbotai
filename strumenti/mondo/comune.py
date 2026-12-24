@@ -22,7 +22,7 @@ _d=None
 def quota(x,z):
     """quota (m s.l.m.) dal terreno a maglia di 5 m, bilineare"""
     global _d
-    if _d is None: d=np.load(LAV+'dtm.npz'); _d=(d['H'].astype(float),float(d['X0']),float(d['Z0']),float(d['S']))
+    if _d is None: from gravina import rimodella; d=np.load(LAV+'dtm.npz'); _d=(rimodella(d['H'].astype(float),float(d['X0']),float(d['Z0']),float(d['S'])),float(d['X0']),float(d['Z0']),float(d['S']))
     H,X0,Z0,S=_d; from scipy.ndimage import map_coordinates
     x=np.asarray(x,float);z=np.asarray(z,float); return map_coordinates(H,[(z-Z0).ravel()/S,(x-X0).ravel()/S],order=1,mode='nearest').reshape(x.shape)
 def osm():

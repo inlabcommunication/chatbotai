@@ -12,7 +12,7 @@ await p.P.evaluate(() => {
   /** un passo di gioco con tutti i controlli */
   const prima = { p: new V3(), rel: new V3(), yaw: 0, pit: 0, auto: null, st: '' }; let aria = 0, nPassi = 0; const tl = { cam: 0, camMax: 0 };
   window.controlla = (dt, o = {}) => {
-    const v0 = Math.hypot(P.vel.x, P.vel.z); const tt0 = performance.now(); G.passo(dt); T1.passo += performance.now() - tt0; nPassi++; const { x, y, z } = P.pos, a = P.auto, piedi = !a && !P.legato && !P.fila && !['entra', 'entra2', 'ruba', 'esce', 'posa'].includes(P.stato);
+    const v0 = Math.hypot(P.vel.x, P.vel.z); const tt0 = performance.now(); G.passo(dt); T1.passo += performance.now() - tt0; nPassi++; const { x, y, z } = P.pos, a = P.auto, piedi = !a && !P.nuota && !P.legato && !P.fila && !['entra', 'entra2', 'ruba', 'esce', 'posa'].includes(P.stato);
     if (![x, y, z].every(Number.isFinite)) { segna('NUMERO ROTTO', P.stato, prima.p.x, prima.p.z); P.metti(prima.p.x, prima.p.z); return; }
     if (piedi) {
       const q = { x, z }, gr = P.aTerra ? .4 : .42, d = U.respingi(q, .28, y, y + 1.6, gr, 1); if (d > .06) segna('dentro un solido', quale(x, z, y + gr, y + 1.6, .28), x, z, d);

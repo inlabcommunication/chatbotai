@@ -18,9 +18,10 @@ def unary_union(l): l=[val(g) for g in l if g is not None and not g.is_empty]; r
 def dif(a,b): return shapely.difference(val(a),val(b),grid_size=GS)
 def inter(a,b): return shapely.intersection(val(a),val(b),grid_size=GS)
 def uni(*g): return unary_union(g)
+import gravina; from shapely.geometry import Point
 t0=time.time(); archi,nuovo=pickle.load(open(LAV+'archi.pkl','rb')); B,BU,cor=pickle.load(open(LAV+'edifici.pkl','rb')); nd,W=osm()
 G=.02; pr=lambda g:set_precision(g,G) # griglia di 2 cm: tutto combacia
-BU=pr(BU.simplify(.08)); AREA=box(-717,-887,1141,2552)
+BU=pr(unary_union([p for p in pezzi(BU) if p.area>60 or not any(p.distance(Point(q))<1.5 for q in gravina.VIA)]).simplify(.08)); AREA=box(-717,-887,1141,2552)
 CENTRO=Polygon([(-330,-565),(-163,-565),(-163,-232),(-300,-228)]) # lastricato chiaro
 PONTI=[a for a in archi if a['t'].get('bridge') or a['t'].get('tunnel')]; vie=[a for a in archi if not a['t'].get('tunnel') and not a['t'].get('bridge')]
 def classe(a):

@@ -57,6 +57,8 @@ Per specie: nodi `<specie>_<n>_lod0` (≤ 2.500 triangoli), `_lod1` (≤ 500), `
 
 ### Luoghi — `risorse/luoghi/<nome>.json`
 Origine e rotazione vere in meta: `{pos:[x,z],rot,impronta:[[x,z],..] (poligono da togliere alle case generiche),urti:[scatole],porte:[..],luci:[..]}`. Nodi `vicino` e `lontano`.
+In piu' `pareti:[[x1,z1,x2,z2,y0,y1,raggio]..]` (muri di sbieco, coordinate del mondo) e `vasche:[{r:[x0,z0,x1,z1],y,bordo}]` (acqua dove si nuota, coordinate del luogo): `app/gioco/nuoto.js` stende il corpo e muove braccia e gambe a calcolo, si esce spingendo contro il bordo o con salta; prova: `strumenti/prove/nuoto.mjs`. Il ciglio della gravina lungo Via Antico Santuario e' rifatto in `strumenti/mondo/gravina.py` (vale per terreno e suolo); una casa della carta tolta li' va messa in `VIA`, altrimenti resta il buco della pianta nel prato.
+
 
 ### Suoni — `risorse/suoni/*.mp3` + `suoni/indice.json`. `{suoni:{nome:[[file,inizio,durata],…varianti]}, cicli:{nome:[file,inizio,durata]}, motori:{famiglia:[[ciclo,scoppi al secondo]]}, radio, testi}`. Ogni mp3 comincia con uno schiocco a 0,1 s che serve a correggere il ritardo del browser. Si rifanno con `strumenti/suoni/musica.py` e `costruisci.py` (Python di `/opt/lavoro/suoni/venv`); prova: `node strumenti/prove/suoni.mjs`.
 

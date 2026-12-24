@@ -1,6 +1,6 @@
 // Il protagonista: cammina, corre, salta, cade, sale e scende dalle auto, le ruba, fa a pugni, si siede.
 import * as THREE from 'three';
-import { Persona, movimento } from '../attori/persona.js';
+import { Persona, movimento } from '../attori/persona.js'; import { creaNuoto } from './nuoto.js';
 const cl = THREE.MathUtils.clamp, giro = a => Math.atan2(Math.sin(a), Math.cos(a)), _v = new THREE.Vector3(), _w = new THREE.Vector3(), sm = (a, b, x) => { x = cl((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 export async function creaGiocatore(G, nome = 'nico', opz = {}) {
   const P = { nome, pos: new THREE.Vector3(), r: Math.PI, v: 0, vel: new THREE.Vector3(), vy: 0, aTerra: true, stato: 'piedi', auto: null, salute: 100, giubbotto: 0, fiato: 1, ko: false, basso: false, bloccato: false, combo: 0, tColpo: 0, tInv: 0, raggio: .28, meta: null, eGiocatore: true };
@@ -11,7 +11,9 @@ export async function creaGiocatore(G, nome = 'nico', opz = {}) {
   const T = G.T, U = G.citta.urti;
   // ---------- a piedi
   function appoggio(x, z, y) { return Math.max(T.altezza(x, z, y, .5), U.sopra(x, z, y)); }
+  const nuoto = creaNuoto(G, P);
   function cammina(dt) {
+    if (nuoto.passo(dt)) return;
     const C = G.comandi, K = G.camera, blocco = P.bloccato || P.stato !== 'piedi' || P.colpendo; let vx = 0, vz = 0, vuole = 0; if (!blocco && C.forza > .06) { const a = K.yaw + Math.atan2(-C.mov.x, C.mov.y), corre = C.tenuto('corri') && P.fiato > .02 && !P.stanco; vuole = C.tenuto('piano') || C.forza < .55 ? 1.5 : corre ? 5.6 * (P.stanchezza ? 1 - P.stanchezza * .3 : 1) : 2.25; if (C.tocco && !corre && C.forza > .92) vuole = 3.7; if (P.guardia && vuole < 3) vuole = 1.5; vuole *= G.T.tipo(P.pos.x, P.pos.z) === 'natura' ? .93 : 1; vx = Math.sin(a) * vuole; vz = Math.cos(a) * vuole; P.dirVuole = a; }
     P.fiato = cl(P.fiato + (vuole > 4 ? -dt / (22 * (P.resistenza || 1)) : dt / 9), 0, 1); if (P.fiato < .03) P.stanco = true; if (P.fiato > .25) P.stanco = false; const acc = P.aTerra ? (vuole ? 13 : 16) : 2.2; if ((P.aTerra || vuole) && !(P.slancio && P.colpendo)) { P.vel.x += cl(vx - P.vel.x, -acc * dt, acc * dt); P.vel.z += cl(vz - P.vel.z, -acc * dt, acc * dt); }
     const v = Math.hypot(P.vel.x, P.vel.z); const bers = P.guardia && P.bersaglio && !P.bersaglio.ko ? P.bersaglio : null; if (bers) P.r += giro(Math.atan2(bers.pos.x - P.pos.x, bers.pos.z - P.pos.z) - P.r) * Math.min(1, dt * 12); else if (v > .25 && !P.colpendo) P.r = giro(P.r + cl(giro(Math.atan2(P.vel.x, P.vel.z) - P.r) * 11, -10, 10) * dt);
@@ -80,9 +82,9 @@ export async function creaGiocatore(G, nome = 'nico', opz = {}) {
   // ---------- pose e scene
   P.posa = (nome, o = {}) => { P.stato = 'posa'; P.vel.set(0, 0, 0); P.persona.muovi(0); if (o.x !== undefined) { P.pos.set(o.x, o.y ?? T.altezza(o.x, o.z), o.z); P.r = o.r ?? P.r; } P.persona.fai(nome, o); }; P.libera = () => { if (P.stato === 'posa') { P.stato = 'piedi'; P.persona.smetti(.25); } };
   P.aggiorna = dt => {
-    const C = G.comandi; if (P.stato === 'auto' && C.colpo('auto') && !P.bloccato) P.scendi(); else if (P.stato === 'piedi' && !P.bloccato && C.colpo('auto')) { const v = G.missioni?.autoVoluta?.(P.pos) || G.veicoli.vicina(P.pos, 3.6); if (v) P.sali(v); else G.bus.di('nienteAuto', {}); }
-    if (P.fila) P.fila(dt); else if (P.stato === 'auto') guida(dt); else if (P.legato) legato(dt); else if (P.stato === 'posa') { P.persona.muovi(0); } else if (P.stato === 'terra' || P.stato === 'ko') { const f = P.aTerra ? Math.exp(-dt * 3.2) : 1; P.vel.x *= f; P.vel.z *= f; P.v = 0; sposta(dt); P.persona.muovi(0); } else if (P.stato === 'scavalca') scala(dt); else { lotta(dt); cammina(dt); }
-    if (!P.legato && P.persona.g.scale.x < 0) P.persona.g.scale.x *= -1; const v = P.legato?.v || P.auto; if (v?.porta) P.portiere(v, dt); const g = P.persona.g; if (!P.auto && !P.legato) { g.position.copy(P.pos); g.rotation.set(0, P.r, 0); } P.persona.aggiorna(dt, 0);
+    const C = G.comandi; if (P.stato === 'auto' && C.colpo('auto') && !P.bloccato) P.scendi(); else if (P.stato === 'piedi' && !P.nuota && !P.bloccato && C.colpo('auto')) { const v = G.missioni?.autoVoluta?.(P.pos) || G.veicoli.vicina(P.pos, 3.6); if (v) P.sali(v); else G.bus.di('nienteAuto', {}); }
+    if (P.fila) P.fila(dt); else if (P.stato === 'auto') guida(dt); else if (P.legato) legato(dt); else if (P.stato === 'posa') { P.persona.muovi(0); } else if (P.stato === 'terra' || P.stato === 'ko') { const f = P.aTerra ? Math.exp(-dt * 3.2) : 1; P.vel.x *= f; P.vel.z *= f; P.v = 0; sposta(dt); P.persona.muovi(0); } else if (P.stato === 'scavalca') scala(dt); else { if (!P.nuota) lotta(dt); cammina(dt); }
+    if (!P.legato && P.persona.g.scale.x < 0) P.persona.g.scale.x *= -1; const v = P.legato?.v || P.auto; if (v?.porta) P.portiere(v, dt); const g = P.persona.g; if (!P.auto && !P.legato) { g.position.copy(P.pos); g.rotation.set(0, P.r, 0); } P.persona.aggiorna(dt, 0); nuoto.posa(dt);
   };
   return P;
 }

@@ -125,7 +125,7 @@ def costruisci(B):
         ombrellone(B,650.5,2258+.05,.06); ombrellone(B,655,2265.05,.06)
         B.urti+=[[x-.6,0,z-.6,x+.6,.8,z+.6] for x,z in ((650.5,2258),(654.5,2260),(650.8,2263),(655,2265))]
     # ---- piscina
-    x0,x1,z0,z1=646.7,661.3,2275.2,2280.4; B.piano(rett(x0+.1,x1-.1,z0+.1,z1-.1),.09,'acqua',passo=2.5); B.cornicione(rett(x0,x1,z0,z1)[::-1],0,[(.42,.05),(.42,.16),(.39,.19),(.03,.19),(-.02,.16),(-.02,.03)],'pietra',True); B.urto(x0,x1,z0,z1,0,.3)
+    x0,x1,z0,z1=646.7,661.3,2275.2,2280.4; B.piano(rett(x0+.1,x1-.1,z0+.1,z1-.1),.09,'acqua',passo=2.5); B.cornicione(rett(x0,x1,z0,z1)[::-1],0,[(.42,.05),(.42,.16),(.39,.19),(.03,.19),(-.02,.16),(-.02,.03)],'pietra',True); B.urto(x0,x1,z0,z1,0,.2) # nel meta c'e' anche vasche=[{r:[16.72,21.22,31.28,26.38],y:.09,bordo:.2}]: li' si nuota (app/gioco/nuoto.js)
     if not B.lod:
         for z in (2276.2,2276.75): B.tubo((x1-.2,.05,z),(x1-.15,.95,z),.022,'bianco'); B.tubo((x1-.15,.95,z),(x1+.35,.95,z),.022,'bianco'); B.tubo((x1+.35,.95,z),(x1+.4,.1,z),.022,'bianco')
     for i in range(6): lettino(B,647.6+i*2.3,2283.0,.06,0); 
