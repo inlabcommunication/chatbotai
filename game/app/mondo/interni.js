@@ -1,7 +1,7 @@
 // Gli interni: porte dei locali, stanze costruite quando si entra e buttate via quando si esce.
 // La stanza sta fuori dalla carta (stessi urti, stessa telecamera) ed e' disegnata su uno strato suo: da dentro il paese non costa niente al disegno, ma resta vivo.
 import * as THREE from 'three';
-import { Stanza, DENTRO } from './stanze.js'; import { STANZE } from './stanze-locali.js'; import { LOCALI } from './locali.js';
+import { Stanza, DENTRO } from './stanze.js'; import { STANZE, caratteriInsegne } from './stanze-locali.js'; import { LOCALI } from './locali.js';
 import { inviti } from '../gioco/inviti.js'; import { buio, parla, scegli } from '../gioco/aiuti.js'; import { puntoLibero } from '../gioco/luoghi.js'; import { Persona } from '../attori/persona.js'; import { AutoVista } from '../attori/auto.js';
 const PI = Math.PI, attesa = ms => new Promise(r => setTimeout(r, ms)), V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const NOMI = { casa: 'casa', ristorante: 'ristorante della Masseria Sacramento' }, FRASI = { mixo: 'Benvenuto da Mixò! Mettiti comodo, il bancone è tutto tuo.', capone: 'Benvenuto! Guarda pure con calma, gli occhiali sono tutti lì sulle pareti.', arteoro: 'Prego, entra. Il banco da lavoro è là in fondo, le cose belle sono in vetrina.', sublime: 'Ciao! La vetrina è fresca di oggi, fatti tentare.', diram: 'Dimmi tutto: che ti serve per la macchina?', paresteta: 'Ciao! Se cerchi qualcosa per i capelli sei nel posto giusto.', ristorante: 'Buonasera! Qui si cucina a vista: scegli il tavolo che ti piace.' };
@@ -65,7 +65,7 @@ export async function creaInterni(G) {
     async entra(id) {
       if (occupato || I.dentro === id) return I.dentro === id; const d = STANZE[id], q = posti[id], p = P(); if (!d || !q) return false; if (I.dentro) await I.esci({ svelto: true }); if (p.stato !== 'piedi') return false; occupato = true; const era = p.bloccato; p.bloccato = true; G.bus.di('porta', { id, apre: true }); const luce = await buio(G, .35); let ok = false;
       try {
-        const f = fotoStrada(id, d); pf.set(q.x + Math.sin(q.r) * 1.3, q.y, q.z + Math.cos(q.r) * 1.3); costruisci(id); I.dentro = id; I.soffitto = CY + d.h - .22; vista = { rt: f.rt, m: new THREE.Mesh(new THREE.PlaneGeometry(f.W, f.W / 2), new THREE.MeshBasicMaterial({ map: f.rt.texture, color: new THREE.Color(1.7, 1.65, 1.55) })) }; vista.m.position.set(CX, CY + 1.62, CZ + f.D); vista.m.rotation.y = PI; vista.m.layers.set(DENTRO); G.scena.add(vista.m);
+        await caratteriInsegne(); const f = fotoStrada(id, d); pf.set(q.x + Math.sin(q.r) * 1.3, q.y, q.z + Math.cos(q.r) * 1.3); costruisci(id); I.dentro = id; I.soffitto = CY + d.h - .22; vista = { rt: f.rt, m: new THREE.Mesh(new THREE.PlaneGeometry(f.W, f.W / 2), new THREE.MeshBasicMaterial({ map: f.rt.texture, color: new THREE.Color(1.7, 1.65, 1.55) })) }; vista.m.position.set(CX, CY + 1.62, CZ + f.D); vista.m.rotation.y = PI; vista.m.layers.set(DENTRO); G.scena.add(vista.m);
         const [x, z] = S.W(d.porta, d.p / 2 - 1.75); p.metti(x, z, PI, CY); p.persona.smetti?.(.01); strato(p.persona.g); G.camera.dietro(PI, .1); G.cam.layers.set(DENTRO); await Promise.all([immagini(), popola(id, d)]); riflessi(); aria(); G.renderer.shadowMap.needsUpdate = true; interne(id, d); ok = true; conta++; G.bus.di('interno', { id, dentro: true });
       } catch (e) { console.error('interni ' + id, e); pulisci(); const v = davanti(id); p.metti(v.x, v.z, q.r); G.camera.dietro(q.r); } finally { p.bloccato = era; occupato = false; } await luce(); return ok;
     },
@@ -75,6 +75,6 @@ export async function creaInterni(G) {
       if ((tGiro -= dt) < 0) { tGiro = .25; strato(p.persona.g); for (const o of G.scena.children) if (!o.isLight && Math.abs(o.position.x - CX) < 30 && Math.abs(o.position.z - CZ) < 30) strato(o); }
       for (const g of gente) if (g.mia && g.persona) g.persona.aggiorna(dt, 3);
     },
-    prova: () => ({ figli: G.scena.children.length, resti: G.scena.children.filter(o => o !== P().persona.g && Math.abs(o.position.x - CX) < 60 && Math.abs(o.position.z - CZ) < 60).length, urti: [...U.pezzi].filter(([k]) => typeof k === 'string' && STANZE[k.slice(1)]).reduce((a, [, s]) => a + s.size, 0), tri: S?.tri, pezzi: S?.g.children.length, sede: gente.map(p => [p.persona?.g.position.y - CY, p.pos.y - CY].map(v => +v.toFixed(2))), dentro: I.dentro, conta }), via() { pulisci(); }
+    prova: () => ({ figli: G.scena.children.length, resti: G.scena.children.filter(o => o !== P().persona.g && Math.abs(o.position.x - CX) < 60 && Math.abs(o.position.z - CZ) < 60).length, urti: [...U.pezzi].filter(([k]) => typeof k === 'string' && k[0] !== 'L' && STANZE[k.slice(1)]).reduce((a, [, s]) => a + s.size, 0), tri: S?.tri, pezzi: S?.g.children.length, sede: gente.map(p => [p.persona?.g.position.y - CY, p.pos.y - CY].map(v => +v.toFixed(2))), dentro: I.dentro, conta }), via() { pulisci(); }
   }; return I;
 }

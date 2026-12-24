@@ -1,7 +1,7 @@
 // La porta d'ingresso del gioco vero: schermata di caricamento, qualita' adatta al dispositivo, moduli, menu e giro dei fotogrammi.
 import { BASE, progresso } from './motore/caricatore.js'; import { qualitaConsigliata, QUALITA } from './motore/renderer.js'; import { creaMondo } from './nucleo.js'; import { accendi } from './moduli.js'; import { opzioni } from './gioco/salvataggio.js';
 const $ = s => document.querySelector(s), attesa = ms => new Promise(r => setTimeout(r, ms)), P = globalThis.__PACCHI, car = $('#carica'), barra = $('#carica .b i'), dove = $('#carica .q'), quanto = $('#carica .n'), testo = $('#carica .c');
-BASE.url = new URL('risorse/', document.baseURI).href;
+BASE.url = new URL('risorse/', document.baseURI).href; if (P) QUALITA.alta.texture = 512; // il file unico non contiene le immagini grandi
 // ---- schermata di caricamento: foto del paese che scorrono piano, consigli, barra che va solo avanti
 const FOTO = ['interfaccia/carica-1.webp', 'interfaccia/carica-2.webp', 'interfaccia/carica-3.webp', 'interfaccia/carica-4.webp'], CONSIGLI = [
   'La partita si salva solo dormendo nella tua stanza alla Masseria Sacramento.', 'Vicino al MiXò è parcheggiata una Milwaukee Custom. È lì apposta: sali e parti.',

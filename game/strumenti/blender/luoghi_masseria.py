@@ -97,6 +97,7 @@ def costruisci(B):
     # corpi alti dietro
     for a0,a1,b0,b1,hh in ((622.3,627,2266.3,2269.5,7.1),(640,644,2266.2,2269.6,6.9)):
         for p,q in (((a1,b0),(a0,b0)),((a0,b0),(a0,b1)),((a0,b1),(a1,b1)),((a1,b1),(a1,b0))): P=Parete(B,p,q,y+4.2); P.muro(hh-4.2,'tufo',[dict(u=P.L/2,v=.6,w=.9,h=1.3,nu=2)] if P.L>4.2 else [])
+        B.piano(rett(a0,a1,b0,b1),y+4.2,'tufo',su=False)  # il sotto: il corpo sporge di 20 cm dal muro, senza questo si vedeva il cielo
         g=[(a1,b0),(a0,b0),(a0,b1),(a1,b1)]; B.cornicione(g,y+hh,COPER,'pietra',True); B.piano(rett(a0,a1,b0,b1),y+hh+.04,'lastre')
     # tettoia bianca a sud
     B.scatola(626,631.6,y+2.95,y+3.15,2270,2275.2,'bianco',.03); [B.scatola(X-.12,X+.12,0,y+2.95,2274.8,2275.04,'tufo') for X in (626.3,631.3)]

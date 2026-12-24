@@ -1,6 +1,7 @@
-// Il traffico osservato senza disegno: node strumenti/prove/traffico.mjs [secondi]  -> esce con 1 se qualcosa non va
+// Il traffico osservato senza disegno: node strumenti/prove/traffico.mjs [secondi] [solo|gente|freno|forze]  -> esce con 1 se qualcosa non va
 import { pagina } from './pagina.mjs'; const s = +process.argv[2] || 150, t0 = Date.now(), solo = process.argv[3], p = await pagina('app/prova-traffico.js'), v = (f, ...a) => p.P.evaluate(([f, a]) => window[f](...a), [f, a]), di = (n, o) => console.log(n, JSON.stringify(o).slice(0, 2600)); let male = 0;
-console.log(JSON.stringify(await v('avvia', { x: -180, z: -222, moduli: solo === "gente" ? ["gente", "traffico"] : undefined })));
-if (solo !== 'freno') { const r = await v('osserva', s, [[-180, -222], [-120, -262], [-226, -300]]); const { peggio, dove, fermi, ...x } = r; di('traffico', x); for (const q of peggio) di(' tocca', q); di(' ruote', dove); for (const q of fermi) di(' ferma', q); if (r.toccate > 2 || parseFloat(r.ruoteMale.quota) > .6 || r.fermi.some(f => f.da > 60)) male++; }
-for (const c of ['piedi', 'auto']) { const r = await v('freno', c); di('freno', r); if (r.investiti) male++; }
+console.log(JSON.stringify(await v('avvia', { x: -180, z: -222, moduli: solo === "gente" ? ["gente", "traffico"] : ["traffico", "forze"] })));
+if (solo !== 'freno' && solo !== 'forze') { const r = await v('osserva', s, [[-180, -222], [-120, -262], [-226, -300]]); const { peggio, dove, fermi, ...x } = r; di('traffico', x); for (const q of peggio) di(' tocca', q); di(' ruote', dove); for (const q of fermi) di(' ferma', q); if (r.toccate > 2 || parseFloat(r.ruoteMale.quota) > .6 || r.fermi.some(f => f.da > 60)) male++; }
+if (solo !== 'forze') for (const c of ['piedi', 'auto']) { const r = await v('freno', c); di('freno', r); if (r.investiti) male++; }
+if (solo === 'forze') { const L = await v('arrivi', [[-180, -222], [-330, -210], [-120, -290], [-60, -400], [58, -273], [-222, -330], [-180, -222], [-20, -180]]); for (const q of L) console.log('arrivo', JSON.stringify(q)); if (L.filter(q => typeof q[3] !== 'number').length > 1) male++; }
 for (const e of p.errori.slice(0, 4)) console.log(e.slice(0, 500)); await p.chiudi(); console.log(male ? 'DA RIVEDERE' : 'TRAFFICO A POSTO', ((Date.now() - t0) / 1000).toFixed(0) + ' s'); process.exit(male ? 1 : 0);

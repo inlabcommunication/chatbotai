@@ -1,6 +1,8 @@
 // Una persona vera: corpo, vestiti tinti, movimenti registrati mescolati fra loro (fermo, cammina, corre, scatta) e azioni.
 import * as THREE from 'three'; import { applica } from '../motore/lucistrada.js';
 import { modello, copia } from '../motore/caricatore.js';
+/** oltre questa distanza le persone non fanno piu ombra (lo decide la qualita') */
+export const OMBRA = { lontano: 60 };
 const cl = THREE.MathUtils.clamp, SFERA = new THREE.Sphere(new THREE.Vector3(0, .95, 0), 1.7), SU = /spine_0[23]|neck|head|clavicle|arm_|hand_|thumb|index|middle|ring|pinky/;
 let ANIM = null; const tagliate = new Map();
 export async function preparaMovimenti() { if (ANIM) return ANIM; const m = await modello('persone/animazioni'); ANIM = { clip: new Map(m.animazioni.map(c => [c.name, c])), meta: m.meta.clip }; return ANIM; }
@@ -38,6 +40,7 @@ export class Persona {
   /** velocita in avanti e di lato (m/s) decidono il passo */
   muovi(v, lato = 0) { this.vel = v; this.lato = lato; }
   aggiorna(dt, d = 0) {
+    const om = d < OMBRA.lontano; if (om !== this.ombra) { this.ombra = om; this.g.traverse(n => { if (n.isMesh) n.castShadow = om; }); }
     // chi e' lontano si aggiorna meno spesso
     this.accumulo += dt; const ogni = d > 60 ? .12 : d > 30 ? .06 : 0; if (this.accumulo < ogni) return; dt = this.accumulo; this.accumulo = 0; const B = this.base, pesi = {}, v = Math.abs(this.vel), L = Math.abs(this.lato), via = this.azione && this.azione.v ? 1 : 0; let f = 0, S = 0;
     if (v < .08 && L < .08) pesi[this.guardia ? 'guardia' : B.fermo] = 1; else if (L > v) { pesi[this.lato > 0 ? 'passo_sx' : 'passo_dx'] = 1; } else if (this.vel < 0) pesi.indietro = 1; else { const vc = ANIM.meta[B.cammina].velocita, vr = ANIM.meta[B.corri].velocita, vs = ANIM.meta[B.scatta].velocita; if (v < vc * .45) { const k = cl(v / (vc * .45), 0, 1); pesi[this.guardia ? 'guardia' : B.fermo] = 1 - k; pesi[B.cammina] = k; } else if (v < vc * 1.25) pesi[B.cammina] = 1; else if (v < vr * .85) { const k = (v - vc * 1.25) / (vr * .85 - vc * 1.25); pesi[B.cammina] = 1 - k; pesi[B.corri] = k; } else if (v < vr * 1.12) pesi[B.corri] = 1; else { const k = cl((v - vr * 1.12) / (vs - vr * 1.12), 0, 1); pesi[B.corri] = 1 - k; pesi[B.scatta] = k; } }

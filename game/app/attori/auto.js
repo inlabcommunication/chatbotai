@@ -1,12 +1,19 @@
 // L'aspetto di un veicolo: carrozzeria tinta, ruote che girano, portiere, luci, ammaccature, versione lontana.
 import * as THREE from 'three';
-import { modello, copia, pacco } from '../motore/caricatore.js';
+import { modello, copia, pacco } from '../motore/caricatore.js'; import { applica } from '../motore/lucistrada.js';
 let SCHEDE = null; export const schede = async () => SCHEDE ||= await pacco('auto/indice');
 const vernici = new Map(), cl = THREE.MathUtils.clamp, _v = new THREE.Vector3(), _q = new THREE.Quaternion(); export const luciAuto = { notte: 0, semplice: false };
 let alone = null; function telaAlone() { if (alone) return alone; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 1, 32, 32, 31); g.addColorStop(0, '#fff'); g.addColorStop(.25, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return alone = new THREE.CanvasTexture(c); }
 const matAlone = new Map(); const luceMat = (k, col, s) => { let m = matAlone.get(k); if (!m) matAlone.set(k, m = new THREE.SpriteMaterial({ map: telaAlone(), color: new THREE.Color(col).multiplyScalar(s), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false })); return m; };
+/** sotto e di lato l'auto riflette la propria ombra, non la strada al sole: senza questo la vernice in basso sembra accesa */
+const sottoscocca = s => { applica(s); s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+{ vec3 wR=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix), wN=inverseTransformDirection(normal,viewMatrix); float oc=mix(.2,1.,smoothstep(-.4,.12,wR.y)), od=mix(.4,1.,smoothstep(-.75,.3,wN.y)); reflectedLight.indirectSpecular*=oc; reflectedLight.indirectDiffuse*=od;
+#ifdef USE_CLEARCOAT
+clearcoatSpecularIndirect*=oc;
+#endif
+}`); };
 /** vernice lucida: tiene i dettagli dipinti e le ombre del modello, cambia solo il colore. In qualita' bassa niente doppio riflesso. */
-function vernice(base, tinta, met = .35) { const k = base.uuid + tinta; let m = vernici.get(k); if (!m) { const o = { name: 'vernice', color: tinta, map: base.map || null, normalMap: base.normalMap || null, vertexColors: !!base.vertexColors, roughness: .34, metalness: met, envMapIntensity: 1.15 }; if (base.normalMap) o.normalScale = base.normalScale.clone(); m = luciAuto.semplice ? new THREE.MeshStandardMaterial({ ...o, roughness: .24 }) : new THREE.MeshPhysicalMaterial({ ...o, clearcoat: 1, clearcoatRoughness: .045 }); m.userData.base = base; vernici.set(k, m); } return m; }
+function vernice(base, tinta, met = .35) { const k = base.uuid + tinta; let m = vernici.get(k); if (!m) { const o = { name: 'vernice', color: tinta, map: base.map || null, normalMap: base.normalMap || null, vertexColors: !!base.vertexColors, roughness: .34, metalness: met, envMapIntensity: 1.15 }; if (base.normalMap) o.normalScale = base.normalScale.clone(); m = luciAuto.semplice ? new THREE.MeshStandardMaterial({ ...o, roughness: .24 }) : new THREE.MeshPhysicalMaterial({ ...o, clearcoat: 1, clearcoatRoughness: .045 }); m.onBeforeCompile = sottoscocca; m.customProgramCacheKey = () => 'vernice'; m.userData.base = base; vernici.set(k, m); } return m; }
 export class AutoVista {
   static async crea(nome, tinta) { const [m, S] = await Promise.all([modello('auto/' + nome), schede()]); return new AutoVista(nome, m, tinta ?? S[nome].tinte?.[Math.floor(Math.random() * (S[nome].tinte?.length || 1))]); }
   constructor(nome, m, tinta) {

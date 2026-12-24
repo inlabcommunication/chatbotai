@@ -45,9 +45,19 @@ const gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 // le immagini dei modelli passano da <img>, non da fetch(blob:), che la pagina pubblica potrebbe rifiutare
 gltf.register(parser => { parser.textureLoader = new THREE.TextureLoader(parser.options.manager); return { name: 'IMMAGINI_DA_IMG' }; });
 /** risorse/<nome>.json -> {scena, animazioni, meta}. La scena e' condivisa: usa copia() per metterla nel mondo piu volte. */
+/** lato massimo delle immagini dei modelli: lo decide la qualita' (i telefoni hanno poca memoria video) */
+export const LIMITI = { tutto: 4096, gruppi: {}, eroi: 4096 };
+export function limita(q) { if (q === 'bassa') Object.assign(LIMITI, { tutto: 512, gruppi: { kit: 1024, arredo: 1024, verde: 1024 }, eroi: 1024 }); else if (q === 'media') Object.assign(LIMITI, { tutto: 1024, gruppi: { kit: 2048, arredo: 1024 }, eroi: 1024 }); }
+async function stringi(scena, nome) {
+  const L = /^persone\/(nico|eroe)/.test(nome) ? LIMITI.eroi : LIMITI.gruppi[nome.split('/')[0]] || LIMITI.tutto, fatte = new Map(), lavori = []; if (L >= 4096) return;
+  scena.traverse(o => { if (!o.material) return; for (const m of [].concat(o.material)) for (const k in m) { const t = m[k], i = t?.isTexture && t.image; if (!i || !(i.width > L || i.height > L) || fatte.has(t)) continue; const f = L / Math.max(i.width, i.height), w = Math.max(1, Math.round(i.width * f)), h = Math.max(1, Math.round(i.height * f)); fatte.set(t, 1); lavori.push((async () => {
+    // senza premoltiplicare, se no i bordi delle foglie diventano neri; dove il browser non sa farlo si usa una tela (solo per le immagini senza trasparenza)
+    try { t.image = await createImageBitmap(i, { resizeWidth: w, resizeHeight: h, resizeQuality: 'high', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); } catch { if (m.alphaTest > 0 || m.transparent) return; const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(i, 0, 0, w, h); t.image = c; }
+    t.needsUpdate = true; })()); } }); await Promise.all(lavori);
+}
 export const modello = nome => unaVolta('m:' + nome, async () => {
   const p = await pacco(nome), g = await gltf.parseAsync(daBase64(p.dati).buffer, '');
-  cache.delete('p:' + nome); return { scena: g.scene, animazioni: g.animations, meta: p.meta || {}, nome };
+  await stringi(g.scene, nome); cache.delete('p:' + nome); return { scena: g.scene, animazioni: g.animations, meta: p.meta || {}, nome };
 });
 export const copia = m => clonaScheletro(m.scena || m);
 const immagini = new Map();

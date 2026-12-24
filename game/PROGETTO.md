@@ -56,7 +56,7 @@ Per specie: nodi `<specie>_<n>_lod0` (≤ 2.500 triangoli), `_lod1` (≤ 500), `
 ### Luoghi — `risorse/luoghi/<nome>.json`
 Origine e rotazione vere in meta: `{pos:[x,z],rot,impronta:[[x,z],..] (poligono da togliere alle case generiche),urti:[scatole],porte:[..],luci:[..]}`. Nodi `vicino` e `lontano`.
 
-### Suoni — `risorse/suoni/*.mp3` + `suoni/indice.json`.
+### Suoni — `risorse/suoni/*.mp3` + `suoni/indice.json`. `{suoni:{nome:[[file,inizio,durata],…varianti]}, cicli:{nome:[file,inizio,durata]}, motori:{famiglia:[[ciclo,scoppi al secondo]]}, radio, testi}`. Ogni mp3 comincia con uno schiocco a 0,1 s che serve a correggere il ritardo del browser. Si rifanno con `strumenti/suoni/musica.py` e `costruisci.py` (Python di `/opt/lavoro/suoni/venv`); prova: `node strumenti/prove/suoni.mjs`.
 
 ## Elenco animazioni
 Muoversi: fermo, fermo_2, fermo_donna, cammina, cammina_donna, cammina_anziano, corri, corri_donna, scatta, indietro, passo_sx, passo_dx, gira_sx, gira_dx, salto_su, salto_aria, salto_giu, scappa, impaurito, mani_in_alto, spinge.

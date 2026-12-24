@@ -35,9 +35,12 @@ function aggancio(R, x, z) {
   if (b) { const P = b.e.p.map(v => [v[0], v[1]]); b.versoA = [b.q, ...P.slice(0, b.i).reverse()]; b.versoB = [b.q, ...P.slice(b.i)]; b.d = m; } return b;
 }
 const lun = P => { let l = 0; for (let i = 1; i < P.length; i++) l += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); return l; };
-/** strada a piedi (marciapiedi e strisce) da un punto all'altro: elenco [x,z]. Parte e arriva dal tratto di marciapiede piu vicino, mai attraverso le case */
-export function percorsoPiedi(G, da, a) {
-  const R = G.rete, pn = R.pn, dritto = [[da.x, da.z], [a.x, a.z]]; if (Math.hypot(da.x - a.x, da.z - a.z) < 14) return dritto; const S = aggancio(R, da.x, da.z), F = aggancio(R, a.x, a.z); if (!S || !F) return dritto;
+/** si va dritti da un punto all'altro? (piazze e spiazzi) niente muri in mezzo; un albero o una panchina si scansano */
+function libera(G, da, a) { const d = Math.hypot(a.x - da.x, a.z - da.z), n = Math.ceil(d / .8); let c = 0, y = G.T.altezza(da.x, da.z); for (let i = 1; i < n; i++) { const x = da.x + (a.x - da.x) * i / n, z = da.z + (a.z - da.z) * i / n, h = G.T.altezza(x, z, y + .6); if (Math.abs(h - y) > .5) return false; y = h; if (G.citta.urti.respingi({ x, z }, .3, h, h + 1.6, .36, 1) > .02) { if (++c > 2) return false; } else c = 0; } return true; }
+/** strada a piedi (marciapiedi e strisce) da un punto all'altro: elenco [x,z]. Taglia dritto nelle piazze quando il giro e' assurdo. Parte e arriva dal tratto di marciapiede piu vicino, mai attraverso le case */
+export function percorsoPiedi(G, da, a) { const p = perMarciapiedi(G, da, a), d = Math.hypot(da.x - a.x, da.z - a.z); return d < 110 && p.length > 2 && lun(p) > d * 1.9 + 8 && libera(G, da, a) ? [[da.x, da.z], [a.x, a.z]] : p; }
+function perMarciapiedi(G, da, a) {
+  const R = G.rete, pn = R.pn, dritto = [[da.x, da.z], [a.x, a.z]]; if (Math.hypot(da.x - a.x, da.z - a.z) < 14) return dritto; const S = aggancio(R, da.x, da.z), F = aggancio(R, a.x, a.z); if (!S || !F || S.d > 22 || F.d > 22) return dritto;
   if (S.e === F.e) { const P = S.i <= F.i ? S.e.p.slice(S.i, F.i) : S.e.p.slice(F.i, S.i).reverse(); return [[da.x, da.z], S.q, ...P.map(v => [v[0], v[1]]), F.q, [a.x, a.z]]; }
   const fine = new Map([[F.e.a, lun(F.versoA)]]); if (!fine.has(F.e.b) || fine.get(F.e.b) > lun(F.versoB)) fine.set(F.e.b, lun(F.versoB)); const g = new Map(), da_ = new Map(), ap = [], ch = new Set(), h = i => Math.hypot(pn[i].x - a.x, pn[i].z - a.z); for (const [n, l] of [[S.e.a, lun(S.versoA)], [S.e.b, lun(S.versoB)]]) if (!g.has(n) || g.get(n) > l) { g.set(n, l); ap.push([l + h(n), n]); }
   let ok = -1, costo = 1e9; while (ap.length && ch.size < 5000) { let b = 0; for (let i = 1; i < ap.length; i++) if (ap[i][0] < ap[b][0]) b = i; const [f, i] = ap[b]; ap[b] = ap.at(-1); ap.pop(); if (f >= costo) break; if (ch.has(i)) continue; ch.add(i); if (fine.has(i) && g.get(i) + fine.get(i) < costo) { costo = g.get(i) + fine.get(i); ok = i; } for (const e of pn[i].v) { const j = e.a === i ? e.b : e.a, c = g.get(i) + e.l; if (ch.has(j) || (g.has(j) && g.get(j) <= c)) continue; g.set(j, c); da_.set(j, [i, e]); ap.push([c + h(j), j]); } }
