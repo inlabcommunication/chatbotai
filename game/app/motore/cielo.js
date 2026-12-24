@@ -12,7 +12,7 @@ void main(){ vec3 d=normalize(vD); float y=max(d.y,0.), c=dot(d,uSole);
  col=mix(col,uCaldo,pow(1.-y,7.)*pow(verso,2.2)*.95*(1.-uNotte));
  col+=uCaldo*(pow(max(c,0.),24.)*.35+pow(max(c,0.),180.)*.9)*(1.-uNotte);
  if(d.y>0.015){ vec2 q=d.xz/(d.y+.12)*1.15+vec2(uTempo*.004,uTempo*.002); float f=smoothstep(1.-uNuvole,1.35-uNuvole*.6,fbm(q)+.25*fbm(q*3.1)); float bordo=pow(max(c,0.),6.);
-  vec3 nu=mix(mix(uOriz*1.05,vec3(1.),.35),uCaldo*1.35,.25+.55*bordo)*(1.-uNotte*.93); nu*=1.-uCop*(.2+.34*fbm(q*1.7+9.)); col=mix(col,nu,f*smoothstep(.015,.16,d.y)*.85); }
+  float gonfio=smoothstep(.1,.75,f+.35*(fbm(q*2.3+4.)-.5)); vec3 nu=mix(mix(uOriz*.95,vec3(1.04),.3+.5*gonfio),uCaldo*1.35,.18+.55*bordo)*(1.-uNotte*.93); nu*=1.-uCop*(.2+.34*fbm(q*1.7+9.)); col=mix(col,nu,f*smoothstep(.015,.16,d.y)*.85); }
  if(uNotte>.02&&uCop<.6){ vec3 s=floor(d*230.); float st=step(.9972,h(s.xy+s.z*7.))*smoothstep(.02,.25,d.y); col+=vec3(.8,.88,1.)*st*uNotte*(.35+.65*h(s.zy)); float l=dot(d,uLuna); col+=vec3(.95,.97,1.)*(smoothstep(.99955,.9997,l)*1.6+pow(max(l,0.),900.)*.25)*uNotte; }
  col+=vec3(1.,.86,.66)*smoothstep(.99985,.99994,c)*uDisco*18.*(1.-uCop);
  gl_FragColor=vec4(col*uForza,1.);
@@ -21,15 +21,15 @@ void main(){ vec3 d=normalize(vD); float y=max(d.y,0.), c=dot(d,uSole);
  gl_FragColor.rgb+=(h(gl_FragCoord.xy+fract(uTempo))-.5)/255.;
 }`;
 const C = h => new THREE.Color(h);
-// chiavi lungo il giorno, per altezza del sole in gradi: colori lineari gia pronti
+// chiavi lungo il giorno, per altezza del sole in gradi: colori lineari gia pronti. Di giorno sono tarate sulle foto vere del paese: calce al sole circa 245, la stessa in ombra 165-180, asfalto in ombra 45
 const CHIAVI = [
   { a: -18, z: C('#04070f'), o: C('#0a1120'), c: C('#0c1526'), sole: C('#8fb0ff'), i: .0, amb: .24, esp: 1.5, neb: C('#0a1120') },
   { a: -7, z: C('#0e1a38'), o: C('#3a4468'), c: C('#8a5a5a'), sole: C('#ff9a5a'), i: .0, amb: .35, esp: 1.35, neb: C('#343d5c') },
   { a: -1, z: C('#23407c'), o: C('#a58a92'), c: C('#ff8a48'), sole: C('#ff8a45'), i: .35, amb: .6, esp: 1.15, neb: C('#9a8a92') },
   { a: 5, z: C('#2f5da6'), o: C('#e6bd93'), c: C('#ff9c4a'), sole: C('#ff9a4c'), i: 2.9, amb: .72, esp: 1.06, neb: C('#d9b797') },
-  { a: 15, z: C('#3169b4'), o: C('#e0ccb0'), c: C('#ffbe7c'), sole: C('#ffb873'), i: 4.3, amb: .8, esp: 1.0, neb: C('#d6c8b4') },
-  { a: 30, z: C('#2c68bd'), o: C('#c6d5e0'), c: C('#ffdca8'), sole: C('#ffe0ba'), i: 4.3, amb: 1.0, esp: .92, neb: C('#c3cfd8') },
-  { a: 60, z: C('#215fbd'), o: C('#b3d0ea'), c: C('#fff0d6'), sole: C('#fff3e2'), i: 4.6, amb: 1.1, esp: .85, neb: C('#bcd0e0') }];
+  { a: 15, z: C('#376eb8'), o: C('#e2d0b8'), c: C('#ffc286'), sole: C('#ffc083'), i: 4.3, amb: .9, esp: 1.06, neb: C('#d8ccba') },
+  { a: 30, z: C('#3370c0'), o: C('#cbdae6'), c: C('#ffe6c0'), sole: C('#ffeed8'), i: 4.5, amb: 1.1, esp: 1.06, neb: C('#c8d4dd') },
+  { a: 60, z: C('#2968be'), o: C('#c0d8ec'), c: C('#fff4e2'), sole: C('#fff8ee'), i: 4.7, amb: 1.2, esp: 1.03, neb: C('#c4d6e4') }];
 export function posizioneSole(ora, out = new THREE.Vector3()) {
   // giornata d'estate a 40.6 N: alba ~5.3, tramonto ~20.4; altezza massima ~72 gradi
   const t = (ora - 12.85) / 24 * Math.PI * 2, lat = 40.6 * Math.PI / 180, dec = 21 * Math.PI / 180;
@@ -59,9 +59,9 @@ export function creaCielo(scena, renderer, opz = {}) {
       const notte = 1 - sm(a, -9, 1); u.uNotte.value = notte; cielo.notte = notte; cielo.altezza = a; cielo.ora = ora;
       const lunare = a < -1; sole.color.lerpColors(A.sole, B.sole, f); sole.intensity = lunare ? .35 * notte : mix(A.i, B.i, f); if (lunare) sole.color.set('#9db8ff');
       k.d = lunare ? u.uLuna.value : dir; k.alto = Math.max(k.d.y, .09);
-      riemp.intensity = mix(A.amb, B.amb, f) * .28; riemp.color.copy(u.uZenit.value).lerp(C('#fff4e4'), .72); riemp.groundColor.set('#b89a72').multiplyScalar(mix(A.amb, B.amb, f));
+      const giorno = sm(a, 3, 26); riemp.intensity = mix(A.amb, B.amb, f) * .28 * (1 + 1.5 * giorno); riemp.color.copy(u.uZenit.value).lerp(C('#fff4e4'), .72); riemp.groundColor.set('#bfb09a').multiplyScalar(mix(A.amb, B.amb, f));
       scena.fog.color.lerpColors(A.neb, B.neb, f); cielo.esposizione = mix(A.esp, B.esp, f); if (cop > 0) { velo(scena.fog.color, cop * .85, .74); sole.intensity *= 1 - .9 * cop; riemp.intensity *= 1 + .8 * cop; } scena.fog.density = DENSA * (1 + 2.2 * cop); renderer.toneMappingExposure = cielo.esposizione;
-      if (Math.abs(ora - ultima) > .12 || Math.abs(cop - cop0) > .09) { ultima = ora; cop0 = cop; grigio(zAmb.value, u.uZenit.value, .78, 1.5); grigio(oAmb.value, u.uOriz.value, .55, 1.1); zAmb.value.r *= 1.06; zAmb.value.b *= .97; terra.material.color.set('#a08a6c').multiplyScalar(Math.max(.02, mix(A.amb, B.amb, f) * 1.05)); const n = pm.fromScene(sfera, .03, .1, 100); amb?.dispose(); amb = n; scena.environment = n.texture; scena.environmentIntensity = 1; }
+      if (Math.abs(ora - ultima) > .12 || Math.abs(cop - cop0) > .09) { ultima = ora; cop0 = cop; grigio(zAmb.value, u.uZenit.value, .78, 1.5); grigio(oAmb.value, u.uOriz.value, .55, 1.1); zAmb.value.r *= 1.06; zAmb.value.b *= .97; terra.material.color.set('#a89b88').multiplyScalar(Math.max(.02, mix(A.amb, B.amb, f) * 1.05)); const n = pm.fromScene(sfera, .03, .1, 100); amb?.dispose(); amb = n; scena.environment = n.texture; scena.environmentIntensity = 1 + .25 * giorno; }
       cielo.segui(cielo.centro); return cielo;
     },
     centro: new THREE.Vector3(),

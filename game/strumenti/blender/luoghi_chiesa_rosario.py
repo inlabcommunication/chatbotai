@@ -1,7 +1,7 @@
 # Chiesa Maria SS. del Rosario: rifatta sulle foto vere 23, 88, 89 (misure prese con le foto tarate: gronda a quota 27, spigolo 27,85, tamburi, gradoni, campanile alto 26 m). Coordinate mondo, quote vere.
 import sys; sys.path.insert(0,'/home/user/chatbotai/game/strumenti/blender')
 from luoghi_chiese_base import *
-IMP=[tuple(p) for p in json.load(open('/home/user/chatbotai/game/src/mappa.json'))['edifici'][45]['p']]
+IMP=[(15.0,17.7),(36.6,12.7),(41.2,12.4),(59.2,8.6),(60.4,7.9),(61.9,8.6),(62,10.4),(67.6,9.2),(68.8,14.4),(72.7,13.5),(75.3,24.6),(75.4,32.7),(64.4,38.6),(62.6,36.2),(36,42.4),(33.2,40.4)]   # edificio (casa 2161 della pianta) piu' sagrato e aiuole
 NW,SW=(40.6,15.2),(33.0,39.4); T_=((SW[0]-NW[0])/25.365,(SW[1]-NW[1])/25.365); I_=(T_[1],-T_[0])   # lungo il bordo verso la piazza; dentro
 W=lambda d,i:(NW[0]+T_[0]*d+I_[0]*i,NW[1]+T_[1]*d+I_[1]*i)
 EN=(.978,-.207); NN=(.207,.978); N_=lambda e,i:(NW[0]+EN[0]*e+NN[0]*i,NW[1]+EN[1]*e+NN[1]*i)
@@ -105,33 +105,43 @@ def costruisci(B):
         if not B.lod:
             for k in range(11): B.scatola(min(x,x+s*.1),max(x,x+s*.1),20+k*1.6,20.12+k*1.6,ZS[0],ZS[1],'ch_infissi')
     # ---- sagrato: pianale e quattro gradoni larghi paralleli alla gronda, cordolo verso strada
-    HW,HE,NNp=(15.8,18.3),(33.3,38.7),(41.0,13.3); Q=[HW,HE,W(26,3),W(-3.4,3),NNp]; lim=[(9,.9,F),(.9,-1.1,F-.15),(-1.1,-4.4,F-.30),(-4.4,-8.0,F-.45),(-8.0,-40,F-.60)]
+    HW,HE,NNp=(15.8,18.3),(33.3,38.7),(41.0,13.3); Q=[HW,HE,W(26,3),W(-3.4,3),NNp]; lim=[(9,.9,F),(.9,-1.1,F-.15),(-1.1,-4.4,F-.30),(-4.4,-8.0,F-.45),(-8.0,-17.5,F-.60),(-17.5,-40,F-.60)]
     for k,(i1,i0,y) in enumerate(lim):
         if k==0: pol=[W(-1.4,.9),W(24.6,.9),S_(4,.5),S_(36,.5),S_(36,3),W(14,9),N_(9,4),N_(4.6,1.2)]
         else: pol=taglia(taglia(Q,lambda p,i0=i0:dentro_(p)-i0),lambda p,i1=i1:i1-dentro_(p))
         if len(pol)<3: continue
-        B.piano(pol,y,'ch_lastre',passo=3.5); B.parete(giro_(pol),y-.16,y,'ch_lastre',True,tono=.72)
-        B.calpesta(pol,y,.5)
+        if k==5: # la punta scende dolce fino alla strada
+            yy=lambda x,z:F-.60-.055*max(0,-17.5-dentro_((x,z))); B.piano(pol,yy,'ch_lastre',passo=3.5)
+            for j in range(6): 
+                q=taglia(taglia(pol,lambda p:-17.5-j-dentro_(p)),lambda p:dentro_(p)+18.5+j)
+                if len(q)>2: B.calpesta(q,F-.60-.055*(j+.5),9)
+            continue
+        B.piano(pol,y,'ch_lastre',passo=3.5); B.parete(giro_(pol),y-.16,y,'ch_lastre',True,tono=.5)
+        B.calpesta(pol,y)
+        if k: B.calpesta(taglia(pol,lambda p,i1=i1:dentro_(p)-i1+.3),y+.075,9)
         for a,b in zip(pol,pol[1:]+pol[:1]): # fianchi fino a terra solo sui bordi esterni
             est_=lambda p:min(dist(p,HW,HE),dist(p,HW,NNp),dist(p,S_(3,.5),S_(37,.5)))<.12
             if est_(a) and est_(b): B.parete([a,b],16.9,y-.16,'ch_crema',verso=(sum(p[0] for p in pol)/len(pol),sum(p[1] for p in pol)/len(pol)))
-    B.blocco([W(4.2,2.7),W(12.9,2.7),W(12.9,7.3),W(4.2,7.3)],F,20.0,'ch_lastre','ch_lastre'); B.calpesta([W(4.2,2.7),W(12.9,2.7),W(12.9,7.3),W(4.2,7.3)],20.0)
+    B.blocco([W(4.2,2.7),W(12.9,2.7),W(12.9,7.3),W(4.2,7.3)],F,20.0,'ch_lastre','ch_lastre'); B.calpesta([W(4.2,2.7),W(12.9,2.7),W(12.9,7.3),W(4.2,7.3)],20.0); B.rampa(W(4.2,2.2),W(12.9,2.2),W(4.2,2.72),W(12.9,2.72),F,20.0,.08)
     # marciapiede basso lungo la strada (diagonale) e muretto con siepi a nord
     dv=(HE[0]-HW[0],HE[1]-HW[1]); L=math.hypot(*dv); dv=(dv[0]/L,dv[1]/L); fu=(-dv[1],dv[0]); n=6
     for k in range(n):
         t0,t1=L*k/n,L*(k+1)/n; q=[(HW[0]+dv[0]*t+fu[0]*w,HW[1]+dv[1]*t+fu[1]*w) for t,w in ((t0,0),(t1,0),(t1,1.35),(t0,1.35))]; y=lambda t:18.98-.0325*t
         B.f([p3(q[0],y(t0)),p3(q[1],y(t1)),p3(q[2],y(t1)-.02),p3(q[3],y(t0)-.02)],'ch_lastre',SU); B.f([p3(q[3],y(t0)-.02),p3(q[2],y(t1)-.02),p3(q[2],y(t1)-.6),p3(q[3],y(t0)-.6)],'ch_cemento',(fu[0],0,fu[1]))
+        if k<3: B.calpesta(q,y((t0+t1)/2)); B.calpesta([q[0],q[1],(q[1][0]+fu[0]*.35,q[1][1]+fu[1]*.35),(q[0][0]+fu[0]*.35,q[0][1]+fu[1]*.35)],F-.68)
     def aiuola(q,yt,h,cesp=(),tipo=0):   # q: rettangolo (a,b lato strada; c,d interno)
         inn=rientra(q,.22); B.parete(giro_(q),16.9,yt,'ch_cemento',True); 
         for i in range(4): j=(i+1)%4; B.f([p3(q[i],yt),p3(q[j],yt),p3(inn[j],yt),p3(inn[i],yt)],'ch_cemento',SU,tono=1.08)
         B.piano(inn,yt-.03,'ch_terra',passo=9); m0,m1=mix(inn[0],inn[3],.5),mix(inn[1],inn[2],.5); L=math.dist(m0,m1); n=max(1,round(L/4.2)); la=math.dist(inn[0],inn[3])*.78
-        for k in range(n): B.siepe(mix(m0,m1,(k+.04)/n),mix(m0,m1,(k+.96)/n),la,h*(.8+.4*((k*7)%3)/2),yt-.05,(tipo+k)%2*2,13)
+        for k in range(n): B.siepe(mix(m0,m1,(k+.04)/n),mix(m0,m1,(k+.96)/n),la,h*(.8+.4*((k*7)%3)/2),yt-.05,(tipo+k)%3%2,13)
         for t,ra,al in cesp: v=mix(m0,m1,t); B.cespuglio((v[0],yt,v[1]),ra,al,0,30)
         B.solido(q,yt-1.5,yt+h*.8)
     aiuola([(16.4,17.45),(36.6,13.3),(36.95,14.95),(17.6,18.95)],19.33,.55,((.12,.55,1.0),(.62,.7,1.35)))
     aiuola([N_(4.6,-1.0),N_(18.2,-1.0),N_(18.2,1.5),N_(4.6,1.5)],19.5,.5,((.2,.6,1.0),(.55,.6,1.0)),1)
     aiuola([S_(8,-3.4),S_(30,-3.4),S_(30,-2.0),S_(8,-2.0)],18.15,.55,(),1)
     # ---- urti
+    for k in range(5): t0,t1=.42+.116*k,.42+.116*(k+1); B.sottile(mix(HW,HE,t0),mix(HW,HE,t1),.25,17,F-.62+.15*min(4,k))
+    B.sottile(S_(4,.55),S_(36,.55),.25,16.5,F-.1)
     B.solido(B.arco(c1,2.4,0,2*pi,16),17,SOF); B.solido(B.arco(c2,3.85,0,2*pi,20),17,SOF); B.solido([W(2.4,3.0),W(4.15,3.0),W(4.15,7.5),W(2.4,7.5)],17,SOF); B.solido([W(4.5,4.2),W(5.35,4.2),W(5.35,4.8),W(4.5,4.8)],17,SOF)
     B.solido([N_(3.6,3.3),N_(18.4,3.3),(60,14),(68,14),(70,28),S_(36,2.5),S_(9.5,2.5),W(14,7.5),W(3,7.4)],17,SOF,.8); B.solido([(66.4,14.9),(72.6,13.8),(75,26.6),(68.6,28.4)],17,31); B.solido(bas,17,21.8); B.solido([(61.6,10.7),(67.4,9.6),(68.6,14.9),(62.5,16.2)],17,25.6); B.solido([(59.7,8.7),(62,8.7),(62,13.3),(59.7,13.3)],17,45)
 if __name__=='__main__': produci_mondo('chiesa_rosario',costruisci,(50,24),ROT,19.0,18.9,[list(p) for p in IMP],dict(sagrato=[[16.9,18.2],[33.2,37.6],[40.6,14.9]],nota='alzato rilevato dalle foto vere 23, 88, 89'))

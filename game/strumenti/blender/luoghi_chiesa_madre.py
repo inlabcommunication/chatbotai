@@ -105,11 +105,11 @@ def costruisci(B):
     B.scatola(xe-.18,xe-.02,pl,pl+.55,Z0,zl,k,.01); B.scatola(X1,xe-.02,pl,8.3,Z0,Z0+.16,k)
     B.coppi_fini=False; B.falda((xe+.35,8.3,zl+.25),(xe+.35,8.3,Z0-.1),(X1,8.95,Z0-.1),(X1,8.95,zl+.25),.12)
     # --- scalinata fra due ali di muro che scendono allargandosi
-    zp,zf=1.5,5.6; la=lambda z:2.0+.62*max(0,z-zp)/(zf-zp); N=11; pr=(zf-zp)/N; y0=.02
+    zp,zf=1.5,5.6; la=lambda z:2.0+.62*max(0,z-zp)/(zf-zp); N=12; pr=(zf-zp)/N; y0=q(0,zf)-.14
     B.scatola(-2.0,2.0,0,S,0,zp,'lastre',.02,senza='bz'); B.piani.append([-2.1,-.35,2.1,zp,S])
     for i in range(N):
         z=zp+pr*i; h=S-(S-y0)*(i+1)/(N+0); l=la(z+pr)
-        if i<N-1 and not B.lod: B.scatola(-l,l,max(-.4,h-.5),h,z,z+pr+.02,'lastre',.018,senza='bz',tono=B.rnd.uniform(.84,1.02)); 
+        if not B.lod: B.scatola(-l,l,max(-.4,h-.5),h,z,z+pr+.02,'lastre',.018,senza='bz',tono=B.rnd.uniform(.84,1.02)); 
         if i<N-1: B.piani.append([-l,z,l,z+pr,round(h,2)])
     if B.lod: B.f([(-2,S,zp),(2,S,zp),(la(zf),0,zf),(-la(zf),0,zf)],'lastre',(0,1,1))
     B.piani.reverse(); sp=.46

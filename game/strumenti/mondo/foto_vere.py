@@ -1,6 +1,7 @@
 # Le foto vere sopra la pianta vera: per leggere misure e posizioni (mai per copiare pixel nel gioco).
 #   sopra  N[,N…] uscita.jpg                     disegna sulla foto i muri della pianta: "casa/muro" al centro, pallini rossi = "casa.vertice"
 #   tara   N u=casa.vertice [u=casa.vertice …]   trova dove stava davvero la macchina foto: u = colonna (0-1440) dello spigolo nella foto; anche u,v=casa.vertice (v = riga 0-940, piede dello spigolo)
+#   tara   … 720,640=452/2                      il piede del muro 2 della casa 452 nella colonna 720 sta alla riga 640 (utile dove gli spigoli non si vedono: dice quanto e' lontano il muro)
 #   tara   42,43,44 42:955=458.3 44:1345=453.3 … piu' foto scattate dallo stesso punto insieme: molto piu' preciso, bastano pochi spigoli per foto
 #   muro   N casa muro uscita.jpg [px]           la facciata raddrizzata, con righello in metri: x da sinistra, y dal pavimento del piano terra; se la casa ha gia' una scheda, sopra si vedono i pezzi montati (celeste = aperture, viola = balconi, giallo = fasce e pezzi)
 # Le tarature stanno in strumenti/prove/tarature/NNN.json e valgono anche per confronto.mjs. Python: scratchpad/ov/bin/python -I
@@ -11,10 +12,11 @@ P=os.environ.get('PAESE','/tmp/claude-0/s/284494415429/scratchpad/paese/'); QUI=
 D=json.load(open(P+'pianta.json')); CASE={u['id']:u for u in D['case']}
 try: # le misure scritte nelle schede valgono anche qui
     SCH=json.loads(subprocess.run(['node',QUI+'/schede_json.mjs'],capture_output=True,text=True,check=True,cwd=QUI+'/../..').stdout); NUOVE,SCH=SCH['nuove'],SCH['case']
-    for k,v in SCH.items(): CASE[int(k)].update({a:v[a] for a in('piani','pt','pi','par') if a in v})
+    for k,v in SCH.items():
+        if int(k) in CASE: CASE[int(k)].update({a:v[a] for a in('piani','pt','pi','par') if a in v})
 except Exception as e: SCH={}; NUOVE=[]; print('schede non lette:',str(e)[:200])
 T=D['terra']; TH=np.array(T['h'],float).reshape(T['nz'],T['nx'])/100
-KX=111320*math.cos(math.radians(40.609)); KZ=110950; W,H,TESTA=1440,940,104; FOV=113 # angolo orizzontale di tutte le foto: trovato tarandone una decina coi palazzi (110-113), 90 gradi in verticale
+KX=111320*math.cos(math.radians(40.609)); KZ=110950; ALTA=2.05; W,H,TESTA=1440,940,104 # le foto hanno 90 gradi in verticale; la vista e' alta 940 punti in quasi tutte e 993 in 42-61 e 64-65 (li' se ne guardano i primi 940, ma il centro sta piu' in basso)
 def terra(x,z):
     fx=min(max((x-T['x0'])/T['passo'],0),T['nx']-1.001); fz=min(max((z-T['z0'])/T['passo'],0),T['nz']-1.001); i,j=int(fx),int(fz); u,w=fx-i,fz-j
     return (TH[j,i]*(1-u)+TH[j,i+1]*u)*(1-w)+(TH[j+1,i]*(1-u)+TH[j+1,i+1]*u)*w
@@ -23,14 +25,19 @@ for N in NUOVE: # corpi che la carta non ha
 FOTO={}
 for r in csv.DictReader(open(P+'zip/punti_foto.csv',encoding='utf-8-sig')):
     FOTO[int(r['foto'])]=dict(x=(float(r['lon'])-16.9765)*KX,z=-(float(r['lat'])-40.609)*KZ,a=float(r['direzione_gradi']) if r['direzione_gradi'] else 0,file=r['file'],titolo=r['titolo'])
+ALTE={}
+def alta(n):
+    if n not in ALTE: ALTE[n]=Image.open(P+'zip/'+FOTO[n]['file']).size[1]-TESTA
+    return ALTE[n]
+def aperta(n): return math.degrees(2*math.atan(W/alta(n))) # apertura orizzontale
 def taratura(n):
     f=f'{TAR}{n:03d}.json'; return json.load(open(f)) if os.path.exists(f) else {}
 class Camera:
     def __init__(s,n,k=None):
-        q=FOTO[n]; k=taratura(n) if k is None else k; s.n=n; s.x=q['x']+k.get('dx',0); s.z=q['z']+k.get('dz',0); s.a=math.radians(q['a']+k.get('gira',0)); s.p=math.radians(k.get('su',0)); s.fov=math.radians(k.get('fov',FOV)); s.y=terra(s.x,s.z)+k.get('h',2.5)
+        q=FOTO[n]; k=taratura(n) if k is None else k; s.n=n; s.x=q['x']+k.get('dx',0); s.z=q['z']+k.get('dz',0); s.a=math.radians(q['a']+k.get('gira',0)); s.p=math.radians(k.get('su',0)); s.fov=math.radians(k.get('fov',aperta(n))); s.cy=alta(n)/2; s.y=terra(s.x,s.z)+k.get('h',ALTA)
         a,p=s.a,s.p; s.R=np.array([math.cos(a),0,math.sin(a)]); s.F=np.array([math.sin(a)*math.cos(p),math.sin(p),-math.cos(a)*math.cos(p)]); s.U=np.array([-math.sin(a)*math.sin(p),math.cos(p),math.cos(a)*math.sin(p)]); s.f=W/2/math.tan(s.fov/2); s.C=np.array([s.x,s.y,s.z])
     def proietta(s,x,y,z):
-        d=np.stack([np.asarray(x,float)-s.x,np.asarray(y,float)-s.y,np.asarray(z,float)-s.z],-1); Z=d@s.F; Zs=np.where(Z>.05,Z,np.nan); return W/2+(d@s.R)/Zs*s.f, H/2-(d@s.U)/Zs*s.f, Z
+        d=np.stack([np.asarray(x,float)-s.x,np.asarray(y,float)-s.y,np.asarray(z,float)-s.z],-1); Z=d@s.F; Zs=np.where(Z>.05,Z,np.nan); return W/2+(d@s.R)/Zs*s.f, s.cy-(d@s.U)/Zs*s.f, Z
 def apri(n): return Image.open(P+'zip/'+FOTO[n]['file']).convert('RGB').crop((0,TESTA,W,TESTA+H))
 def muri(u):
     n=len(u['p'])
@@ -87,12 +94,21 @@ def tara(foto,coppie): # foto = una o piu' dello stesso punto: posizione, giro e
         a,b=s.split('='); n=foto[0]
         if ':' in a: n,a=a.split(':'); n=int(n)
         if n not in foto: raise SystemExit(f'la foto {n} non e\' fra quelle da tarare')
-        uv=[float(v) for v in a.split(',')]; casa,v=b.split('.'); p=CASE[int(casa)]['p'][int(v)]; pt.append((n,uv[0],uv[1] if len(uv)>1 else None,p[0],p[1],s))
-    m=len(foto); pri=np.array([0,0,0,FOV,2.5]+[0]*m); sig=np.array([2.5,2.5,5,1.5,.25]+[2]*m); K=lambda q,i:dict(dx=q[0],dz=q[1],gira=q[2],su=q[5+i],fov=q[3],h=q[4])
+        uv=[float(v) for v in a.split(',')]
+        if '/' in b: casa,j=b.split('/'); w=next(w for w in muri(CASE[int(casa)]) if w['j']==int(j)); pt.append((n,uv[0],uv[1],w,None,s)); continue # piede del muro in quella colonna: vale solo la riga
+        casa,v=b.split('.'); p=CASE[int(casa)]['p'][int(v)]; pt.append((n,uv[0],uv[1] if len(uv)>1 else None,p[0],p[1],s))
+    # la direzione scritta e' quasi sempre esatta (1-2 gradi), la macchina di Google sta a circa 2 m
+    m=len(foto); FOV=aperta(foto[0]); pri=np.array([0,0,0,FOV,ALTA]+[0]*m); sig=np.array([2,2,1.5,.7,.12]+[1.5]*m); K=lambda q,i:dict(dx=q[0],dz=q[1],gira=q[2],su=q[5+i],fov=q[3],h=q[4])
+    def punto(c,u,x,z): # vertice della casa, oppure dove il raggio della colonna u tocca il muro
+        if z is not None: return x,z
+        w=x; dx=(u-W/2)/c.f; D=np.array([c.F[0]*1+c.R[0]*dx,c.F[2]*1+c.R[2]*dx]); A=np.array([[D[0],-w['dx']],[D[1],-w['dz']]])
+        try: k=np.linalg.solve(A,np.array([w['a'][0]-c.x,w['a'][1]-c.z]))
+        except np.linalg.LinAlgError: return w['a']
+        return c.x+D[0]*k[0],c.z+D[1]*k[0]
     def res(q,tutto=True):
         C={n:Camera(n,K(q,i)) for i,n in enumerate(foto)}; r=[]
         for n,u,v,x,z,_ in pt:
-            U,V,Z=C[n].proietta([x],[terra(x,z)],[z]); r.append((U[0]-u)/4 if Z[0]>.05 else 500)
+            solo=z is None; x,z=punto(C[n],u,x,z); U,V,Z=C[n].proietta([x],[terra(x,z)+.1],[z]); solo or r.append((U[0]-u)/4 if Z[0]>.05 else 500)
             if v is not None: r.append((V[0]-v)/8 if Z[0]>.05 else 500)
         return np.array(r+list((q-pri)/sig)) if tutto else r
     mig=None
@@ -105,7 +121,7 @@ def tara(foto,coppie): # foto = una o piu' dello stesso punto: posizione, giro e
     for a in altre: json.dump({**{x:round(float(y),3) for x,y in K(mig.x,0).items()},'su':0,'da':foto[0]},open(f'{TAR}{a:03d}.json','w'))
     if altre: print('  stesso punto, stessa taratura (da controllare) anche per',altre)
     for n,u,v,x,z,s in pt:
-        i=foto.index(n); U,V,Z=Camera(n,K(mig.x,i)).proietta([x],[terra(x,z)],[z]); print(' ',s,'-> scarto',round(float(U[0]-u),1),'px', '' if v is None else f'v {float(V[0]-v):.1f}')
+        i=foto.index(n); c=Camera(n,K(mig.x,i)); x,z=punto(c,u,x,z); U,V,Z=c.proietta([x],[terra(x,z)+.1],[z]); print(' ',s,'-> scarto',round(float(U[0]-u),1),'px', '' if v is None else f'v {float(V[0]-v):.1f}')
 def muro(n,casa,j,S=60):
     c=Camera(n); u=CASE[casa]; w=next(w for w in muri(u) if w['j']==j); nx,nz=-w['dz'],w['dx']; y0=min(terra(w['a'][0]+nx*.4,w['a'][1]+nz*.4),terra(w['b'][0]+nx*.4,w['b'][1]+nz*.4))-u['y']-.6; y1=quote(u)-u['y']+u['par']+3.5; m=1.5; S=min(S,int(2000/(w['L']+2*m)))
     xs=np.arange(-m,w['L']+m,1/S); ys=np.arange(y1,y0,-1/S); X,Y=np.meshgrid(xs,ys); uu,vv,Z=c.proietta(w['a'][0]+w['dx']*X,u['y']+Y,w['a'][1]+w['dz']*X); A=np.asarray(apri(n)).astype(float); ok=(Z>.05)&(uu>=0)&(uu<W-1)&(vv>=0)&(vv<H-1); uu=np.where(ok,uu,0); vv=np.where(ok,vv,0); i=uu.astype(int); k=vv.astype(int); fu=(uu-i)[...,None]; fv=(vv-k)[...,None]; B=(A[k,i]*(1-fu)+A[k,i+1]*fu)*(1-fv)+(A[k+1,i]*(1-fu)+A[k+1,i+1]*fu)*fv; B[~ok]=30

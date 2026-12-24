@@ -9,12 +9,15 @@ def patina(nome,forza,verticale=True,grigio_=(.52,.50,.45)):  # sporco e colatur
     m=gf(R.normal(size=(n,n)),(n/9,n/50) if verticale else n/16,mode='wrap'); m/=m.std(); f=gf(R.normal(size=(n,n)),n/90,mode='wrap'); f/=f.std()
     w=(np.clip(m*.6+f*.35-.35,0,1.6)*forza)[...,None]; a=a*(1-w)+np.array(grigio_)*a.mean(-1,keepdims=True)*1.45*w; Image.fromarray((np.clip(a,0,1)*255).astype('uint8')).save(p)
 if 'conci' in sys.argv or len(sys.argv)<2:
-    conci('concio',11,.20,[.985,.92,.80],.028,1.0,[.88,.80,.67],4,512,512,macchie=.03); patina('concio',.07,True,(.62,.56,.46))      # chiesa e porta: conci piccoli e lisci (3 m)
-    conci('castel',11,.19,[.95,.855,.69],.038,1.0,[.83,.735,.58],4,512,512,macchie=.05); patina('castel',.13,True,(.60,.54,.44))        # castello: tufo sbiadito (3 m)
-    conci('muraglia',8,.17,[.97,.88,.745],.085,2.6,[.66,.58,.47],13,512,512,macchie=.09); patina('muraglia',.13,False,(.60,.55,.46))  # muro di contenimento (3 m)
-    intonaco('calce',[.93,.915,.875],1.25); patina('calce',.06)
+    conci('concio',11,.20,[.945,.855,.70],.030,1.0,[.83,.74,.59],4,512,512,macchie=.03); patina('concio',.04,True,(.62,.56,.46))      # chiesa e porta: conci piccoli e lisci (3 m)
+    conci('castel',11,.19,[.915,.795,.605],.038,1.0,[.79,.68,.51],4,512,512,macchie=.05); patina('castel',.05,True,(.60,.54,.44))        # castello: tufo sbiadito (3 m)
+    conci('muraglia',8,.17,[.95,.845,.68],.07,2.4,[.68,.58,.44],13,512,512,macchie=.09); patina('muraglia',.05,False,(.60,.55,.46))  # muro di contenimento (3 m)
+    intonaco('calce',[.965,.935,.875],1.1); patina('calce',.03)
     for n in ('concio','castel','calce'):
         a=np.asarray(Image.open(O+n+'_n.png').resize((256,256),Image.LANCZOS),float); a[...,:2]=127.5+(a[...,:2]-127.5)*.55; Image.fromarray(a.astype('uint8')).save(O+n+'_n.png')   # rilievo leggero: da lontano i giunti quasi spariscono
+# piede della muraglia: roccia consumata e imbiancata, senza corsi regolari
+g1=grigio(foto('Travertine009')); g1=(g1-g1.mean())/g1.std(); a=rumore(N,26); b=rumore(N,9); c3=np.abs(rumore(N,20)); cr=np.exp(-c3*9); h=.55*a+.35*b+.12*g1-1.0*cr
+salva('roccia',np.array([.95,.875,.74])*(1+.045*a+.04*b+.03*g1-.30*cr)[...,None]*np.array([1,1,1]),h,2.2,512,256)
 S1='/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf'; S2='/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf'
 def righe(d,x0,y0,w,h,L,car=S2,tinta=(120,104,84)):
     H=h/(len(L)+1)
@@ -43,7 +46,7 @@ for i,(a,b,e) in enumerate(C):
         w=j*math.pi/12; d.line((x+math.cos(w)*g*.24,y+math.sin(w)*g*.24,x+math.cos(w)*g*.97,y+math.sin(w)*g*.97),fill=b,width=int(1.6*k)); q=g*.93; d.ellipse((x+math.cos(w+.13)*q-4*k,y+math.sin(w+.13)*q-4*k,x+math.cos(w+.13)*q+4*k,y+math.sin(w+.13)*q+4*k),fill=b)
 for i,t in enumerate(('#e2a92b','#2c4f9e','#c22a30','#2f8f86','#e8e0cc','#d0406a')): d.rectangle((i*40*k,400*k,(i*40+40)*k,440*k),fill=t)   # tinte dei fiocchi
 im.resize((512,512),Image.LANCZOS).save(O+'scritta_porta_orologio_c.png')
-L=['concio','castel','muraglia','calce','scritta_chiesa_madre','scritta_porta_orologio']; s=Image.new('RGB',(6*300,600))
+L=['roccia'] if 0 else ['concio','castel','muraglia','calce','scritta_chiesa_madre','scritta_porta_orologio']; s=Image.new('RGB',(6*300,600))
 for i,n in enumerate(L):
     im=Image.open(O+n+'_c.png'); im.thumbnail((296,296)); s.paste(im,(i*300,0))
     if os.path.exists(O+n+'_n.png'): im=Image.open(O+n+'_n.png').resize((296,296)); s.paste(im,(i*300,300))

@@ -8,6 +8,7 @@ def asse(x):
         if a[0]<=x<=b[0]: t=(x-a[0])/(b[0]-a[0]); return a[1]+(b[1]-a[1])*t
     return ASSE[-1][1]
 PILE=[-420.5,-403,-385.5,-368,-350.5,-333,-315.5,-298]
+MAT.update({'viad':('viadoro',3,(1,1,1),.94,0),'mattoni':('mattoni',1.2,(1,1,1),.95,0),'legnogrigio':(None,1,(.115,.085,.06),.9,0),'ferrozinco':(None,1,(.25,.26,.26),.5,.5)})
 def costruisci(B):
     B.passo=3.4; m='viad'; SP=3.4; FO=-45; imp=-12.2  # imposta degli archi
     X0,X1=ASSE[0][0],ASSE[-1][0]
@@ -21,8 +22,8 @@ def costruisci(B):
             if not B.lod: # ghiera a conci
                 n=31; R=r+.95; q=lambda rr,an,w:W.p(L/2-rr*math.cos(an),imp+rr*math.sin(an),w)
                 for k in range(n):
-                    a0,a1=pi*k/n+.003,pi*(k+1)/n-.003; sp=.16 if k%2 else .11; t=B.rnd.uniform(.88,1.12)*1.05; am=(a0+a1)/2; cc=q((r+R)/2,am,0)
-                    for P in ([q(r,a0,sp),q(r,a1,sp),q(R,a1,sp),q(R,a0,sp)],[q(R,a0,0),q(R,a1,0),q(R,a1,sp),q(R,a0,sp)],[q(r,a0,-.1),q(r,a1,-.1),q(r,a1,sp),q(r,a0,sp)],[q(r,a0,0),q(R,a0,0),q(R,a0,sp),q(r,a0,sp)],[q(r,a1,0),q(R,a1,0),q(R,a1,sp),q(r,a1,sp)]): B.f(P,'pietra',sum(P,V((0,0,0)))/4-cc,None,t)
+                    a0,a1=pi*k/n+.003,pi*(k+1)/n-.003; sp=.13; t=B.rnd.uniform(.88,1.12)*1.05; am=(a0+a1)/2; cc=q((r+R)/2,am,0)
+                    for P in ([q(r,a0,sp),q(r,a1,sp),q(R,a1,sp),q(R,a0,sp)],[q(R,a0,0),q(R,a1,0),q(R,a1,sp),q(R,a0,sp)],[q(r,a0,-.1),q(r,a1,-.1),q(r,a1,sp),q(r,a0,sp)]): B.f(P,'pietra',sum(P,V((0,0,0)))/4-cc,None,t)
             if s>0: SU1=(W,L,r)
             else: # intradosso
                 W1,L1,r1=SU1; n=8 if B.lod else 24
@@ -49,14 +50,16 @@ def costruisci(B):
     N=[(x,asse(x)-LG) for x,_ in ASSE][::-1]; S=[(x,asse(x)+LG) for x,_ in ASSE]
     for path in (S,N):
         B.cornicione(path,-1.05,[(0,0),(.10,.02),(.16,.18),(.42,.42),(.46,.46),(.46,.80),(.36,.86),(.0,.88)],'pietra')
-        B.cornicione(path,-.2,[(.14,0),(.14,1.05),(.20,1.07),(.22,1.22),(.16,1.28),(-.28,1.28),(-.34,1.22),(-.32,1.07),(-.26,1.05),(-.26,0)],'pietra',tono=1.04)
+        B.cornicione(path,-.2,[(.14,0),(.14,.30),(-.28,.30),(-.28,.0)],'pietra'); B.cornicione(path,.72,[(.12,0),(.20,.03),(.21,.17),(.12,.26),(-.24,.26),(-.33,.17),(-.32,.03),(-.24,0)],'pietra',tono=1.04)   # zoccolo e copertina: in mezzo mattoni
         for (x0,z0),(x1,z1) in zip(path,path[1:]):
-            L=math.dist((x0,z0),(x1,z1)); W=Parete(B,(x0,z0),(x1,z1)); n=round(L/1.25)
+            L=math.dist((x0,z0),(x1,z1)); W=Parete(B,(x0,z0),(x1,z1)); n=round(L/1.7); [B.f([W.p(0,.08,w),W.p(L,.08,w),W.p(L,.74,w),W.p(0,.74,w)],'viad' if g>0 else 'mattoni',W.n*g) for w,g in ((.11,1),(-.25,-1))]
             if not B.lod:
-                for k in range(n): u=(k+.5)*L/n; W.box(u-.14,u+.14,-.98,-.62,.05,.40,'pietra',.05)
-                for k in range(round(L/5.8)): W.box(k*5.8+.1,k*5.8+.6,-.2,1.18,.06,.26,'pietra',.03); q=W.p(k*5.8+.35,.0,-.33); B.scatola(q.x-.05,q.x+.05,.35,.47,q.z-.03,q.z+.03,'luce') if k%2==0 and path is S else None
-            B.urti.append([round(min(x0,x1),2),0,round(min(z0,z1)-.25,2),round(max(x0,x1),2),1.1,round(max(z0,z1)+.25,2)])
-    B.piano([(x,z-.2) for x,z in S]+[(x,z+.2) for x,z in N],0,'lastre',passo=5)
+                for k in range(n): u=(k+.5)*L/n; W.box(u-.14,u+.14,-.98,-.62,.05,.40,'pietra')
+                for k in range(round(L/5.8)): W.box(k*5.8+.1,k*5.8+.6,-.2,.96,.06,.26,'pietra'); B.scatola(k*5.8+.1,k*5.8+.62,-.02,.96,-.38,-.2,'pietra',0,W.T); q=W.p(k*5.8+.35,.0,-.33); B.scatola(q.x-.05,q.x+.05,.35,.47,q.z-.03,q.z+.03,'luce') if k%2==0 and path is S else None
+            for y in (1.28,1.62): B.scatola(0,L,y-.055,y+.055,-.10,-.03,'legnogrigio',0,W.T)   # staccionata di legno sopra il parapetto
+            for k in range(round(L/2.9) if not B.lod else 0): u=(k+.5)*L/round(L/2.9); B.scatola(u-.055,u+.055,.96,1.72,-.03,.07,'legnogrigio',0,W.T)
+            B.urti.append([round(min(x0,x1),2),0,round(min(z0,z1)-.25,2),round(max(x0,x1),2),1.7,round(max(z0,z1)+.25,2)])
+    B.piano([(x,z-.2) for x,z in S]+[(x,z+.2) for x,z in N],0,'ghiaia',passo=5)
     B.luci=[[x,.5,round(asse(x)+LG-.4,1)] for x in range(-455,-285,24)]
     B.piani=[[a[0],min(a[1],b[1])-LG,b[0],max(a[1],b[1])+LG,0] for a,b in zip(ASSE,ASSE[1:])]
 produci('viadotto',costruisci,ORI,0,[],None,8.,extra=dict(asse=[[x-ORI[0],round(z-ORI[1],2)] for x,z in ASSE],larghezza=5.0,quota=31.0,nota='y=0 = piano di cammino; quota consigliata 31 (metri del gioco) = bordi della gravina; pile lunghe 45 m, le taglia il terreno; urti dei parapetti per tratti lunghi, meglio usare asse+larghezza'))

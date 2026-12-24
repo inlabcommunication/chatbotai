@@ -4,12 +4,12 @@ import sys; sys.path.insert(0,'/home/user/chatbotai/game/strumenti/blender')
 from luoghi_base import *
 ORI=(-210.3,-378.78); ROT=-.083; LO,MO=telaio(ORI,ROT); TV=terreno_vero(); Y0=TV(*ORI); qt=lambda x,z:TV(*MO(x,z))-Y0
 C='concio'; ZS=7.3
-LN,LS=(0,1.52,2.5),(.33,1.75,1.28)     # fornice: centro x, raggio, quota d'imposta (lato piazza, lato corso)
+LN,LS=(0,1.52,2.3),(.33,1.75,1.75)     # fornice: centro x, raggio, quota d'imposta (lato piazza, lato corso)
 CO=[(0,0),(.05,.02),(.08,.08),(.18,.14),(.18,.22),(0,.24)]
 def arco(cx,r,y,n,w=0): return [(cx-(r+w)*math.cos(pi*i/n),y+(r+w)*math.sin(pi*i/n)) for i in range(n+1)]
 def costruisci(B):
     B.passo=2.4; B.semplice=True; n=8 if B.lod else 16; G=-1.7
-    xo,xe=-1.95,1.89; f=lambda z:z/ZS; mz=lambda a,b,t:a+(b-a)*t; TW=1.42; TX=.05; TT=9.15; cx=TX
+    xo,xe=-1.95,1.89; f=lambda z:z/ZS; mz=lambda a,b,t:a+(b-a)*t; TW=1.42; TX=.05; TT=8.75; cx=TX
     # --- facciate con il foro dell'arco: N = parete vista dalla piazza (va da est a ovest), S = vista dal corso
     N=Parete(B,(xe,0),(xo,0)); S=Parete(B,(-2.18,ZS),(2.89,ZS))
     def faccia(W,sag,a,giro):
@@ -18,7 +18,7 @@ def costruisci(B):
         fo=[F[0],F[1]]+p if not giro else [F[0],F[1]]+p
         for t in triangola([(0,G-.0)]+[F[0]]+list(reversed(p))+[F[1]]+[(W.L,G)]+sag,[],B.passo if not B.lod else 99): B.f([W.p(*q) for q in t],C,W.n)
     # sul lato piazza il muro sale fino al timpano tondo; sopra, la torre un poco arretrata
-    faccia(N,[(N.L,4.55),(0,4.55)],LN,True); faccia(S,[(S.L,4.5),(0,4.5)],LS,False)
+    faccia(N,[(N.L,4.3),(0,4.3)],LN,True); faccia(S,[(S.L,5.0),(0,5.0)],LS,False)
     # anelli dell'arco in rilievo, imposte, cornicetta
     if not B.lod:
         for W,(ax,r,y),g in ((N,LN,1),(S,LS,0)):
@@ -30,10 +30,13 @@ def costruisci(B):
         t0,t1=k/K,(k+1)/K; P=lambda i,t:V((mz(A[i][0],Z[i][0],t),mz(A[i][1],Z[i][1],t),ZS*t))
         for i in range(n): m=P(i,(t0+t1)/2); B.f([P(i,t0),P(i+1,t0),P(i+1,t1),P(i,t1)],C,V((mz(LN[0],LS[0],(t0+t1)/2),mz(LN[2],LS[2],(t0+t1)/2)-.4,m.z))-m,None,.93)
         for i,s in ((0,1),(n,-1)): a,b=P(i,t0),P(i,t1); B.f([V((a.x,G,a.z)),V((b.x,G,b.z)),b,a],C,(s,0,0),None,.95)
+    # pavimento del passaggio (sotto la casa il terreno del gioco ha un buco): chianche sulla quota vera della strada
+    for k in range(5):
+        t0,t1=k/5,(k+1)/5; z0,z1=-.35+(ZS+.6)*t0,-.35+(ZS+.6)*t1; X=lambda z,s:LN[0]+(LS[0]-LN[0])*f(z)+s*(1.6+.3*f(z)); B.f([(X(z0,-1),qt(X(z0,-1),z0)+.03,z0),(X(z0,1),qt(X(z0,1),z0)+.03,z0),(X(z1,1),qt(X(z1,1),z1)+.03,z1),(X(z1,-1),qt(X(z1,-1),z1)+.03,z1)],'lastre',SU)
     # porticina chiusa sul fianco est
     if not B.lod: x=lambda z:mz(1.52,2.08,f(z)); B.f([(x(4.2)-.02,-1.2,4.2),(x(5.1)-.02,-1.3,5.1),(x(5.1)-.02,.85,5.1),(x(4.2)-.02,.95,4.2)],'cotto',(-1,0,0))
     # --- lato piazza: timpano tondo a mezza cupola sopra una cornice
-    N.fascia(0,N.L,4.42,CO,'profilo'); R=1.72; cy=4.66; k=8 if B.lod else 18; e=[(N.L/2+R*math.cos(pi*i/k),cy+R*.86*math.sin(pi*i/k)) for i in range(k+1)]
+    N.fascia(0,N.L,4.12,CO,'profilo'); R=1.68; cy=4.35; k=8 if B.lod else 18; e=[(N.L/2+R*math.cos(pi*i/k),cy+R*.86*math.sin(pi*i/k)) for i in range(k+1)]
     z1=.06; 
     for i in range(k): B.f([N.p(N.L/2,cy,z1),N.p(*e[i],z1),N.p(*e[i+1],z1)],C,N.n)
     # il guscio della mezza cupola va all'indietro fino alla torre
@@ -41,23 +44,24 @@ def costruisci(B):
         q=[N.p(*e[i],z1),N.p(*e[i+1],z1),N.p(N.L/2+(e[i+1][0]-N.L/2)*.90,cy+(e[i+1][1]-cy)*.96,-1.0),N.p(N.L/2+(e[i][0]-N.L/2)*.90,cy+(e[i][1]-cy)*.96,-1.0)]; B.f(q,'lastre',N.d*((e[i][0]+e[i+1][0])/2-N.L/2)+SU*((e[i][1]+e[i+1][1])/2-cy+.01))
     if not B.lod: N.curva(e,.16,z1-.02,z1+.10,'profilo')
     # terrazzino e fianchi della parte bassa
-    B.piano([(-2.18,ZS),(2.89,ZS),(xe,0),(xo,0)],4.5,'lastre',passo=9)
+    B.f([(-2.18,5.0,ZS),(2.89,5.0,ZS),(xe,4.3,.05),(xo,4.3,.05)],'lastre',SU)
+    for x0_,x1_,g in ((-2.18,xo,-1),(2.89,xe,1)): B.f([(x0_,3.5,ZS),(x0_,5.0,ZS),(x1_,4.3,0),(x1_,3.5,0)],C,(g,0,0))
     # --- torre
     a0,a1,b0,b1=cx-TW,cx+TW,.55,3.75; tr=lambda x,z:(x+z*.045,z); Q=[(cx-TW,3.75),(cx+TW,3.75),(cx+TW,.55),(cx-TW,.55)]
     ws=[Parete(B,Q[i],Q[(i+1)%4]) for i in range(4)]     # sud est nord ovest: la faccia sud col quadrante sta sul filo del corso
     Q=[(cx-TW+.28,ZS-.02),(cx+TW+.28,ZS-.02),(cx+TW,.55),(cx-TW,.55)]; ws=[Parete(B,Q[i],Q[(i+1)%4]) for i in range(4)]
     for i,W in enumerate(ws):
-        W.muro([(0,4.4),(W.L,4.4),(W.L,TT),(0,TT)],C)
+        W.muro([(0,4.3),(W.L,4.3),(W.L,TT),(0,TT)],C)
         if not B.lod:
             if i in(0,2):
                 for a in (0,W.L-.5):       # cantonali bugnati a fasce
-                    for j in range(16): v=4.55+j*.28; W.box(a,a+.5,v+.02,v+.27,0,.05,C,0,B.rnd.uniform(.92,1.03))
+                    for j in range(16): v=4.3+j*.28; W.box(a,a+.5,v+.02,v+.27,0,.05,C,0,B.rnd.uniform(.92,1.03))
             if i==2:
-                for u in (-.35,0,.35): W.box(W.L/2+u-.05,W.L/2+u+.05,7.55,7.68,0,.012,'buio')
+                for u in (-.35,0,.35): W.box(W.L/2+u-.05,W.L/2+u+.05,7.2,7.33,0,.012,'buio')
         W.box(.0,W.L,TT-.36,TT-.30,0,.05,'profilo')
     B.cornicione(Q,TT-.02,[(0,0),(.06,.0),(.09,.08),(.20,.14),(.20,.24),(0,.28)],'profilo',True); B.piano(Q,TT+.26,'lastre',passo=9)
     # quadrante a numeri romani sul lato del corso
-    W=ws[0]; r=.62; vc=8.02; u=W.L/2; k=10 if B.lod else 28; c=[(math.cos(2*pi*i/k),math.sin(2*pi*i/k)) for i in range(k)]
+    W=ws[0]; r=.62; vc=7.62; u=W.L/2; k=10 if B.lod else 28; c=[(math.cos(2*pi*i/k),math.sin(2*pi*i/k)) for i in range(k)]
     B.f([W.p(u+a*r,vc+b*r,.09) for a,b in c],'scritta',W.n,[(.25+a*.242,.75+b*.242) for a,b in c])
     if not B.lod: W.curva([(u+a*(r+.05),vc+b*(r+.05)) for a,b in c],.13,0,.13,'profilo',True)
     # parapetto basso e campaniletto a vela di taglio (lo si vede sottile dal corso, largo dalla piazza)
@@ -72,16 +76,16 @@ def costruisci(B):
         for a,b in (((-1.3,.7),(1.4,.7)),((-1.1,ZS-.15),(1.65,ZS-.15))): B.scatola(a[0],b[0],y,y+.32,a[1]-.09,a[1]+.09,C,.02,senza='b')
         B.tubo((vx,y+hv+.45,(z0+z1)/2),(vx,y+hv+1.15,(z0+z1)/2),.012,'ferro',4)
         # cornice ad arco ribassato sul lato del corso, sopra l'anello
-        S.curva([(2.18+LS[0]+2.15*math.sin(a),2.35+2.15*math.cos(a)-.12) for a in [(-1.12+2.24*i/18) for i in range(19)]],.10,0,.08,'profilo')
+        S.curva([(2.18+LS[0]+2.35*math.sin(a),3.05+2.35*math.cos(a)) for a in [(-1.05+2.1*i/20) for i in range(21)]],.10,-.03,.10,'profilo')
         # festone di centrini all'uncinetto teso sotto l'arco
-        zf=ZS+.12; X=[LS[0]-1.48+i*.592 for i in range(6)]; yf=lambda x:1.62-.16*(1-((x-LS[0])/1.75)**2); P=[(LS[0]-1.78+i*.356) for i in range(11)]
+        zf=ZS+.12; X=[LS[0]-1.48+i*.592 for i in range(6)]; yf=lambda x:1.85-.16*(1-((x-LS[0])/1.75)**2); P=[(LS[0]-1.78+i*.356) for i in range(11)]
         for a,b in zip(P,P[1:]): B.tubo((a,yf(a)+.29,zf),(b,yf(b)+.29,zf),.008,'ferro',3)
         for i,x in enumerate(X):
             r=.27; g=[(math.cos(2*pi*j/18),math.sin(2*pi*j/18)) for j in range(18)]; U=((.625,.875),(.875,.875),(.625,.625),(.875,.625),(.125,.375),(.375,.375))[i]; yc=yf(x); dz=.05*(-1)**i
             for s in (-1,1): B.f([(x+a*r,yc+b*r,zf+dz*b+s*.004) for a,b in g],'scritta',(0,0,s),[(U[0]+a*.12,U[1]+b*.12) for a,b in g])
             for j in (-1,0,1):
                 for h in range(2): c0=((i*3+j+h*2)%6+.5)*40/512; yy=yc-r-.02-h*.1-(.06 if j==0 else 0); xx=x+j*.09; w=.035; Pp=[(xx,yy,zf),(xx-w,yy-.05,zf),(xx,yy-.1,zf),(xx+w,yy-.05,zf)]; [B.f(Pp,'scritta',(0,0,s),[(c0,.18)]*4) for s in (-1,1)]
-        for s in (-1,1): B.tubo((LS[0]+s*1.70,1.9,ZS),(LS[0]+s*1.70,1.9,zf+.02),.02,'ferro',4)
+        for s in (-1,1): B.tubo((LS[0]+s*1.70,2.12,ZS),(LS[0]+s*1.70,2.12,zf+.02),.02,'ferro',4)
     # --- le due case ai lati (stesso corpo nella pianta): intonaco di calce, porte rosso mattone su Via Sansonetti
     def casa(pol,h,m,fori,par=.45):
         for i in range(len(pol)):
@@ -104,18 +108,20 @@ def costruisci(B):
     D=lambda u,w=.95,h=2.3,v=-1.38,m1='mattone':dict(u=u,v=v,w=w,h=h,prof=.18,stile='porta',m1=m1); Fi=lambda u,v=3.4,p=1,w=.95,h=1.45:dict(u=u,v=v,w=w,h=h,prof=.2,pers=p,nu=2)
     ov=[(-2.18,ZS),(-2.73,13.96),(-8.77,14.04),(-8.85,7.44)]; es=[(2.92,13.4),(2.89,ZS),(10.78,6.8),(10.82,13.31)]
     giro=lambda p:p if sum(p[i][0]*p[(i+1)%len(p)][1]-p[(i+1)%len(p)][0]*p[i][1] for i in range(len(p)))<0 else p[::-1]
-    casa(giro([(-2.73,13.96),(-2.18,ZS),(-8.85,7.44),(-8.77,14.04)]),6.05,'calce',LATO(giro([(-2.73,13.96),(-2.18,ZS),(-8.85,7.44),(-8.77,14.04)]),{'s':[D(1.6),D(4.5,1.0,2.35),Fi(1.6),Fi(4.4)],'e':[Fi(3.4,3.5,0,.7,1.0),D(4.9,.9,2.2,-1.36)],'n':[]}))
-    casa(giro([(2.92,13.4),(2.89,ZS),(10.78,6.8),(10.82,13.31)]),5.85,'intonaco',LATO(giro([(2.92,13.4),(2.89,ZS),(10.78,6.8),(10.82,13.31)]),{'s':[D(2.0),D(6.0,1.1,2.4),Fi(2.0),Fi(5.9)],'o':[D(2.6,1.0,2.35,-1.1),Fi(1.2,1.0,0,.4,.5),Fi(1.6,3.4,0,.8,1.1)],'n':[]}))
+    casa(giro([(-2.73,13.96),(-2.18,ZS),(-8.85,7.44),(-8.77,14.04)]),6.05,'calce',LATO(giro([(-2.73,13.96),(-2.18,ZS),(-8.85,7.44),(-8.77,14.04)]),{'s':[D(1.5),D(5.0,1.05,2.35),Fi(1.6),Fi(4.6)],'e':[Fi(3.4,3.5,0,.7,1.0),D(4.9,.9,2.2,-1.36)],'n':[]}))
+    casa(giro([(2.92,13.4),(2.89,ZS),(10.78,6.8),(10.82,13.31)]),5.85,'intonaco',LATO(giro([(2.92,13.4),(2.89,ZS),(10.78,6.8),(10.82,13.31)]),{'s':[D(2.0),D(6.0,1.1,2.4),Fi(2.0),Fi(5.9)],'o':[D(3.3,1.0,2.3,-1.05),Fi(1.9,.25,0,.35,.5),Fi(2.3,3.3,0,.8,1.1)],'n':[]}))
     for k,i in prima.items():      # infissi e persiane di queste case: rosso mattone, come nelle foto
         if k in B.F: B.F.setdefault('mattone',[]).extend(B.F[k][i:]); B.F[k]=B.F[k][:i]
         if not B.F.get(k): B.F.pop(k,None)
     # corpi di raccordo dietro le case di piazza: solo muri verso l'alto e tetti
     for p,h in (([(-3.71,-.01),(xo,0),(-2.18,ZS),(-8.85,7.44),(-9.2,7.0),(-5.84,4.6),(-3.74,3.8)],5.9),([(xe,0),(1.89,3.6),(3.97,3.8),(6.78,4.75),(8.88,6.1),(10.78,6.8),(2.89,ZS)],4.5)):
         p=giro(p); 
-        for i in range(len(p)): W=Parete(B,p[i],p[(i+1)%len(p)]); W.muro([(0,G),(W.L,G),(W.L,h),(0,h)],'calce') if W.L>.3 and not (abs(W.d.z)>.9 and abs(W.p(W.L/2,0).x)<2.3 and h<5) else None
+        for i in range(len(p)): W=Parete(B,p[i],p[(i+1)%len(p)]); W.muro([(0,G),(W.L,G),(W.L,h),(0,h)],'calce',[dict(u=W.L*.55,v=3.35,w=.6,h=1.0,prof=.18,nu=2,dav=1)] if W.n.z<-.9 and h>5 and W.L<2.5 else []) if W.L>.3 and not (abs(W.d.z)>.9 and abs(W.p(W.L/2,0).x)<2.3 and h<5) else None
         B.piano(p,h,'lastre',passo=9)
     if not B.lod: # gradini e pensilina della porta sulla parete est del corso
-        for i in range(2): B.scatola(2.35+i*.27,2.92,-1.7,-1.42+i*.16,9.9,11.7,'lastre',.02,senza='xb')
+        for i in range(2): B.scatola(2.35+i*.27,2.92,-1.75,-1.3+i*.17,9.8,11.4,'lastre',.02,senza='b')
+        for i in range(6): a,b=[pi/2*j/6 for j in (i,i+1)]; q=lambda t:(2.9-.95*math.sin(t),1.55+.32*math.cos(t)); B.f([(q(a)[0],q(a)[1],9.9),(q(b)[0],q(b)[1],9.9),(q(b)[0],q(b)[1],11.3),(q(a)[0],q(a)[1],11.3)],'cotto',(-.3,1,0)); B.f([(q(a)[0],q(a)[1]-.03,9.9),(q(b)[0],q(b)[1]-.03,9.9),(q(b)[0],q(b)[1]-.03,11.3),(q(a)[0],q(a)[1]-.03,11.3)],'ferro',(.3,-1,0))
+        for z in (9.95,11.25): B.tubo((1.98,1.56,z),(2.9,1.15,z),.018,'ferro',4)
     # urti: solo i due lati del passaggio
     for u in ((-3.7,-1.52,0,ZS,-3,9),(1.55,3.0,0,3.7,-3,9),(1.8,3.0,3.7,ZS,-3,9),(-8.8,-2.45,ZS,14,-3,6.4),(-9,-3.6,4.7,ZS,-3,6),(2.9,10.8,6.8,13.35,-3,6.3),(2.9,8.6,4.6,6.8,-3,4.5)): B.urto(*u)
     B.luci=[[-1.2,1.9,3.6],[1.75,1.7,ZS+.6]]

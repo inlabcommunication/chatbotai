@@ -3,7 +3,7 @@
 import sys; sys.path.insert(0,'/home/user/chatbotai/game/strumenti/blender')
 from luoghi_base import *
 QUOTA=14.47; ORI=(319.7,47.0); ROT=-.0878; C,S=math.cos(ROT),math.sin(ROT)
-MAT.update({'cassero':('cassero',3,(1,1,1),.93,0),'blocchi':('blocchi',2,(1,1,1),.95,0),'calce':('calce',4,(1,1,1),.9,0),'ruggine':(None,1,(.36,.115,.045),.75,.1),'lamiera':(None,1,(.12,.15,.15),.5,.35),'grigioferro':(None,1,(.30,.31,.31),.5,.5)})
+MAT.update({'cassero':('cassero',3,(1,1,1),.93,0),'blocchi':('blocchi',2,(1,1,1),.95,0),'calce':('calce',4,(1,1,1),.9,0),'ruggine':(None,1,(.27,.088,.036),.75,.1),'lamiera':(None,1,(.17,.21,.21),.5,.35),'grigioferro':(None,1,(.30,.31,.31),.5,.5)})
 W=lambda x,z:(ORI[0]+x*C+z*S,ORI[1]-x*S+z*C); L=lambda X,Z:((X-ORI[0])*C-(Z-ORI[1])*S,(X-ORI[0])*S+(Z-ORI[1])*C)
 terr=lambda x,z:terra_vera(*W(x,z))-QUOTA
 HM=3.05; SP=.28
@@ -19,24 +19,24 @@ def costruisci(B):
                 k=max(1,round(abs(q[0]-p[0])/2.5))
                 for j in range(k): r,s=[(p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t) for t in (j/k,(j+1)/k)]; B.urto(min(r[0],s[0]),max(r[0],s[0]),min(r[1],s[1])-.02,max(r[1],s[1])+.25,h-1,m+HM)
     # --- muro ovest su Via Iacovone, muro nord verso la pineta
-    zn=L(325.6,-23.4)[1]; tratto((0,zn),(0,-2.1),1.10); tratto((0,2.1),(0,73.5),.93)
+    zn=L(325.6,-23.4)[1]; tratto((0,zn),(0,-2.0),1.10); tratto((0,2.1),(0,73.5),.93)
     N=[(0,zn)]+[L(*p) for p in ((357,-21.6),(390,-18),(410,-15.8),(424,-13.6))]
     for a,b in zip(N,N[1:]): tratto(b,a,1.0)
     B.scatola(-.06,SP+.06,terr(0,73.5)-.5,terr(0,73.5)+HM+.12,73.3,73.75,c,.02)
     # --- portale: due spalle sporgenti, architrave grosso, tamponatura di blocchi, cancello di lamiera spalancato
     y0=.0; D=.95
-    for z0,z1 in ((-2.1,-1.8),(1.98,2.28)): B.scatola(-D,SP,-.6,2.86,z0,z1,c,.03,None,1.02); B.urto(-D,SP,z0,z1,-1,3.2)
-    B.scatola(-D-.34,SP+.12,2.84,3.32,-2.5,2.68,c,.07,None,1.06); 
+    for z0,z1 in ((-2.0,-1.72),(1.82,2.10)): B.scatola(-D,SP,-.6,2.86,z0,z1,c,.03,None,1.02); B.urto(-D,SP,z0,z1,-1,3.2)
+    B.scatola(-D-.34,SP+.12,2.84,3.32,-2.32,2.42,c,.07,None,1.06); 
     if not B.lod:
-        for k in range(9): z=-2.4+k*.6; B.scatola(-D-.36,-D-.33,2.88+rnd.uniform(0,.1),3.2,z,z+rnd.uniform(.2,.5),c,.015,None,rnd.uniform(.85,1.1))
-    B.scatola(.0,SP,-.6,2.86,-1.8,-.22,'blocchi',0,None,1.02); B.urto(0,SP,-1.8,-.22,-1,3.2)
-    B.f([(-D,.07,-1.8),(-D,.07,1.98),(1.2,.10,1.98),(1.2,.10,-1.8)],c,SU,None,1.05); B.f([(-D,-.4,-1.8),(-D,-.4,1.98),(-D,.07,1.98),(-D,.07,-1.8)],c,(-1,0,0)); B.f([(1.2,-.4,-1.8),(1.2,-.4,1.98),(1.2,.10,1.98),(1.2,.10,-1.8)],c,(1,0,0)); B.f([(1.2,-.4,1.98),(-D,-.4,1.98),(-D,.07,1.98),(1.2,.1,1.98)],c,(0,0,1))
-    for zc,sg in ((-.2,1),(1.96,-1)):   # ante aperte verso il campo
+        for k in range(9): z=-2.25+k*.55; B.scatola(-D-.36,-D-.33,2.88+rnd.uniform(0,.1),3.2,z,z+rnd.uniform(.2,.5),c,.015,None,rnd.uniform(.85,1.1))
+    B.scatola(.0,SP,-.6,2.86,-1.72,-.22,'blocchi',0,None,1.05); B.urto(0,SP,-1.8,-.22,-1,3.2)
+    B.f([(-D,.07,-1.72),(-D,.07,1.82),(1.2,.10,1.82),(1.2,.10,-1.72)],c,SU,None,1.05); B.f([(-D,-.4,-1.72),(-D,-.4,1.82),(-D,.07,1.82),(-D,.07,-1.72)],c,(-1,0,0)); B.f([(1.2,-.4,-1.72),(1.2,-.4,1.82),(1.2,.10,1.82),(1.2,.10,-1.72)],c,(1,0,0)); B.f([(1.2,-.4,1.82),(-D,-.4,1.82),(-D,.07,1.82),(1.2,.1,1.82)],c,(0,0,1))
+    for zc,sg in ((-.2,1),(1.80,-1)):   # ante aperte verso il campo
         a=math.radians(100); o=V((SP+.02,0,zc)); d=V((math.sin(a),0,sg*math.cos(a))); w=d.cross(SU); T=lambda x,y,z,o=o,d=d,w=w:o+d*x+SU*y+w*z
-        B.scatola(0,1.06,.16,2.74,-.02,.02,'lamiera',0,T); B.tubo(o+SU*.05,o+SU*2.8,.035,'ruggine',6)
+        B.scatola(0,1.0,.16,2.74,-.02,.02,'lamiera',0,T); B.tubo(o+SU*.05,o+SU*2.8,.035,'ruggine',6)
         if not B.lod:
-            for x in (.02,1.0): B.scatola(x,x+.045,.16,2.74,-.045,.045,'lamiera',.004,T,.8)
-            for y in (.18,1.42,2.68): B.scatola(.02,1.04,y,y+.045,-.045,.045,'lamiera',.004,T,.8)
+            for x in (.02,.95): B.scatola(x,x+.045,.16,2.74,-.045,.045,'lamiera',.004,T,.8)
+            for y in (.18,1.42,2.68): B.scatola(.02,.98,y,y+.045,-.045,.045,'lamiera',.004,T,.8)
             B.scatola(.88,.98,1.28,1.36,-.08,.08,'ruggine',.01,T)
         B.urto(min(o.x,(o+d*1.06).x),(o+d*1.06).x,min(zc,(o+d*1.06).z)-.03,max(zc,(o+d*1.06).z)+.03,-1,2.75)
     # --- tribuna: 11 gradoni da 47x75 cm che scendono verso il campo
@@ -62,10 +62,10 @@ def costruisci(B):
         for i in range(NG): x=X1-i*PR; B.scatola(x-PR,x-PR+.36,Y1+i*AL-.02,Y1+(i+.5)*AL,z0,z1,c,.01,None,1.12); B.urto(x-PR,x-PR+.36,z0,z1,by,Y1+(i+.5)*AL)
         for z in (z0-.03,z1+.03): ringhiera_salita(B,(X1+.32*n,fy,z),(X1,Y1,z),1.0,'ruggine',.15,.014,9)
     # ringhiere color ruggine: dietro in alto, sui due fianchi inclinate, davanti fra le scalette
-    H=1.08; r='ruggine'; ps=.15
-    for k in range(6): z0,z1=ZA+(ZB-ZA)*k/6,ZA+(ZB-ZA)*(k+1)/6; ringhiera_salita(B,(X0+.08,YT,z0+.05),(X0+.08,YT,z1),H,r,.30,.02,8)
+    H=1.08; r='ruggine'; ps=.17
+    for k in range(6): z0,z1=ZA+(ZB-ZA)*k/6,ZA+(ZB-ZA)*(k+1)/6; ringhiera_salita(B,(X0+.08,YT,z0+.05),(X0+.08,YT,z1),H,r,.34,.02,8)
     for z in (ZA+.07,ZB-.07): ringhiera_salita(B,(X1-.1,Y1+.03,z),(X0+.95,YT+.0,z),H,r,ps,.017,10); ringhiera_salita(B,(X0+.95,YT,z),(X0+.08,YT,z),H,r,ps,.017,10)
-    for z0,z1 in ((ZA+.07,16.2),(17.8,29.5),(29.5,41.2),(42.8,ZB-.07)): ringhiera_salita(B,(X1-.09,Y1,z0),(X1-.09,Y1,z1),H,r,.30,.02,8); B.urto(X1-.14,X1-.04,z0,z1,by,Y1+H)
+    for z0,z1 in ((ZA+.07,16.2),(17.8,29.5),(29.5,41.2),(42.8,ZB-.07)): ringhiera_salita(B,(X1-.09,Y1,z0),(X1-.09,Y1,z1),H,r,.34,.02,8); B.urto(X1-.14,X1-.04,z0,z1,by,Y1+H)
     B.urto(X0,X0+.14,ZA,ZB,by,YT+H)
     for z in (ZA+.07,ZB-.07):
         for i in range(NG): x=X1-i*PR; B.urto(x-PR,x,z-.05,z+.05,by,Y1+i*AL+H)
@@ -83,4 +83,4 @@ def costruisci(B):
     # erbacce al piede del muro, come nella foto
     for z,q in ((2.75,1.0),(3.6,.6),(6.8,.45),(-5.5,.4),(13,.5),(-14,.4)): B.cespuglio((-.35,terr(-.35,z)-.05,z),.45*q+.12,.9*q,1,16)
 P=lambda x,z:[round(v,1) for v in W(x,z)]
-produci('stadio',costruisci,ORI,ROT,[P(.4,8),P(14,8),P(14,70),P(-1,70),P(-1,8)],None,4.,extra=dict(quota=QUOTA,fronte=0,alberi=[['pino_domestico',384.5,-26.5,1.1],['pino_domestico',378.5,-23.5,1.15],['pino_domestico',392.5,-24.5,1.05],['pino_domestico',398,-26,1.1],['pino_domestico',372,-25,1.0],['pino_domestico',404,-23,1.0],['leccio',375.5,-28.5,1.0],['pino_domestico',326,130,1.2]],nota='x locale 0 = faccia del muro su Via Iacovone, +x verso il campo; varco del cancello largo 2,1 m al centro z 0.9; lati sud ed est del campo aperti; alberi = pini consigliati (foto 108)'))
+produci('stadio',costruisci,ORI,ROT,[[321,-27.5],[358,-25],[401,-20],[401,-14],[358,-18],[330,-20],[329,26],[336,28],[334.5,58],[329,121],[308,119],[314,48],[316,20]],None,4.,extra=dict(quota=QUOTA,fronte=0,alberi=[['pino_domestico',384.5,-26.5,1.1],['pino_domestico',378.5,-23.5,1.15],['pino_domestico',392.5,-24.5,1.05],['pino_domestico',398,-26,1.1],['pino_domestico',372,-25,1.0],['pino_domestico',404,-23,1.0],['leccio',375.5,-28.5,1.0],['pino_domestico',326,130,1.2]],nota='x locale 0 = faccia del muro su Via Iacovone, +x verso il campo; varco del cancello largo 2,1 m al centro z 0.9; lati sud ed est del campo aperti; alberi = pini consigliati (foto 108)'))

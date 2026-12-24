@@ -2,6 +2,7 @@
 # Locale: +z = sud (lato della vecchia ferrovia), -z = via Roma. Impronta vera 22,7 x 10,5. y=0 = terreno al centro (31.55): su via Roma il terreno e' a +0.35.
 import sys; sys.path.insert(0,'/home/user/chatbotai/game/strumenti/blender')
 from luoghi_base import *
+import luoghi_base; luoghi_base.occlusione=occlusione_fine
 ORI=(-112.35,-224.8); ROT=.022; hx,hz=11.35,5.25; W0,W1=-3.75,3.65; ZR=-hz+3.3; H=8.35; F0=7.75; HB=4.75   # rientro da W0 a W1, cima, fascia bianca, parapetto del terrazzo
 def fin(B,P,u,v,w,h,aperta=0):
     # finestra alta con persiane nere chiuse (o mezze aperte)
@@ -76,6 +77,8 @@ def costruisci(B):
     v=N.p(a+3.75,.42); B.scatola(v.x-.8,v.x+.8,-.5,.42,-hz-.45,-hz+.05,'cementov',.02,senza='bz'); B.piani.append([v.x-.8,-hz-.45,v.x+.8,-hz,.42])
     for s in (-1,1):   # soglie delle porte sui lati corti
         z=-hz+4.3; B.scatola(min(s*hx,s*(hx+.45)),max(s*hx,s*(hx+.45)),-.6,.12,z-.8,z+.8,'cementov',.02,senza='b'); B.piani.append([min(s*hx,s*(hx+.45)),z-.8,max(s*hx,s*(hx+.45)),z+.8,.12])
+    k=lambda x,z:((x-ORI[0])*math.cos(ROT)-(z-ORI[1])*math.sin(ROT),(x-ORI[0])*math.sin(ROT)+(z-ORI[1])*math.cos(ROT))   # mondo -> locale
+    for r in ((-99.6,-96.6,-230.1,-223.2),(-96.6,-90.5,-226.9,-223.2)): toppa(B,[(r[0],r[3]),(r[1],r[3]),(r[1],r[2]),(r[0],r[2])],terra_vera(*ORI),'piastre',.03,k)
     B.urto(-hx,hx,-hz,hz,-1,8.3); B.porte=[dict(nome='stazione',p=[0,.10,hz],verso=0,larghezza=1.3),dict(nome='stazione',p=[round(v.x,2),.42,-hz],verso=pi,larghezza=1.25)]
     B.luci=[[-2.6,3.0,hz+.4],[2.6,3.0,hz+.4],[v.x,3.0,-hz-.4]]
 # impronta: compresa la casa 1434 della carta, che dal vero (foto dall'alto) non c'e'

@@ -2,6 +2,7 @@
 # Coordinate mondo; pianta vera 15,4 x 15,4 (case 2311, 2312, 2313 della carta). y=0 = terreno in (119.4,-289), cioe' 33.90. Insegna generica, nessun marchio.
 import sys; sys.path.insert(0,'/home/user/chatbotai/game/strumenti/blender')
 from luoghi_base import *
+import luoghi_base; luoghi_base.occlusione=occlusione_fine
 ORI=(119.4,-289); Q=[(111.6,-296.6),(112,-281.2),(127.2,-281.7),(126.7,-297.1)]   # ovest (via), sud, est, nord
 Z,T,G,F1=.42,3.65,5.72,5.95   # piede del muro, sotto la fascia, bordo giallo, cima
 UP=11.55; PR=3.3   # portico: da qui allo spigolo sud, profondo PR
@@ -50,10 +51,10 @@ def costruisci(B):
     for z in (-298.0,-301.9): B.scatola(111.45,111.75,-.6,2.35,z-.15,z+.15,'cementov',.02,senza='b'); B.urto(111.45,111.75,z-.15,z+.15,-1,2.35)
     cancellata(B,(111.6,-301.75),(111.6,-298.15),.40,1.75,'zinco',.12,1.8); P=Parete(B,(111.62,-301.7),(111.62,-298.2),.40); P.box(.03,P.L-.03,.08,.62,-.0,.03,'zinco'); 
     cancellata(B,(111.6,-297.85),(111.6,-296.7),.55,1.6,'zinco',.12,1.2)
-    for a_,b_ in (((111.6,-307.5),(111.6,-302.05)),): B.scatola(111.5,111.72,-.6,.95,-307.5,-302.05,'muro',.02,senza='b'); cancellata(B,a_,b_,.95,1.25,'zinco',.12,1.9)
-    B.urto(111.5,111.72,-307.5,-296.6,-1,2.2)
+    for a_,b_ in (((111.9,-305.2),(111.6,-302.05)),): B.scatola(111.6,111.84,-.6,.95,-305.2,-302.05,'muro',.02,senza='b'); cancellata(B,a_,b_,.95,1.25,'zinco',.12,1.9)
+    B.urto(111.5,111.8,-305.2,-296.6,-1,2.2)
     x0=lambda z:111.62+(z+296.6)*.026
     B.urto(111.8,126.9,-296.9,-285.2,-1,5.9); B.urto(115.2,127,-285.2,-281.4,-1,5.9); B.urto(115.4,123.4,-299.7,-296.8,-1,3.2); p=W.p(L-.72,0,-.3); B.urto(p.x-.3,p.x+.3,p.z-.72,p.z+.72,-1,3.6); p=W.p(UP+.42,0,-.28); B.urto(p.x-.28,p.x+.28,p.z-.43,p.z+.43,-1,3.6)
     d=D.p(1.8,fl,0); B.porte=[dict(nome='poste',p=[d.x,fl,d.z],verso=round(math.atan2(D.n.x,D.n.z),3),larghezza=1.7)]; q=W.p(L-2,3.2,-1.6); B.luci=[[q.x,3.2,q.z]]
 MAT['cassetta']=(None,1,(.45,.03,.03),.5,.1); MAT['fasciab']=(None,1,(.80,.69,.50),.6,.05); MAT['portico']=TINTI['portico']=('neutro',4,(.98,.82,.52),.9,0)
-if __name__=='__main__': produci('poste',costruisci,ORI,0,[(111.6,-296.6),(112,-281.2),(119,-281.4),(127.2,-281.7),(126.9,-289.6),(126.7,-297.1),(123.5,-297),(123.4,-299.9),(115.4,-299.7),(115.5,-296.7)],None,extra=dict(fronte=-1.55,nota='Ufficio postale dalla foto vera I_077; facciata verso ovest; pavimento del portico a +0.76'))
+if __name__=='__main__': produci('poste',costruisci,ORI,0,[(111.6,-296.6),(112,-281.2),(119,-281.4),(127.2,-281.7),(126.9,-289.6),(126.7,-297.1),(123.5,-297),(123.4,-299.9),(115.4,-299.7),(115.5,-296.8),(112.4,-296.8),(112.4,-304.6),(111.3,-304.6),(111.3,-296.7)],None,extra=dict(fronte=-1.55,nota='Ufficio postale dalla foto vera I_077; facciata verso ovest; pavimento del portico a +0.76'))

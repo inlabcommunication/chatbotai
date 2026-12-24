@@ -3,10 +3,10 @@
 import sys; sys.path.insert(0,'/home/user/chatbotai/game/strumenti/blender')
 from luoghi_base import *
 QUOTA=5.70; ORI=(678.5,237.25); ROT=.1862; C,S=math.cos(ROT),math.sin(ROT)
-MAT.update({'pannelli':('pannelli',3.6,(1,1,1),.9,0),'masselli':('masselli',2,(1,1,1),.9,0),'cemliscio':('cemliscio',4,(1,1,1),.9,0),'ocra':('ocra',4,(1,1,1),.9,0),'acciaio':(None,1,(.055,.062,.066),.5,.4),'tettolam':(None,1,(.30,.31,.31),.55,.4),'grigioferro':(None,1,(.30,.31,.31),.5,.5),'giallo':(None,1,(.62,.44,.05),.8,0),'telaiob':(None,1,(.62,.60,.54),.6,.1),'neon':(None,1,(.8,.8,.78),.5,0)}); MAT['cemliscio']=('calce',4,(1,1,1),.9,0)
+MAT.update({'pannelli':('pannelli',3.6,(1,1,1),.9,0),'masselli':('masselli',.9,(1,1,1),.9,0),'cemliscio':('cemliscio',4,(1,1,1),.9,0),'ocra':('ocra',4,(1,1,1),.9,0),'acciaio':(None,1,(.055,.062,.066),.5,.4),'tettolam':(None,1,(.30,.31,.31),.55,.4),'grigioferro':(None,1,(.30,.31,.31),.5,.5),'giallo':(None,1,(.62,.44,.05),.8,0),'telaiob':(None,1,(.62,.60,.54),.6,.1),'neon':(None,1,(.8,.8,.78),.5,0)}); MAT['cemliscio']=('calce',4,(1,1,1),.9,0)
 W=lambda x,z:(ORI[0]+x*C+z*S,ORI[1]-x*S+z*C); L=lambda X,Z:((X-ORI[0])*C-(Z-ORI[1])*S,(X-ORI[0])*S+(Z-ORI[1])*C); terr=lambda x,z:terra_vera(*W(x,z))-QUOTA
 def costruisci(B):
-    B.semplice=True; m='pannelli'; hx,hz=20.15,5.85; H=4.85; XP=3.6; rnd=B.rnd
+    B.semplice=True; B.passo=6; m='pannelli'; hx,hz=20.15,5.85; H=4.85; XP=3.6; rnd=B.rnd
     # --- marciapiedi: attorno al fabbricato, primo e secondo binario
     def piastra(x0,x1,z0,z1,y=0,sotto=1.9,strato='masselli',bordi=True):
         B.piano([(x0,z0),(x1,z0),(x1,z1),(x0,z1)],y,strato,passo=6)
@@ -21,7 +21,7 @@ def costruisci(B):
     for x,s,zs in ((XA,-1,(8,11)),(XB,1,(8,11)),(XA+3,-1,(24.5,27.5)),(XB+2,1,(24.5,27.5))):    # scalette in testa ai marciapiedi
         y=terr(x+s*1.5,sum(zs)/2); n=max(1,math.ceil(-y/.2)); a=-y/n
         for k in range(1,n): B.scatola(*sorted((x,x+s*.32*(n-k))),y-.5,y+k*a,*zs,'cemliscio'); B.urto(*sorted((x,x+s*.32*(n-k))),*zs,y-1,y+k*a)
-    # --- fabbricato
+    B.passo=1.6  # --- fabbricato
     FN=dict(prof=.22,stile='finestra',nu=4,trav=[.38,.78],telaio='telaiob',dav=1); lon=dict(stile='finestra')
     def corpo(a,b,h,F,y=0,mt=m): P=Parete(B,a,b,y); P.muro([(0,-.6),(P.L,-.6),(P.L,h),(0,h)],mt,F); return P
     # fronte strada (nord): finestre misurate sulla foto, larghe 1,3-1,7 m

@@ -2,6 +2,7 @@
 # bovindi triangolari sfalsati, piano terra arretrato, coronamento di tessere. Pianta vera (carta + foto dall'alto). Coordinate mondo; y=0 = terreno in (58,-280), cioe' 33.65.
 import sys; sys.path.insert(0,'/home/user/chatbotai/game/strumenti/blender')
 from luoghi_base import *
+import luoghi_base; luoghi_base.occlusione=occlusione_fine
 IMP=json.load(open('/home/user/chatbotai/game/src/mappa.json'))['edifici'][47]['p']; ORI=(58,-280)
 CAMBIO=67.7   # a est di qui le fasce diventano rosa
 zf=lambda x:-277.3+(x-58.1)*.0470  # linea della facciata sud
@@ -42,7 +43,7 @@ def costruisci(B):
     sof=[(58.1,-277.3),(CAMBIO,zf(CAMBIO)),(70.5,-276.65),(71.6,-275.55),(72.8,-276.6),(98.5,-275.4),(98.3,-276.35),(70.5,-277.65),(69.85,-277.1),(69.2,-277.75),(58.1,-278.3)]; B.piano(sof,3.95,'rosa',su=False,passo=6)
     # fasce del primo e del secondo piano, nastri, bovindi
     strato(B,P1,[(0,3.95),(.04,4.02),(.04,4.80),(-.14,4.85)],fascia,True); nastro(B,P1,*L1,salta=no,chiuso=True)
-    strato(B,P1,[(-.14,6.15),(.02,6.17),(.02,6.95),(0,6.97)],fascia,True); strato(B,P2,[(0,6.93),(.02,6.95),(.02,7.7),(-.14,7.75)],fascia,True)
+    strato(B,P1,[(-.14,6.15),(.02,6.17),(.02,6.95)],fascia,True); strato(B,P2,[(.02,6.95),(.02,7.7),(-.14,7.75)],fascia,True)
     B.piano([(70.5,-276.65),(71.6,-275.55),(72.8,-276.6)],6.96,'cementov'); B.piano([(69.5,-276.75),(70.27,-275.93),(71.05,-276.7)],6.94,'rosa',su=False)
     nastro(B,P2,*L2,salta=no,chiuso=True); strato(B,P2,[(-.14,9.05),(.0,9.05),(.0,9.72)],lambda i,a,b:tinta(i,a,b),True)
     cor=lambda i,a,b:'tessere' if tinta(i,a,b)=='beige' else 'rosa'
@@ -62,21 +63,15 @@ def costruisci(B):
     B.scatola(TE[0],TE[1],-1.6,.07,TE[2],TE[3],'betonelle',senza='b'); B.piani.append([TE[0],TE[2],TE[1],TE[3],.07])
     for k,y in enumerate((.24,.41,.58,.75)):
         e=.32*(3-k); r=(58.2,61.5+e,-278.3,-276.35+e); B.scatola(r[0],r[1],-.4,y,r[2],r[3],'cementov',.015,senza='bxz'); B.piani.append([r[0],r[2],r[1],r[3],y])
-    B.scatola(56.95,70.7,-1.7,.27,-274.3,-274.05,'cementov',.02,senza='b'); B.ringhiera([(57,-274.17),(70.7,-274.17)],.27,.92,'ringhv',.15); B.urto(56.95,70.7,-274.32,-274.03,-1.5,1.2)
+    for x0,x1 in ((56.95,58.75),(60.95,70.7)): B.scatola(x0,x1,-1.7,.27,-274.3,-274.05,'cementov',.02,senza='b'); B.ringhiera([(x0+.05,-274.17),(x1-.05,-274.17)],.27,.92,'ringhv',.15); B.urto(x0,x1,-274.32,-274.03,-1.5,1.2)
+    B.scatola(58.75,60.95,-1.7,-.15,-274.31,-273.7,'cementov',.02,senza='b'); B.piani.append([58.75,-274.31,60.95,-273.7,-.15])   # varco davanti alla porta, con un gradino sul marciapiede
     B.scatola(70.7,72.1,-1.7,1.15,-274.35,-274.0,'cementov',.02,senza='b'); B.urto(70.7,72.1,-274.35,-274,-1.5,1.15)
     B.scatola(56.75,56.95,-1.7,.27,-276.0,-274.05,'cementov',.02,senza='b'); B.ringhiera([(56.85,-276.0),(56.85,-274.17)],.27,.92,'ringhv',.15); B.urto(56.75,56.95,-276.1,-274.05,-1.5,1.2)
     for x0,x1,z0,z1,y in ((71.2,98.9,-277.7,-274.0,-.10),(72.1,98.9,-274.0,-272.5,-.26)): 
         B.f([(x0,y,z0),(x1,y,z0),(x1,y,z1),(x0,y,z1)],'betonelle',SU) if B.lod else B.piano([(x0,z0),(x1,z0),(x1,z1),(x0,z1)],y,'betonelle',passo=4); B.piani.append([x0,z0,x1,z1,y]); B.scatola(x0,x1,y-.9,y+.005,z1-.02,z1+.12,'cementov',.015,senza='b'); B.scatola(x1,x1+.12,y-.9,y+.005,z0,z1+.12,'cementov',.015,senza='b')
-    # aiuola con l'oleandro
+    # aiuola: l'oleandro (74.9,-273.55) lo mette il gioco con l'albero 'oleandro'
     x0,x1,z0,z1=73.0,77.4,-274.3,-272.75; B.scatola(x0,x1,-1.2,-.02,z0,z1,'cementov',.02,senza='b'); B.f([(x0+.12,-.01,z0+.12),(x1-.12,-.01,z0+.12),(x1-.12,-.01,z1-.12),(x0+.12,-.01,z1-.12)],'terraros',SU); B.urto(x0,x1,z0,z1,-1,.4)
-    R=random.Random(4); C=V((74.9,0,-273.55))
-    if B.lod: B.cespuglio((C.x,-.1,C.z),1.2,3.2,1,8)
-    else:   # oleandro: rametti radi che si aprono in alto, fitto e scuro in basso
-        for k in range(400):
-            h=.1+3.4*R.random()**.85; w=(.95 if h<1.3 else .75+.38*(h-1.3)) if h<2.6 else 1.24-.9*(h-2.6); w*=R.random()**.42; t=R.uniform(0,2*pi); o=V((math.cos(t),0,math.sin(t))); p=C+o*w+SU*h
-            a=(SU*1.1+o*R.uniform(.2,.9)+V([R.gauss(0,.3) for _ in '123'])).normalized(); l=a.cross(V([R.gauss(0,1) for _ in '123'])).normalized(); r=R.uniform(.17,.27)*(1.25 if h<1.3 else 1); n=a.cross(l); n=n if n.dot(o+SU*.4)>0 else -n
-            B.f([p-l*r*.8-a*r,p+l*r*.8-a*r,p+l*r*.8+a*r,p-l*r*.8+a*r],'foglie',n,[(.5,.5),(1,.5),(1,1),(.5,1)],(.75 if h<1.2 else 1.25)*R.uniform(.8,1.2))
-        for k in range(9): t=k*2.4; B.tubo((C.x+.12*math.cos(t),-.05,C.z+.12*math.sin(t)),(C.x+.75*math.cos(t),2.4,C.z+.75*math.sin(t)),.022,'legno',4)
+    toppa(B,[(41.3,-272.35),(53.3,-271.6),(53.5,-275.2),(41.4,-275.9)],terra_vera(*ORI),'cementov')
     # cabina elettrica bianca davanti all'angolo ovest
     a,b,c,d=45.5,52.5,-275.7,-272.35; y0,y1=-.30,2.55; B.scatola(a-.3,b+.6,-1.5,y0,d-.5,d+.85,'betonelle',senza='b'); B.piani.append([a-.3,d,b+.6,d+.85,y0]); B.scatola(a,b,-1.5,y1,c,d,'muro',senza='bt'); B.scatola(a-.1,b+.1,y1,y1+.14,c-.1,d+.1,'muro',.02); B.urto(a,b,c,d,-1.5,2.7)
     P=Parete(B,(a,d),(b,d),y0)
@@ -104,8 +99,9 @@ def costruisci(B):
     d=Parete(B,(58.1,-278.25),(69.2,-277.7)).p(1.72,.75,0); B.porte=[dict(nome='comune',p=[d.x,.75,d.z],verso=-.05,larghezza=1.7)]; B.luci=[[59.8,3.8,-277.6],[64.2,3.8,-277.4],[75,3.7,-276.8]]
 _l=lambda Q:[(i,Q[i],Q[(i+1)%len(Q)]) for i in range(len(Q))]
 from mathutils import Vector
-MAT['terraros']=(None,1,(.22,.10,.05),1,0)
+MAT['terraros']=(None,1,(.14,.085,.055),1,0)
 # l'impronta comprende la cabina elettrica (casa 2111 della carta), che qui e' rifatta
-i=min(range(len(IMP)),key=lambda k:math.dist(IMP[k],(47.8,-277))); j=min(range(len(IMP)),key=lambda k:math.dist(IMP[k],(56.8,-276.1))); CAB=[(53.6,-276.3),(53.6,-271.5),(41.1,-272.2),(41.3,-276),(47.6,-276.7)]
+i=min(range(len(IMP)),key=lambda k:math.dist(IMP[k],(47.8,-277))); j=min(range(len(IMP)),key=lambda k:math.dist(IMP[k],(56.8,-276.1))); CAB=[(56.7,-272.4),(53.6,-271.5),(41.1,-272.2),(41.3,-276),(47.6,-276.7)]
+davanti=lambda p:(p[0],-272.2) if p[1]>-277.4 and 56<p[0]<99 else p
 assert abs(i-j)==1; IMP2=IMP[:max(i,j)]+(CAB if j<i else CAB[::-1])+IMP[max(i,j):]
-produci('comune',costruisci,ORI,0,IMP2,None,extra=dict(fronte=0,nota="Municipio come nelle foto vere; y=0 = terreno in (58,-280); terrazza a +0.07, porta a +0.75 in cima a quattro gradini; compresa la cabina elettrica"))
+produci('comune',costruisci,ORI,0,[davanti(p) for p in IMP2],None,extra=dict(fronte=0,nota="Municipio come nelle foto vere; y=0 = terreno in (58,-280); terrazza a +0.07, porta a +0.75 in cima a quattro gradini; compresa la cabina elettrica"))

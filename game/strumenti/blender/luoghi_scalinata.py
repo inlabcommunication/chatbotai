@@ -2,7 +2,7 @@
 import sys; sys.path.insert(0,'/home/user/chatbotai/game/strumenti/blender')
 from luoghi_base import *
 QUOTA=47.30; ORI=(-113,-431.6); N=26; A=.148; P=.38; Z0=-431.6; ZT=Z0-N*P; YT=N*A   # 26 gradini da 14,8 x 38 cm: su di 3,85 m
-MAT.update({'gradini':('gradini',4,(1,1,1),.82,0),'calce':('calce',4,(1,1,1),.9,0),'terrapini':('terrapini',3,(1,1,1),1,0),'masselli':('masselli',2,(1,1,1),.9,0),'verdeferro':(None,1,(.03,.10,.055),.55,.2),'grigioferro':(None,1,(.30,.31,.31),.5,.5)})
+MAT.update({'gradini':('gradini',4,(1,1,1),.82,0),'calce':('calce',4,(1,1,1),.9,0),'terrapini':('terrapini',3,(1,1,1),1,0),'masselli':('masselli',1.3,(1,1,1),.9,0),'verdeferro':(None,1,(.03,.10,.055),.55,.2),'grigioferro':(None,1,(.30,.31,.31),.5,.5)})
 terr=lambda x,z:terra_vera(x,z)-QUOTA
 X=(-118.3,-116.62,-116.3,-109.62,-109.3,-107.9)   # muro case | scaletta | cordolo | scala grande | cordolo | scaletta | muro bianco
 XG,ZG0,ZG1=-93.6,-435.0,-461.6; ZP=-450.6; NP=14; AP=(YT-1.86)/NP; PP=(ZP+463.6)/NP; yp=lambda z:YT if z>ZP else max(1.86,YT-AP*(math.floor((ZP-z)/PP)+1))
@@ -32,15 +32,15 @@ def costruisci(B):
         for (z0,y0),(z1,y1) in ((q[0],q[1]),(q[1],q[2]),(q[3],q[4])): B.f([(a,y0,z0),(b,y0,z0),(b,y1,z1),(a,y1,z1)],g,(0,.4,1) if z0>-440 else (0,.8,-.6),None,1.05)
     # fioriera a sinistra col cespuglio, grande cespuglio cresciuto fra i gradini a destra
     B.scatola(-117.0,-115.55,0,2.02,-436.2,-434.7,g,.03); B.piano([(-116.9,-436.1),(-115.65,-436.1),(-115.65,-434.8),(-116.9,-434.8)],2.03,'terrapini'); B.urto(-117.0,-115.55,-436.2,-434.7,0,2.1)
-    B.cespuglio((-116.3,1.98,-435.45),.75,.7,0,30); B.cespuglio((-110.6,1.0,-435.3),1.15,1.05,0,44); B.cespuglio((-111.7,1.35,-436.1),.75,.75,0,26); B.cespuglio((-109.9,.75,-434.3),.6,.8,0,18); B.urto(-111.6,-109.7,-436.3,-434.4,0,2.0)
+    B.cespuglio((-116.3,1.98,-435.45),.75,.7,0,30); [B.cespuglio(c,r,h,q,k) for c,r,h,q,k in (((-110.3,.95,-435.0),.75,1.1,0,34),((-111.0,1.15,-435.5),.7,1.15,1,34),((-111.7,1.4,-436.0),.6,.85,0,26),((-110.3,1.45,-436.1),.65,.95,1,28),((-109.95,.7,-434.2),.5,.75,0,20),((-112.4,1.55,-436.3),.4,.5,1,14),((-110.9,.6,-434.0),.35,.4,1,12))]; B.urto(-111.6,-109.7,-436.3,-434.4,0,2.0)
     # --- pianerottolo di lastre e cordonata verso i pini
-    XL=-117.75; B.piano([(XL,ZP),(X[5],ZP),(X[5],ZT),(XL,ZT)],YT,'masselli',passo=2.6); B.f([(X[0]-.0,YT,ZT),(XL,YT,ZT),(XL,YT,-447.2),(X[0],YT,-447.2)],'masselli',SU); B.urto(X[0],X[5],ZP,ZT,-1.2,YT)
+    XL=-117.75; B.piano([(XL,ZP),(X[5],ZP),(X[5],ZT),(XL,ZT)],YT,'lastre',passo=2.6); B.f([(X[0]-.0,YT,ZT),(XL,YT,ZT),(XL,YT,-447.2),(X[0],YT,-447.2)],'lastre',SU); B.urto(X[0],X[5],ZP,ZT,-1.2,YT)
     for z in (ZP+.02,): B.scatola(-114.3,-109.7,YT-.02,YT+.012,z,z+.3,g,.005)
     PX=(-114.3,-109.7)
     for i in range(NP):
         z,y=ZP-i*PP,YT-(i+1)*AP; B.urto(PX[0]-.3,PX[1]+.3,z-PP,z,-1,y)
-        if not B.lod: B.f([(PX[0],y,z),(PX[1],y,z),(PX[1],y+AP,z),(PX[0],y+AP,z)],g,(0,0,-1),None,.85); B.f([(PX[0],y,z),(PX[1],y,z),(PX[1],y,z-PP+.3),(PX[0],y,z-PP+.3)],'masselli',SU); B.f([(PX[0],y,z-PP+.3),(PX[1],y,z-PP+.3),(PX[1],y,z-PP),(PX[0],y,z-PP)],g,SU,None,1.05)
-    if B.lod: B.f([(PX[0],YT,ZP),(PX[1],YT,ZP),(PX[1],1.86,-463.6),(PX[0],1.86,-463.6)],'masselli',SU)
+        if not B.lod: B.f([(PX[0],y,z),(PX[1],y,z),(PX[1],y+AP,z),(PX[0],y+AP,z)],g,(0,0,-1),None,.85); B.f([(PX[0],y,z),(PX[1],y,z),(PX[1],y,z-PP+.3),(PX[0],y,z-PP+.3)],'lastre',SU); B.f([(PX[0],y,z-PP+.3),(PX[1],y,z-PP+.3),(PX[1],y,z-PP),(PX[0],y,z-PP)],g,SU,None,1.05)
+    if B.lod: B.f([(PX[0],YT,ZP),(PX[1],YT,ZP),(PX[1],1.86,-463.6),(PX[0],1.86,-463.6)],'lastre',SU)
     # sponda ovest del pianerottolo oltre le case: muro e ringhiera verde
     muretto(B,(-118.0,ZP-.15),(-118.0,-446.6),lambda x,z:terr(x,z)-.4,YT+.22,.25,'calce',2.5); muretto(B,(PX[0]-.3,ZP-.15),(-118.0,ZP-.15),lambda x,z:terr(x,z)-.4,YT+.22,.25,'calce',2.5)
     B.urto(-118.1,-117.7,ZP-.2,-446.5,-1,YT+1.2); B.urto(-118.1,PX[0]-.25,ZP-.2,ZP+.15,-1,YT+1.2); B.urto(PX[1]+.25,X[5],ZP-.2,ZP+.15,-1,YT+1.2)
@@ -61,6 +61,8 @@ def costruisci(B):
     for x0,x1 in zip(gx,gx[1:]):
         for z0,z1 in zip(gz,gz[1:]):
             a,b,c,d=[(x,giardino(x,z),z) for x,z in ((x0,z0),(x1,z0),(x1,z1),(x0,z1))]; t=rnd.uniform(.92,1.06); B.f([a,b,c],'terrapini',SU,None,t); B.f([a,c,d],'terrapini',SU,None,t)
+    zs=[-452.3+(ZG1+452.3)*i/(6 if not B.lod else 2) for i in range(7 if not B.lod else 3)]   # striscia fra la cordonata e il giardino, oltre la fine del muro bianco
+    for z0,z1 in zip(zs,zs[1:]): xa,xb=PX[1]+.2,X[5]+.32; B.f([(xa,giardino(xa,z0)-.05,z0),(xb,giardino(xb,z0),z0),(xb,giardino(xb,z1),z1)],'terrapini',SU); B.f([(xa,giardino(xa,z0)-.05,z0),(xb,giardino(xb,z1),z1),(xa,giardino(xa,z1)-.05,z1)],'terrapini',SU)
     muretto(B,(XG,ZG0),(X[5]+.3,ZG0),lambda x,z:terr(x,z)-.4,lambda x,z:giardino(x,z)+.2,.25,'calce',2.5)          # dietro le case, a sud
     muretto(B,(XG+.2,ZG1-.2),(XG+.2,ZG0),lambda x,z:terr(x,z)-.4,lambda x,z:terr(x,z)+.62,.25,g,4); muretto(B,(PX[1]+.05,ZG1-.2),(XG+.2,ZG1-.2),lambda x,z:terr(x,z)-.4,lambda x,z:terr(x,z)+.62,.25,g,4) if 0 else None
     muretto(B,(XG+.2,ZG1-.2),(PX[1]+.02,ZG1-.2),lambda x,z:terr(x,z)-.4,lambda x,z:terr(x,z)+.62,.25,g,4) if 0 else muretto(B,(PX[1]+.02,ZG1+.05),(XG+.2,ZG1+.05),lambda x,z:terr(x,z)-.4,lambda x,z:terr(x,z)+.62,.25,g,4)
@@ -81,4 +83,4 @@ def costruisci(B):
     for x,z,y in ((-107.0,-441.5,5.0),(-115.6,-449.4,YT)):
         B.tubo((x,y-.3,z),(x,y+4.3,z),.05,'grigioferro',8); B.scatola(x-.55,x+.12,y+4.25,y+4.36,z-.13,z+.13,'grigioferro',.03); B.scatola(x-.5,x-.1,y+4.235,y+4.25,z-.1,z+.1,'luce'); B.luci.append([x-.3,round(y+4.1,2),z])
     B.urto(-115.7,-115.5,-449.5,-449.3,YT-1,YT+4)
-produci('scalinata',costruisci,ORI,0,[],None,4.,extra=dict(quota=QUOTA,fronte=0,alberi=[['pino_domestico',-119.2,-456.6,1.25],['pino_domestico',-104.2,-446.0,1.3],['pino_domestico',-101.5,-457.5,1.2],['cipresso',-97.5,-444.5,.9]],nota='y=0 = strada ai piedi (z -431.6); si sale verso nord fino a 3,85 m; gradini, pianerottolo e cordonata sono scatole d\'urto basse su cui si cammina; alberi = pini consigliati, come nella foto'))
+produci('scalinata',costruisci,ORI,0,[[-116,-447.5],[-118,-447.5],[-118,-457.6],[-116.6,-457.6],[-116.6,-450.6],[-108,-453.2],[-102,-455.5],[-100.5,-461],[-96.5,-461],[-96.5,-457.5],[-99.5,-456.5],[-99.6,-453],[-104,-450],[-106,-441.5],[-93,-441.5],[-93,-435],[-109,-434.5],[-109.5,-449]],None,4.,extra=dict(quota=QUOTA,fronte=0,alberi=[['pino_domestico',-119.2,-456.6,1.25],['pino_domestico',-104.2,-446.0,1.3],['pino_domestico',-101.5,-457.5,1.2],['cipresso',-97.5,-444.5,.9]],nota='y=0 = strada ai piedi (z -431.6); si sale verso nord fino a 3,85 m; gradini, pianerottolo e cordonata sono scatole d\'urto basse su cui si cammina; alberi = pini consigliati, come nella foto'))

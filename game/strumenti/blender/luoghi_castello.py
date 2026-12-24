@@ -73,7 +73,7 @@ def costruisci(B):
     v=lambda s,p:min(p,key=lambda t:(t[0]*s[0]+t[1]*s[1])); NOq,NEq,SEq,SOq=[v(s,q) for s in ((1,1),(-1,1),(-1,-1),(1,-1))]; nc,ec,sc,oc=[v(s,C) for s in ((1,1),(-1,1),(-1,-1),(1,-1))]
     B.piano(giro(quad),H+.06,'lastre',[C[::-1]],passo=5)
     def due(a0,a1,b1,b0,hh,pad,on=True): # falda doppia fra gronda esterna a0-a1 e interna b0-b1
-        m=lambda p,r,t=.5:(p[0]+(r[0]-p[0])*t,p[1]+(r[1]-p[1])*t); f=.3; A0,A1,B0,B1=m(a0,b0,-.04),m(a1,b1,-.04),m(b0,a0,-.04),m(b1,a1,-.04); c0,c1=m(a0,b0),m(a1,b1); d=math.dist(c0,c1); r0,r1=(m(c0,c1,pad[0]/d),m(c1,c0,pad[1]/d)); P=lambda p,y:V((p[0],y,p[1])); y=H+.05
+        m=lambda p,r,t=.5:(p[0]+(r[0]-p[0])*t,p[1]+(r[1]-p[1])*t); f=.3; A0,A1,B0,B1=m(a0,b0,.05),m(a1,b1,.05),m(b0,a0,-.04),m(b1,a1,-.04); c0,c1=m(a0,b0),m(a1,b1); d=math.dist(c0,c1); r0,r1=(m(c0,c1,pad[0]/d),m(c1,c0,pad[1]/d)); P=lambda p,y:V((p[0],y,p[1])); y=H+.05
         B.falda(P(A0,y),P(A1,y),P(r1,y+hh),P(r0,y+hh),onde=on); B.falda(P(B1,y),P(B0,y),P(r0,y+hh),P(r1,y+hh),onde=False); B.colmo(P(r0,y+hh+.05),P(r1,y+hh+.05))
         for (p,s,r) in ((A0,B0,r0),(B1,A1,r1)): B.falda(P(s,y),P(p,y),P(r,y+hh),P(r,y+hh),onde=False); 
         for p,r in ((A0,r0),(B0,r0),(A1,r1),(B1,r1)): B.colmo(P(p,y+.05),P(r,y+hh+.05)) if not B.lod else None
@@ -119,29 +119,33 @@ def linea(P,passo): # punti ogni "passo" metri lungo la linea, con la distanza p
         s+=l
     return r+[(tuple(P[-1]),s)],s
 def terrapieno(B):
-    A0=TV(-220.5,-463.3)+.06; A1=Y0-.06; R,tot=linea(RAMPA,1.1); hr=lambda s:A0+(A1-A0)*min(1,s/(tot-2.5)); w3=lambda p:V((*[LO(p[0],p[1])[0]],p[2]-Y0,LO(p[0],p[1])[1]))
+    A0=TV(-220.5,-463.3)+.14; A1=Y0-.06; R,tot=linea(RAMPA,1.1); hr=lambda s:A0+(A1-A0)*min(1,s/(tot-2.5)); w3=lambda p:V((*[LO(p[0],p[1])[0]],p[2]-Y0,LO(p[0],p[1])[1]))
     sam=[(p[0],p[1],hr(s),1.0) for p,s in R]+[(x,z,Y0-.05,1.3) for x,z in ((-196,-478),(-200,-481.5),(-205,-483),(-210,-484),(-221,-486),(-226,-487),(-229,-486))]+[(p[0]+.6,p[1]-1.2,p[2]-.5,1.0) for p,s in linea(MURO2,3)[0]]
     def alto(x,z):
         d=min((math.hypot(x-a,z-b),h) for a,b,h,_ in sam[:len(R)])
         n=m=0
         for a,b,h,k in sam: g=k/(((x-a)**2+(z-b)**2)**1.6+.02); n+=g*h; m+=g
-        v=n/m; t=min(1,max(0,(d[0]-1.75)/1.6)); return max(d[1]*(1-t)+v*t,TV(x,z)+.08)
+        v=n/m; t=min(1,max(0,(d[0]-2.4)/1.6))
+        if d[0]<2.4: return d[1]-.13     # sotto la rampa il prato resta sotto le lastre
+        return max(d[1]*(1-t)+v*t,TV(x,z)+.08)
     # muraglia: parete a scarpa, mossa in basso dove la roccia e' consumata, copertina di pietra tonda
     def muraglia(P,passo,mossa=1,sotto=.5):
         L,_=linea(P,99 if B.lod and len(P)<4 else (4 if B.lod else passo)); N=len(L); n=1 if B.lod else 6; col=[]; R2=random.Random(9)
         for i,(p,s) in enumerate(L):
             a=L[max(0,i-1)][0]; b=L[min(N-1,i+1)][0]; dx,dz=b[0]-a[0],b[1]-a[1]; l=math.hypot(dx,dz); nx,nz=-dz/l,dx/l; t0=TV(p[0],p[1])-sotto; riga=[]
             for j in range(n+1):
-                t=(j/n)**1.35; y=t0+(p[2]-t0)*t; q_=max(0,1-(y-t0-sotto)/1.5); f=.34*(1-t)+mossa*(0 if B.lod else q_*R2.uniform(-.05,.24)+(1-t)*R2.uniform(-.03,.05)); riga.append(w3((p[0]+nx*f,p[1]+nz*f,y)))
+                t=(j/n)**1.35; y=t0+(p[2]-t0)*t+(R2.uniform(-.28,.42) if j==2 else 0); q_=max(0,1-(y-t0-sotto)/1.5); f=.34*(1-t)+mossa*(0 if B.lod else q_*R2.uniform(-.05,.24)+(1-t)*R2.uniform(-.03,.05)); riga.append(w3((p[0]+nx*f,p[1]+nz*f,y)))
             col.append((riga,w3((p[0],p[1],p[2])),V((LO(p[0]+nx,p[1]+nz)[0]-LO(p[0],p[1])[0],0,LO(p[0]+nx,p[1]+nz)[1]-LO(p[0],p[1])[1])),s))
         for (a,pa,na,sa),(b,pb,nb,sb) in zip(col,col[1:]):
             nn=na+nb; U=lambda s:s/3
             for j in range(n):
-                q_=[a[j],b[j],b[j+1],a[j+1]]; uv=[(U(sa),a[j].y/3),(U(sb),b[j].y/3),(U(sb),b[j+1].y/3),(U(sa),a[j+1].y/3)]; B.f(q_,'muraglia',nn,uv,1.0 if j else .97)
+                q_=[a[j],b[j],b[j+1],a[j+1]]; uv=[(U(sa),a[j].y/3),(U(sb),b[j].y/3),(U(sb),b[j+1].y/3),(U(sa),a[j+1].y/3)]; B.f(q_,*(('roccia',nn,[(u_*1.25,v_*1.25) for u_,v_ in uv],1.0) if n>1 and j<2 else ('muraglia',nn,uv,1.0)))
             sp=.5; pr=[(.10,-.02),(.14,.10),(.10,.24),(-.08,.32),(-.42,.32),(-.58,.22),(-.60,-.02)]; pr=[pr[0],pr[2],pr[4],pr[6]] if B.lod else pr
             for (w0,h0),(w1,h1) in zip(pr,pr[1:]): B.f([pa+na*w0+SU*h0,pb+nb*w0+SU*h0,pb+nb*w1+SU*h1,pa+na*w1+SU*h1],'muraglia',nn*(h1-h0)+SU*(w0-w1)*2,[(U(sa),w0/3),(U(sb),w0/3),(U(sb),w1/3),(U(sa),w1/3)],.93)
             B.f([pa-na*.5,pb-nb*.5,pb-nb*.5-SU*3.4,pa-na*.5-SU*3.4],'muraglia',-nn,[(U(sa),0),(U(sb),0),(U(sb),-1.1),(U(sa),-1.1)])
             B.f([pa+na*.10-SU*.02,pb+nb*.10-SU*.02,pb-SU*.02,pa-SU*.02],'muraglia',(0,-1,0))
+        for (r,p,n_,s) in ((col[0],col[-1]) if P[0][0]<-200 else ()): # pilastri di testa
+            o=p-n_*.25; B.scatola(o.x-.42,o.x+.42,-6,p.y+.62,o.z-.42,o.z+.42,'muraglia',.05,senza='b'); B.scatola(o.x-.5,o.x+.5,p.y+.62,p.y+.78,o.z-.5,o.z+.5,'profilo',.04)
         for (r,p,n_,s),g in ((col[0],-1),(col[-1],1)): d=n_.cross(SU)*-g; B.f(r+[p+SU*.3,p-n_*.5+SU*.3,p-n_*.5-SU*3.4],'muraglia',d if g<0 else d)
     muraglia(MURO,.95); muraglia(MURO2,1.3,.6)
     # raccordo piu' scuro fra la muraglia, la casa accanto e lo spigolo della torre
@@ -150,7 +154,7 @@ def terrapieno(B):
     pol=[(p[0],p[1]-.45) if p[0]<-196 else (p[0]-.45,p[1]-.1) for p in MURO]+[(-194.4,-476.4),(-197,-480),(-201,-484.6),(-215,-487.5),(-228,-489),(-233.5,-489.5),(-239.8,-482)]+[(p[0]+.2,p[1]-.45) for p in MURO2[1:]]+[(-220.4,-464.9)]
     bordo=[]
     if B.lod: tri=triangola(pol,[],6)
-    else: tri=triangola(pol,[],2.0)
+    else: tri=triangola(pol,[],2.4)
     for t in tri:
         c=(sum(p[0] for p in t)/3,sum(p[1] for p in t)/3); B.f([w3((x,z,alto(x,z)-.03)) for x,z in t],'prato',(0,1,0))
     La,_=linea(RAMPA,3 if B.lod else 1.6); lw=1.85; E=[]
@@ -192,5 +196,5 @@ def porta_u(W): p=L(-215.8,-486); return (V((p[0],0,p[1]))-W.o).dot(W.d)
 def mondo(L_): return [[round(ORI[0]+x*math.cos(ROT)+z*math.sin(ROT),2),round(ORI[1]-x*math.sin(ROT)+z*math.cos(ROT),2)] for x,z in L_]
 w=lambda pts:[[round(-250+a/10,1),round(-535+b/10,1)] for a,b in pts]
 # l'impronta prende anche il terrapieno: toglie i muretti e gli alberi della carta regionale dentro la muraglia
-IMP=[[-240.5,-484],[-234.5,-491],[-234.5,-491.5]]+[p for p in w([(177,420),(213,420),(262,212),(240,168),(254,72),(340,104),(330,143),(556,190),(556,158),(664,164),(612,264),(572,250),(520,498),(554,500)])]+[[-194.3,-476.3],[-188.0,-472.4]]+[[p[0]+(.5 if p[0]>-193 else 0),p[1]+.4] for p in MURO[::-1]]+[[-222.5,-464]]+[[p[0],p[1]+.5] for p in MURO2[::-1]]
+IMP=[[-240.5,-484],[-234.5,-491],[-234.5,-491.5]]+[p for p in w([(177,420),(213,420),(262,212),(240,168),(254,72),(340,104),(330,143),(556,190),(556,158),(664,164),(612,264),(572,250),(520,498),(554,500)])]+[[-194.3,-476.3],[-188.0,-473],[-185.6,-471.8],[-185.6,-460]]+[[p[0]+(.5 if p[0]>-193 else 0),p[1]+.4] for p in MURO[:7][::-1]]+[[-222.5,-464]]+[[p[0],p[1]+.5] for p in MURO2[::-1]]
 if __name__=='__main__': produci('castello',costruisci,ORI,ROT,IMP,None,3.0,extra=dict(fronte=0,nota='y=0 = soglia del portone a sud; muri fino a -7 m per il pendio; terrapieno con rampa davanti'))

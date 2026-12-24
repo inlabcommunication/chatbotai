@@ -11,7 +11,7 @@ def scrivi(nome,vie,meta):
         a=np.ascontiguousarray(a); 
         while len(b)%4: b.append(0)
         V[k]={'t':TIP[str(a.dtype)],'o':len(b),'n':int(a.size)}; b+=a.tobytes()
-    z=zlib.compressobj(9,zlib.DEFLATED,-15); z=z.compress(bytes(b))+z.flush(); s=json.dumps(dict(tipo='numeri',nome=nome,meta=meta,vie=V,compresso='deflate-raw',dati=base64.b64encode(z).decode()),ensure_ascii=False,default=lambda o:o.item(),separators=(',',':')); open(OUT+nome+'.json','w').write(s); print(nome,len(b)//1000,'KB ->',len(s)//1000,'KB',flush=True)
+    z=zlib.compressobj(9,zlib.DEFLATED,-15); z=z.compress(bytes(b))+z.flush(); s=json.dumps(dict(tipo='numeri',nome=nome,meta=meta,vie=V,compresso='deflate-raw',dati=base64.b64encode(z).decode()),ensure_ascii=False,default=lambda o:o.item(),separators=(',',':')); open(OUT+nome+'.tmp','w').write(s); os.replace(OUT+nome+'.tmp',OUT+nome+'.json'); print(nome,len(b)//1000,'KB ->',len(s)//1000,'KB',flush=True)
 def delta(a): return np.diff(a.astype(np.int64),prepend=0).astype(np.int64)
 def d32(a): return delta(np.asarray(a)).astype('int32')
 def d16(a): return (delta(a)&0xffff).astype('uint16')

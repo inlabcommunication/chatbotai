@@ -454,10 +454,10 @@ def ringhiera_salita(B,a,b,h,m,passo=.13,g=.011,montanti=None,corrente=.03):
             for s in (o,-o): B.f([p+s*r-w*r,p+s*r+w*r,p+s*r+w*r+SU*h,p+s*r-w*r+SU*h],m,s)
 # ---- aggiunte per gli edifici pubblici moderni (municipio, stazione, poste, materna)
 # materiali tinti: la stessa trama quasi bianca serve a piu' colori (la tinta va nel fattore colore, l'immagine e' una sola). nome:(trama, metri, tinta lineare, ruvidita, metallo)
-TINTI={'rosa':('rigato',4,(.90,.50,.41),.9,0),'beige':('rigato',4,(.96,.74,.52),.9,0),'biancop':('rigato',4,(1,.98,.92),.88,0),'cementov':('cementovista',3,(1,.97,.9),.95,0),'mattoni':('mattonrossi',1.95,(1,1,1),.88,0),
-'betonelle':('betonelle',2,(1,1,1),.93,0),'tessere':('tessere',2,(1,1,1),.7,0),'muro':('neutro',4,(1,.995,.97),.92,0),'crema':('neutro',4,(.86,.70,.47),.92,0),'giallo':('neutro',4,(.86,.66,.16),.92,0),'zinco':(None,1,(.42,.43,.42),.45,.6),'grigio':('neutro',4,(.76,.73,.68),.93,0),
+TINTI={'rosa':('rigato',4,(.86,.43,.345),.9,0),'beige':('rigato',4,(.90,.65,.44),.9,0),'biancop':('rigato',4,(1,.98,.92),.88,0),'cementov':('cementovista',3,(1,.97,.9),.95,0),'mattoni':('mattonrossi',1.95,(.84,.80,.80),.88,0),
+'betonelle':('betonelle',2,(1,1,1),.93,0),'tessere':('tessere',2,(1,1,1),.7,0),'muro':('neutro',4,(1,.995,.97),.92,0),'crema':('neutro',4,(.80,.64,.43),.92,0),'giallo':('neutro',4,(.86,.66,.16),.92,0),'zinco':(None,1,(.42,.43,.42),.45,.6),'grigio':('neutro',4,(.60,.575,.54),.93,0),
 'doghe':('grecata',1,(.78,.62,.41),.6,.05),'verdetel':(None,1,(.035,.115,.075),.45,.25),'verdecanc':(None,1,(.012,.085,.045),.45,.3),'scurone':(None,1,(.020,.022,.035),.55,0),'brunoscuro':(None,1,(.085,.062,.052),.5,.2),'lamella':(None,1,(.82,.74,.58),.55,.05),'bordogiallo':(None,1,(.88,.78,.22),.5,0),
-'vetrosp':(None,1,(.30,.37,.43),.07,.8),'ringhv':(None,1,(.13,.19,.10),.5,.25),'grata':(None,1,(.22,.22,.21),.5,.5),'portagr':(None,1,(.50,.49,.45),.55,.1),'tenda':(None,1,(.30,.31,.29),.5,0),'avviso':(None,1,(.85,.60,.02),.6,0),'piastre':('lastre',3,(.80,.78,.76),.9,0),'guaina':('neutro',4,(.42,.41,.39),.95,0)}
+'vetrosp':(None,1,(.56,.66,.74),.06,.92),'ringhv':(None,1,(.13,.19,.10),.5,.25),'grata':(None,1,(.22,.22,.21),.5,.5),'portagr':(None,1,(.50,.49,.45),.55,.1),'tenda':(None,1,(.30,.31,.29),.5,0),'avviso':(None,1,(.85,.60,.02),.6,0),'piastre':('lastre',3,(.80,.78,.76),.9,0),'guaina':('neutro',4,(.42,.41,.39),.95,0)}
 for k_,v_ in TINTI.items(): MAT[k_]=v_
 _materiale=materiale
 def materiale(n,luogo):
@@ -512,6 +512,7 @@ def greche(P,u0,u1,v0,v1,m,passo=.38,spo=.12,pieno=.5,tono=1):
     for i in range(k):
         a=u0+i*p; x=[(a,0),(a+p*(1-pieno)/2,0),(a+p*(1-pieno)/2+s,spo),(a+p*(1+pieno)/2-s,spo),(a+p*(1+pieno)/2,0),(a+p,0)]
         for (q0,w0),(q1,w1) in zip(x,x[1:]): B.f([P.p(q0,v0,w0),P.p(q1,v0,w1),P.p(q1,v1,w1),P.p(q0,v1,w0)],m,P.n*(q1-q0)-P.d*(w1-w0),None,tono)
+        B.f([P.p(q,v0,w) for q,w in x[1:5]],m,-SU,None,.8)
 def cancellata(B,a,b,y,h=1.6,m='verdecanc',passo=.14,campo=2.0):
     """recinzione di tubolari: montanti grossi ogni campo, due correnti e stecche"""
     P=Parete(B,a,b,y); k=1 if B.lod else max(1,round(P.L/campo)); 
@@ -527,7 +528,7 @@ def condizionatore(P,u,v,w=0):
     P.box(u-.42,u+.42,v,v+.56,w+.05,w+.34,'bianco',.02)
     if not P.B.lod: P.B.f([P.p(u-.1+.2*math.cos(t),v+.28+.2*math.sin(t),w+.345) for t in [2*pi*i/12 for i in range(12)]],'grata',P.n); P.box(u-.38,u-.34,v-.12,v,w,w+.3,'grata'); P.box(u+.34,u+.38,v-.12,v,w,w+.3,'grata')
 # ---- Piazza De Gasperi (chiesa San Pietro, porta dell'Orologio, castello): trame di luoghi_trame_piazza.py e attrezzi in comune
-MAT.update({'concio':('concio',3,(1,1,1),.86,0),'castel':('castel',3,(1,1,1),.92,0),'muraglia':('muraglia',3,(1,1,1),.94,0),'calce':('calce',4,(1,1,1),.9,0),'marrone':(None,1,(.20,.075,.045),.6,0),'profilo':(None,1,(.70,.60,.45),.85,0),'mattone':(None,1,(.33,.10,.055),.7,0)})
+MAT.update({'concio':('concio',3,(1,1,1),.86,0),'castel':('castel',3,(1,1,1),.92,0),'muraglia':('muraglia',3,(1,1,1),.94,0),'roccia':('roccia',2.4,(1,1,1),.95,0),'calce':('calce',4,(1,1,1),.9,0),'marrone':(None,1,(.20,.075,.045),.6,0),'profilo':(None,1,(.70,.60,.45),.85,0),'mattone':(None,1,(.33,.10,.055),.7,0)})
 PIANTA='/tmp/claude-0/s/284494415429/scratchpad/paese/pianta.json'
 def terreno_vero():
     """quota del terreno del gioco (metri), letta dalla pianta vera"""
@@ -556,3 +557,27 @@ def scatolone(B,x0,x1,z0,z1,y0,h,m,fori={},senza='',tetto='lastre',para=.0,tono=
 def pezzo_scritta(W,u0,u1,v0,v1,w,q,m='scritta'):
     """rettangolo dell'atlante scritte: q = u0,v0,u1,v1 in frazioni (v dal basso)"""
     W.B.f([W.p(u0,v0,w),W.p(u1,v0,w),W.p(u1,v1,w),W.p(u0,v1,w)],m,W.n,[(q[0],q[1]),(q[2],q[1]),(q[2],q[3]),(q[0],q[3])])
+# ---- edifici pubblici: rifiniture
+def occlusione_fine(B,terra=None,raggi=20,lung=5.):
+    """come occlusione(), ma gli ostacoli a meno di 12 cm (cornici, davanzali, scossaline appoggiate al muro) non anneriscono i triangoli grandi del muro. Si accende con luoghi_base.occlusione=occlusione_fine"""
+    vs=[];fs=[]
+    for m,L in B.F.items():
+        if m in('foglie','vetrob','ferro','rete','reteverde','grata','ringhv','verdecanc','zinco'): continue
+        for p,*_ in L: i=len(vs); vs+=p; fs.append(list(range(i,i+len(p))))
+    t=BVHTree.FromPolygons(vs,fs); dirs=[(math.sqrt((i+.5)/raggi)*math.cos(i*2.39996),math.sqrt((i+.5)/raggi)*math.sin(i*2.39996),math.sqrt(1-(i+.5)/raggi)) for i in range(raggi)]; mem={}
+    def ao(p,n,c):
+        k=(round(p.x,2),round(p.y,2),round(p.z,2),round(n.x,1),round(n.y,1),round(n.z,1)); a=mem.get(k)
+        if a is None:
+            q=p+(c-p)*.03+n*.12; u=n.orthogonal().normalized(); w=n.cross(u); s=0
+            for x,y,z in dirs:
+                h=t.ray_cast(q,u*x+w*y+n*z,lung)
+                if h[0] is not None: s+=1-(h[3]/lung)**.7
+            a=mem[k]=1-s/raggi
+        return a
+    return ao
+def toppa(B,poly,y0,m,su=.03,T=None):
+    """pezza di pavimento che segue il terreno vero (poly in coordinate mondo, 4 punti in giro): copre il buco lasciato nel suolo da una casa della carta che qui non c'e'. y0 = quota del terreno all'origine del luogo"""
+    a,b,c,d=[V((p[0],0,p[1])) for p in poly]; k=1 if B.lod else 3; T=T or (lambda x,z:(x,z))
+    def P(u,v): q=a.lerp(b,u).lerp(d.lerp(c,u),v); x,z=T(q.x,q.z); return V((x,terra_vera(q.x,q.z)-y0+su,z))
+    for i in range(k):
+        for j in range(k): B.f([P(i/k,j/k),P((i+1)/k,j/k),P((i+1)/k,(j+1)/k),P(i/k,(j+1)/k)],m,SU)
