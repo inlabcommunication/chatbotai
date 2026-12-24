@@ -192,7 +192,47 @@
   "file": "risorse/materiali/"
  },
  {
-  "nome": "cementine, intonaco, cordolo, padel, acqua, disposizione di basole e tufo",
+  "nome": "concrete_pavers_02",
+  "autore": "Poly Haven",
+  "licenza": "CC0",
+  "url": "https://polyhaven.com/a/concrete_pavers_02",
+  "modifiche": "tono, tinta e macchie rifatti; ridotto a 1024",
+  "file": "risorse/materiali/"
+ },
+ {
+  "nome": "PavingStones092",
+  "autore": "ambientCG",
+  "licenza": "CC0",
+  "url": "https://ambientcg.com/a/PavingStones092",
+  "modifiche": "tono, tinta e macchie rifatti; ridotto a 1024",
+  "file": "risorse/materiali/"
+ },
+ {
+  "nome": "PavingStones046",
+  "autore": "ambientCG",
+  "licenza": "CC0",
+  "url": "https://ambientcg.com/a/PavingStones046",
+  "modifiche": "tono, tinta e macchie rifatti; ridotto a 1024",
+  "file": "risorse/materiali/"
+ },
+ {
+  "nome": "Bricks101",
+  "autore": "ambientCG",
+  "licenza": "CC0",
+  "url": "https://ambientcg.com/a/Bricks101",
+  "modifiche": "tono, tinta e macchie rifatti; ridotto a 1024",
+  "file": "risorse/materiali/"
+ },
+ {
+  "nome": "stone_tile_wall",
+  "autore": "Poly Haven",
+  "licenza": "CC0",
+  "url": "https://polyhaven.com/a/stone_tile_wall",
+  "modifiche": "tono, tinta e macchie rifatti; ridotto a 1024",
+  "file": "risorse/materiali/"
+ },
+ {
+  "nome": "cementine, intonaco, cordolo, padel, acqua, disposizione di basole, tufo, lastre e conci",
   "autore": "fatti da noi",
   "licenza": "CC0",
   "url": "",

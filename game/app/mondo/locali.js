@@ -1,4 +1,4 @@
-// I locali dei clienti, ognuno sul muro vero del suo civico. casa/muro = numeri della casa nella carta regionale; l,h = foro della vetrina nel muro (metri).
+// I locali dei clienti, ognuno sul muro vero del suo civico. casa/muro = numeri della casa nella carta regionale; l,h = foro della vetrina nel muro (metri); x = metri dal bordo sinistro del muro, guardando dalla strada, al centro della vetrina (se manca: a meta' muro).
 // Per spostare un locale basta cambiare casa e muro (si trovano con strumenti/chiedi.mjs). I modelli delle facciate stanno in risorse/luoghi/<nome>.json.
 export const LOCALI = {
   mixo: { nome: 'Mixò Lounge Bar', insegna: 'MIXÒ', sotto: 'Lounge Bar', via: 'Via Roma 5', titolare: 'Antonio Bazzano', tipo: 'bar', casa: 927, muro: 1, l: 6.2, h: 3.1 },
@@ -11,5 +11,5 @@ export const LOCALI = {
 const perCasa = new Map(Object.entries(LOCALI).map(([n, L]) => [L.casa, { n, ...L }]));
 /** il locale che sta nella casa u, se c'e' */
 export const localeDi = u => perCasa.get(u.id);
-/** dalla parete w (con gb/ga quote a terra) al punto dove si monta la facciata: centro del muro, a terra, +z verso la strada */
-export function montaggio(n, w, T) { const L = LOCALI[n], c = w.L / 2, x = w.x + w.dx * c, z = w.z + w.dz * c, r = Math.atan2(w.nx, w.nz), y = T.suolo(x + w.nx * .3, z + w.nz * .3); return { id: n, ...L, x, z, y, r, davanti: { x: x + w.nx * 1.6, z: z + w.nz * 1.6 }, W: (a, b) => [x + Math.cos(r) * a + Math.sin(r) * b, z - Math.sin(r) * a + Math.cos(r) * b] }; }
+/** dalla parete w (con gb/ga quote a terra) al punto dove si monta la facciata: L.x o centro del muro, a terra, +z verso la strada */
+export function montaggio(n, w, T) { const L = LOCALI[n], c = L.x ?? w.L / 2, x = w.x + w.dx * c, z = w.z + w.dz * c, r = Math.atan2(w.nx, w.nz), y = T.suolo(x + w.nx * .3, z + w.nz * .3); return { id: n, ...L, x, z, y, r, davanti: { x: x + w.nx * 1.6, z: z + w.nz * 1.6 }, W: (a, b) => [x + Math.cos(r) * a + Math.sin(r) * b, z - Math.sin(r) * a + Math.cos(r) * b] }; }

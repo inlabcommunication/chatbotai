@@ -58,6 +58,50 @@ Origine e rotazione vere in meta: `{pos:[x,z],rot,impronta:[[x,z],..] (poligono 
 
 ### Suoni — `risorse/suoni/*.mp3` + `suoni/indice.json`. `{suoni:{nome:[[file,inizio,durata],…varianti]}, cicli:{nome:[file,inizio,durata]}, motori:{famiglia:[[ciclo,scoppi al secondo]]}, radio, testi}`. Ogni mp3 comincia con uno schiocco a 0,1 s che serve a correggere il ritardo del browser. Si rifanno con `strumenti/suoni/musica.py` e `costruisci.py` (Python di `/opt/lavoro/suoni/venv`); prova: `node strumenti/prove/suoni.mjs`.
 
+## Le foto vere dell'utente e come si leggono
+104 foto di Street View fatte dall'utente (`$FOTO=/tmp/claude-0/s/284494415429/scratchpad/paese/zip/<ZONA>_<nnn>_<titolo>.jpg`, elenco `punti_foto.csv`). **Servono solo da guardare e misurare**: nel gioco non entra mai un loro pixel, ne' persone, targhe o marchi veri. Il paese del gioco deve assomigliare a queste foto, restando realistico.
+Python: `PY=/tmp/claude-0/s/284494415429/scratchpad/ov/bin/python`. Tutto in metri del gioco.
+- Pianta con numeri di casa e di muro: `$PY -I strumenti/mondo/mappina.py uscita.png x0 z0 x1 z1 pxPerMetro muri`.
+- `$PY -I strumenti/mondo/foto_vere.py sopra 9,10 uscita.jpg`: la foto con sopra i muri della pianta (`casa/muro`, spigoli `casa.vertice` in rosso, righello dei pixel).
+- `$PY -I strumenti/mondo/foto_vere.py tara 9 700=432.2 88,745=442.14 …`: trova posizione e angolo veri della macchina foto da 3-5 spigoli riconosciuti (`colonna[,riga del piede]=casa.vertice`, foto 1440x940). Tutte le foto hanno 113 gradi di apertura orizzontale: gia' senza taratura la pianta cade quasi giusta (1-3 m, 2-5 gradi). Foto dello stesso punto si tarano insieme: `tara 42,43,44 42:955=458.3 44:1345=453.3 …`. Scarti sotto 15 px = buona. **Va fatto prima di misurare**: le posizioni di partenza sbagliano di 1-3 m. Resta scritta in `strumenti/prove/tarature/NNN.json`.
+- `$PY -I strumenti/mondo/foto_vere.py muro 9 433 2 uscita.jpg`: la facciata raddrizzata con la griglia in metri (x da sinistra, y dal pavimento del piano terra): qui si leggono porte, finestre, balconi, altezze. Righe orizzontali storte = taratura da rifare.
+- `node strumenti/prove/confronto.mjs 9,10|A,C cartella`: foto vera e gioco affiancati dallo stesso punto (25 s + 2 s a foto). E' il giudizio finale.
+
+## Schede del paese vero
+`app/mondo/veri/zona-X.js` (X = lettera della foto: A Piazza De Gasperi e castello, B Corso Repubblica e vicoli, C Piazza Locomotiva e Via Roma, D Gravina, E Corso Gramsci, F Piazza Rosario, scuola, campi, G Madonna delle Grazie, H Masseria, I Via Roma est e municipio, L stadio e stazione) dicono com'e' fatta davvero ogni casa vista nelle foto. Le case non descritte restano generate. Lettura in `veri/indice.js`, montaggio in `vera.js` e `case.js`. **Misure**: x = metri dal bordo SINISTRO del muro visto dalla strada (0…L), y = metri dal pavimento del piano terra della casa (0 = `u.y`), colori '#rrggbb' come si vedono al sole nella foto senza ombre (i muri di qui sono chiari: bianco calce '#fbf9f4', crema '#f6eeda', beige '#e9dcc3'; il gioco li scurisce un poco).
+```js
+export default {
+  case: {
+    453: {                                   // numero di casa della pianta
+      piani: 3, pt: 3.4, pi: 3.1, par: 1,    // piani contando il terra, altezza del terra, dei piani sopra, del parapetto sul tetto. Si mettono se la carta sbaglia (succede spesso)
+      stile: 'anni70', tetto: 'piano'|'coppi',
+      muro: 'intonaco'|'scrostato'|'tufo'|'conci'|'mattoni'|'piastre'|'pietra'|'secco'|'cemento'|'lamiera', tinta: '#f1f0ec',   // sui materiali di pietra '#ffffff' = colore naturale
+      sporco: 0…1,                           // colature e macchie: 0 rifatta ieri, .3 normale, .8 centro storico mai ridipinto
+      cornici: 0|'#c9a26a',                  // colore delle cornici attorno alle aperture (0 = senza)
+      zoccolo: 0|{ h: .75, tinta, mat, sp }, marca: 0|true|'#…' (fascia fra i piani), cornicione: 0|.35|1|2 o [1,'#…'] (2 = con mensole), cantonali: 0|true|'#…',
+      persiana, tapp, porta, infissi, ringhiera, serranda, tenda, soletta: '#…',   // colori di serie della casa
+      auto: false,                           // i muri non descritti restano senza aperture (se manca: si riempiono a caso con gli stessi colori)
+      tettoCose: 0, torrino: true|false,
+      muri: {
+        2: {                                 // numero del muro nella pianta (mappina.py … muri; oppure foto_vere.py sopra). Puo' ridire muro, tinta, sporco, zoccolo, cornici… solo per se'
+          tratti: [{ da, a, y0, y1, muro, tinta, sporco, zoccolo }],                   // pezzo di muro d'altro colore o materiale (tutto facoltativo: da/a in x, y0/y1 in y)
+          fori: [[modulo, x|[x…], piano|[piani], { l, h, dy, tinta, cornice, lc, testo, f, k }]],   // x = centro; piano 0 = terra; dy = base sopra il pavimento di quel piano (se manca: quella del modulo; le porte a terra poggiano sul marciapiede). ['vano', x, piano, { l, h, prof, tinta }] = apertura vuota (loggia, androne)
+          balconi: [[[x0, x1], piano|[piani], { d: 1.1, ring: 'dritta'|'panciuta'|'raggi'|'rombi'|'ricci'|'tubi'|'curva'|0, tinta, soletta, sp, pieno: true|'#…'|{ h, tinta }, tondo: .5, aperto: 'sx'|'dx', mensole: true, tenda: '#…', veranda: '#…', dy }]],   // pieno = parapetto in muratura (con h bassa sta sotto la ringhiera); tondo = raggio degli angoli; aperto = continua oltre quello spigolo
+          fasce: [[x0, x1, y0|'terra', y1, { tinta, mat, sp }]],                       // strisce in rilievo: marcapiani, lesene, pilastri, pensiline (sp grande)
+          pezzi: [[modulo, x|[x…], y|'terra'|{ p, dy }, { l, h, tinta, testo, f, k, c, n, r, z }]],   // insegne (testo, f fondo, k scritta, c 'dritto'|'grazie'|'corsivo'), tenda, condizionatore, contatore, lampione_muro, numero_civico (n), vaso_grande, croce_farmacia, pensilina, arco_pietra, mensola, posta…
+          pluviali: [x | [x, '#…']],
+        } } } },
+  nuove: { 9400: { p: [[x, z]…], k: [3, 1, 2, 1], pt } },   // corpi che la carta non ha (portale fra due case); poi si descrivono in case: come gli altri. Numeri: A 9000, B 9100, C 9200, D 9300, E 9400, F 9500, G 9600, H 9700, I 9800, L 9900
+  suoli: [{ tipo: 'lastre'|'masselli'|'mattoncini'|'cubetti'|'basole'|'marciapiede'|'cotto'…, p: [[x, z]…], tinta: '#…', su: ['piazza', 'marciapiede'], base: 'piazza'|'marciapiede'|'asfalto'|'basole'|'prato'|'vialetto'|'cemento' }],   // tipo = materiale; su = solo su quei suoli; base = cambia proprio il suolo (piazza e marciapiede sono rialzati di 12 cm). Vale dopo aver rifatto il suolo (lo fa il capo)
+  recinti: [{ tipo: 'intonaco'|'tufo'|'secco'|'siepe'|'ferro'|'verde'|'catena', h, p: [[x, z]…], tinta, cappello: 'coppi'|'pietra', tcappello, sporco }],
+  oggetti: [['lampione_due_lanterne', x, z, gradi], ['fila', 'sedia_ocra', x0, z0, x1, z1, quanti, gradi]],   // gradi di bussola verso cui guarda il davanti (0 nord, 90 est, 180 sud)
+  alberi: [['arancio', x, z, grandezza], ['fila', 'palla', x0, z0, x1, z1, quanti, grandezza]],
+  via: { oggetti: [[[x, z]…]], alberi: […], muri: […] }     // poligoni dove si tolgono arredo, alberi e muretti messi in automatico
+};
+```
+Moduli per `fori`: finestre `fin_persiane`, `fin_persiane_aperte`, `fin_vetro`, `fin_arco`, `fin_nastro`, `grata_lunetta`, `finestra_tapparella`, `finestrino`, `finestra_inferriata`; balconi `pf_persiane`, `pf_persiane_aperte`, `pf_avvolgibile`, `pf_vetro`; porte `porta_vetri`, `porta_pannelli`, `porta_arco_vetri`, `portone_arco`, `portone_legno`, `portoncino_verde`, `portone_ferro`, `garage`; negozi `bottega_arco`, `vetrina_nera`, `vetrina_alluminio`, `vetrina`, `vetrina_porta`, `saracinesca`. I vecchi (`finestra_*`, `portafinestra_*`, `portone_*`) hanno gia' la cornice di pietra. Tutti si allargano e si alzano con `l` e `h`.
+**Come si fa una casa**: `sopra` (che case sono), `tara`, `muro` (misure), si scrive la scheda, `muro` di nuovo (i pezzi montati si vedono disegnati sulla foto), `node strumenti/prove/schede.mjs X` (errori in 1 secondo), `confronto.mjs` alla fine. Insegne di negozi che non sono clienti: generiche (FARMACIA, BAR…), mai nomi o marchi veri. Il suolo nuovo si rifa' con `$PY -I strumenti/mondo/suolo.py && $PY -I strumenti/mondo/esporta.py suolo` (2 minuti).
+
 ## Elenco animazioni
 Muoversi: fermo, fermo_2, fermo_donna, cammina, cammina_donna, cammina_anziano, corri, corri_donna, scatta, indietro, passo_sx, passo_dx, gira_sx, gira_dx, salto_su, salto_aria, salto_giu, scappa, impaurito, mani_in_alto, spinge.
 Lotta: guardia, pugno_sx, pugno_dx, gancio, calcio, parata, colpito_1, colpito_2, cade_indietro, cade_avanti, a_terra, si_alza, esulta.

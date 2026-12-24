@@ -33,9 +33,11 @@ async function tessera(d, L) {
 // atlante: tessere {nome:{lato:pixel, m:metri per ripetizione, ...}}
 export async function atlante(tessere, lato) {
   const bordo = 6, posti = {}, col = [], nor = [], arm = [];
-  const ord = Object.entries(tessere).sort((a, b) => b[1].lato - a[1].lato);
+  // le tessere "dopo" stanno in coda e non spostano il caso: gli oggetti vecchi restano identici
+  const ord = Object.entries(tessere).sort((a, b) => !!a[1].dopo - !!b[1].dopo || b[1].lato - a[1].lato); let ricordo = null;
   let x = 0, y = 0, h = 0; const liberi = [];
   for (const [nome, d] of ord) {
+    if (d.dopo && ricordo === null) ricordo = seme;
     const L = d.lato; let p = liberi.findIndex(q => q.l === L), px, py;
     if (p >= 0) { ({ x: px, y: py } = liberi.splice(p, 1)[0]); } else { if (x + L > lato) { x = 0; y += h; h = 0; } px = x; py = y; x += L; h = Math.max(h, L); }
     if (py + L > lato) throw new Error('atlante pieno: ' + nome);
@@ -43,6 +45,7 @@ export async function atlante(tessere, lato) {
     for (const [k, lista] of [[0, col], [1, nor], [2, arm]]) lista.push({ input: await daRaw(t[k], I).extend({ top: bordo, bottom: bordo, left: bordo, right: bordo, extendWith: d.svg ? 'copy' : 'repeat' }).png().toBuffer(), left: px, top: py });
     posti[nome] = { u: (px + bordo) / lato, v: (py + bordo) / lato, s: I / lato, m: d.m || 1 };
   }
+  if (ricordo !== null) seme = ricordo;
   const tela = (sf, lista, ridotto) => sharp({ create: { width: lato, height: lato, channels: 3, background: sf } }).composite(lista).png().toBuffer().then(b => ridotto < 1 ? sharp(b).resize(lato * ridotto).png().toBuffer() : b);
   return { posti, col: await tela('#808080', col, 1), nor: await tela('#8080ff', nor, 0.5), arm: await tela('#ffb000', arm, 0.5) };
 }
@@ -155,6 +158,33 @@ export class Forma {
         for (const t of tri) { const q = t.map(i => V(c[i].x, c[i].y, z)); this.faccia(q, tt, { ...o, c: col || (s > 0 && o.fronte ? undefined : o.c), mat: s > 0 && o.matFronte ? o.matFronte : o.mat, n: q.map(() => V(0, 0, s)), uv: (s > 0 && o.fronte) || o.stira ? t.map(i => [(c[i].x - x0) / (x1 - x0), (y1 - c[i].y) / (y1 - y0)]) : undefined }); } }
       if (!o.senzaFianchi) for (let i = 0; i < c.length; i++) { const a = c[i], b = c[(i + 1) % c.length], nn = V(b.y - a.y, a.x - b.x, 0).normalize(); this.faccia([V(a.x, a.y, sp / 2), V(a.x, a.y, -sp / 2), V(b.x, b.y, -sp / 2), V(b.x, b.y, sp / 2)], tile, { ...o, n: [nn, nn, nn, nn] }); }
     });
+  }
+  // barra: sezione rettangolare w (lungo "lato") x h lungo una linea di punti
+  barra(punti, w, h, tile, o = {}) {
+    const P = punti.map(p => V(...p)), L = V(...(o.lato || [1, 0, 0])).normalize(), n = P.length;
+    const S = P.map((p, i) => { const d = P[Math.min(n - 1, i + 1)].clone().sub(P[Math.max(0, i - 1)]).normalize(), u = d.clone().cross(L).normalize(), l = u.clone().cross(d).normalize(), W = (Array.isArray(w) ? w[i] : w) / 2, H = (Array.isArray(h) ? h[i] : h) / 2; return { u, l, d, q: [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => p.clone().addScaledVector(l, a * W).addScaledVector(u, b * H)) }; });
+    for (let i = 0; i < n - 1; i++) for (let k = 0; k < 4; k++) { const A = S[i], B = S[i + 1], j = (k + 1) % 4, nn = s => [s.u.clone().negate(), s.l, s.u, s.l.clone().negate()][k]; this.faccia([A.q[k], A.q[j], B.q[j], B.q[k]], tile, { ...o, n: [nn(A), nn(A), nn(B), nn(B)] }); }
+    if (o.tappi !== false) for (const [s, v] of [[S[0], -1], [S[n - 1], 1]]) this.faccia(s.q, tile, { ...o, n: s.q.map(() => s.d.clone().multiplyScalar(v)) });
+  }
+  // foglio: griglia di punti g[riga][colonna], morbida; sp = spessore (0 = una faccia sola, verso "su")
+  foglio(g, sp, tile, o = {}) {
+    const R = g.length, C = g[0].length, P = g.map(r => r.map(p => V(...p))), a = (i, j) => P[Math.min(R - 1, Math.max(0, i))][Math.min(C - 1, Math.max(0, j))];
+    const N = P.map((r, i) => r.map((_, j) => a(i, j + 1).clone().sub(a(i, j - 1)).cross(a(i + 1, j).clone().sub(a(i - 1, j))).normalize().multiplyScalar(o.verso || 1)));
+    const uv = (i, j) => o.uvG ? o.uvG(i / (R - 1), j / (C - 1)) : [j / (C - 1), i / (R - 1)], giu = P.map((r, i) => r.map((p, j) => p.clone().addScaledVector(N[i][j], -sp)));
+    const K = (i, j) => [[i, j], [i, j + 1], [i + 1, j + 1], [i + 1, j]];
+    for (let i = 0; i < R - 1; i++) for (let j = 0; j < C - 1; j++) { const k = K(i, j), U = k.map(q => uv(...q));
+      this.faccia(k.map(([x, y]) => P[x][y]), tile, { ...o, uv: U, n: k.map(([x, y]) => N[x][y]) }); if (sp) this.faccia(k.map(([x, y]) => giu[x][y]), tile, { ...o, uv: U, n: k.map(([x, y]) => N[x][y].clone().negate()) }); }
+    if (!sp || o.senzaBordo) return;
+    const giro = [...Array(C - 1).keys()].map(j => [0, j]).concat([...Array(R - 1).keys()].map(i => [i, C - 1]), [...Array(C - 1).keys()].map(j => [R - 1, C - 1 - j]), [...Array(R - 1).keys()].map(i => [R - 1 - i, 0]));
+    const centro = P.flat().reduce((s, p) => s.add(p), V(0, 0, 0)).multiplyScalar(1 / (R * C));
+    giro.forEach(([i, j], t) => { const [k, l] = giro[(t + 1) % giro.length], A = P[i][j], B = P[k][l], n = B.clone().sub(A).cross(N[i][j]).normalize(); if (n.dot(A.clone().sub(centro)) < 0) n.negate(); this.faccia([A, B, giu[k][l], giu[i][j]], tile, { ...o, n: [n, n, n, n], uv: [[0, 0], [0.2, 0], [0.2, 0.05], [0, 0.05]] }); });
+  }
+  // guscio: sezioni rettangolari con angoli tagliati, dal basso in alto [{w,d,y,z,t}] (t = taglio dell'angolo)
+  guscio(sez, tile, o = {}) {
+    const anello = s => { const W = s.w / 2, D = s.d / 2, t = s.t ?? 0.05, z = s.z || 0; return [[-W + t, D], [W - t, D], [W, D - t], [W, -D + t], [W - t, -D], [-W + t, -D], [-W, -D + t], [-W, D - t]].map(([x, q]) => V(x, s.y, q + z)); };
+    const nr = [[0, 1], [0, 1], [1, 0], [1, 0], [0, -1], [0, -1], [-1, 0], [-1, 0]].map(([x, z]) => V(x, 0, z)), A = sez.map(anello), col = i => sez[i + 1].c || sez[i].c || o.c;
+    for (let i = 0; i < sez.length - 1; i++) { const dr = (sez[i + 1].w - sez[i].w) / 2, dy = sez[i + 1].y - sez[i].y, l = Math.hypot(dr, dy) || 1; for (let k = 0; k < 8; k++) { const j = (k + 1) % 8, m = q => nr[q].clone().multiplyScalar(dy / l).add(V(0, -dr / l, 0)); this.faccia([A[i][k], A[i][j], A[i + 1][j], A[i + 1][k]], tile, { ...o, c: col(i), n: [m(k), m(j), m(j), m(k)] }); } }
+    for (const [i, v] of [[0, -1], [sez.length - 1, 1]]) { if (v < 0 && !o.fondo) continue; const q = A[i], n = V(0, v, 0), c = sez[i].c || o.c; for (const t of [[0, 1, 2, 7], [7, 2, 3, 6], [6, 3, 4, 5]]) this.faccia(t.map(k => q[k]), tile, { ...o, c, n: t.map(() => n) }); }
   }
   // palla (icosaedro, liv 0 = 20 triangoli, 1 = 80), schiacciabile
   palla(r, tile, o = {}) {

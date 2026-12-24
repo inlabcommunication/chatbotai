@@ -1,8 +1,8 @@
 // Arredo della strada e segnaletica: dove vanno lampioni, cartelli, panchine, cassonetti, strisce. Sempre uguale a ogni avvio.
-import { S as ST } from './strati.js';
+import { S as ST } from './strati.js'; import { OGGETTI, sciogli, bussola, sgombro } from './veri/indice.js';
 const caso = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 export function arreda(T, rete) {
-  const cose = new Map(), metti = (n, x, z, r = 0, o = {}) => { const id = T.pezzoDi(x, z); let l = cose.get(id); if (!l) cose.set(id, l = []); const y = o.y ?? T.suolo(x, z); l.push({ n, x, y, z, r, ...o }); return true; };
+  const cose = new Map(), metti = (n, x, z, r = 0, o = {}) => { if (!o.vero && sgombro('oggetti', x, z)) return false; /* qui comandano le schede fatte dalle foto */ const id = T.pezzoDi(x, z); let l = cose.get(id); if (!l) cose.set(id, l = []); const y = o.y ?? T.suolo(x, z); l.push({ n, x, y, z, r, ...o }); return true; };
   const presi = new Map(), libero = (x, z, d) => { const i = Math.floor(x / 8), j = Math.floor(z / 8); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const p of presi.get((i + a) + ',' + (j + b)) || []) if (Math.hypot(p[0] - x, p[1] - z) < Math.max(d, p[2])) return false; return true; }, occupa = (x, z, d) => { const k = Math.floor(x / 8) + ',' + Math.floor(z / 8); (presi.get(k) || presi.set(k, []).get(k)).push([x, z, d]); };
   const paese = (x, z) => x > -430 && x < 460 && z > -640 && z < 460, rialzo = (x, z) => ['marciapiede', 'piazza', 'cordolo'].includes(T.tipo(x, z)); const o = {};
   // passaggi pedonali: niente doppioni incrociati, niente ostacoli li vicino
@@ -27,6 +27,7 @@ export function arreda(T, rete) {
   fila('lampione_antico', -225, -455, -230, -392, 15, 0, { lume: 1 }); fila('lampione_antico', -188.5, -452, -192, -390, 15, 0, { lume: 1 }); fila('panchina_pietra', -221, -448, -225.5, -396, 13, Math.PI / 2); fila('panchina_pietra', -191.5, -446, -195, -396, 13, -Math.PI / 2); // sagrato
   fila('panchina', 150, -214, 318, -207, 14, 0); fila('lampione_antico', 146, -221.5, 320, -215, 20, 0, { lume: 1 }); fila('panchina', -152, 24, -106, 21, 11, 0); fila('lampione_antico', -152, 34, -106, 31, 15, 0, { lume: 1 }); fila('panchina', -355, -36, -333, -36, 9, 0); fila('panchina', -94, -735, -48, -650, 16, 1.2); fila('lampione_antico', 157, -14, 170, 34, 15, 0, { lume: 1 }); fila('panchina', 160, -8, 168, 28, 12, 1.5);
   metti('scivolo', -101, -190, .4); metti('altalena', -106, -188.4, 0); metti('scivolo', 211, -204, 2); metti('altalena', 209, -215.5, .1); metti('scivolo', -100, -446, 1); metti('fontanella', -118, -216.6, 0); metti('bacheca', -168, -229.2, 0); metti('edicola', -140, -224.4, 0); metti('fermata_bus', -90.5, -230.6, Math.PI); metti('fontanella', -211.6, -286, 0); metti('fontanella', -126, 27, 0); metti('monumento_caduti', -131, -301, 0);
+  for (const [n, x, z, g = 180, q = {}] of sciogli(OGGETTI)) metti(n, x, z, bussola(g), { vero: 1, ...(n.startsWith('lampione') ? { lume: 1 } : {}), ...q }); // visti nelle foto
   // segnaletica a terra: rettangoli bianchi [x,z,dx,dz,mezzaLunghezza,mezzaLarghezza,tono]
   const segni = new Map(), segna = (x, z, dx, dz, a, b, t = 1) => { const id = T.pezzoDi(x, z); let l = segni.get(id); if (!l) segni.set(id, l = []); l.push([x, z, dx, dz, a, b, t]); };
   for (const [x1, z1, x2, z2, an, c] of rete.zebre) { const mx = (x1 + x2) / 2, mz = (z1 + z2) / 2, dx = Math.cos(an), dz = Math.sin(an), n = Math.floor(c / 1); for (let i = 0; i < n; i++) { const q = (i - (n - 1) / 2); segna(mx - dz * q, mz + dx * q, dx, dz, 1.35, .25, .9 + .1 * caso(i + mx)); } }

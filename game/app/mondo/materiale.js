@@ -1,7 +1,7 @@
 // Il materiale unico del paese: terra, strade, muri e tetti con texture a strati, sporco, macchie e finestre accese di notte.
 import * as THREE from 'three'; import { applica } from '../motore/lucistrada.js';
 import { BASE, progresso } from '../motore/caricatore.js';
-import { STRATI, LONTANO, S } from './strati.js';
+import { STRATI, LONTANO, S, eMuro, eTerra } from './strati.js';
 import { LATO } from './terreno.js';
 export const comuni = { uNotte: { value: 0 }, uTempo: { value: 0 }, uBagnato: { value: 0 }, tMappa: { value: null }, uRiq: { value: new THREE.Vector4(0, 0, 1, 1) } }; // valori condivisi da tutti i materiali del paese
 const TIPO = f => f.endsWith('png') ? 'png' : 'webp';
@@ -45,17 +45,22 @@ vec3 piega(vec3 N,vec3 p,vec2 uv,vec3 m){ vec3 q0=dFdx(p),q1=dFdy(p); vec2 a=dFd
  } else {
   strato_(vStr,vM,dx,dy,c,n,1.); 
   if(vStr>${LONTANO - .5}){ acceso=vPes.y; }
-  else if(vStr>${S.intonaco - .5} && vStr<${S.coppi - .5}){ // muri: sporco in basso, colature, scoloriture
-   float a=nuvola(vec2(vMondo.x+vMondo.z,vMondo.y*.35)*.16),b=nuvola(vec2(vM.x*.9,vM.y*.06)); vec2 u2=vec2(vM.x+floor(vTin.r*97.+vTin.g*53.)*1.37,vMondo.y)*.5; float h=max(0.,-vM.y+vPes.x*8.-4.); vec3 pa=texture(tP,u2*.29+.37).rgb,pb=texture(tP,u2*vec2(.55,.21)+.11).rgb; float sp=clamp(1.+(pa.r-.5)*.34+(pb.g-.5)*.12+(pb.b-.5)*.18,.76,1.1); c*=vTin.rgb*1.275*vec3(sp,pow(sp,1.1),pow(sp,1.28)); c*=1.-vec3(.30,.34,.40)*(1.-smoothstep(.0,.35+pa.r*.9,h)); }
+  else if(${eMuro('vStr')}){ // muri: sporco in basso, colature, scoloriture; pesi.x quota del suolo, pesi.y grado di sporco, pesi.z (facoltativo) 1 dove nasce la colatura (cima del muro, sotto un davanzale) e 0 dove finisce
+   float a=nuvola(vec2(vMondo.x+vMondo.z,vMondo.y*.35)*.16),b=nuvola(vec2(vM.x*.9,vM.y*.06)); vec2 u2=vec2(vM.x+floor(vTin.r*97.+vTin.g*53.)*1.37,vMondo.y)*.5; float h=max(0.,-vM.y+vPes.x*8.-4.); vec3 pa=texture(tP,u2*.29+.37).rgb,pb=texture(tP,u2*vec2(.55,.21)+.11).rgb; float sp=clamp(1.+(pa.r-.5)*.34+(pb.g-.5)*.12+(pb.b-.5)*.18,.76,1.1); c*=vTin.rgb*1.275*vec3(sp,pow(sp,1.1),pow(sp,1.28)); c*=1.-vec3(.30,.34,.40)*(1.-smoothstep(.0,.35+pa.r*.9,h));
+   float g=vPes.y; if(g>.004){ // muro vecchio: chiazze sbiadite, macchie grigie larghe, colature nere dall'alto, umido a terra
+    vec2 w=vec2(u2.x*2.,vMondo.y); vec3 p1=texture(tP,w*vec2(.23,.047)+.17).rgb,p2=texture(tP,w*vec2(.62,.15)+vec2(.4,.7)).rgb; float ar=dot(c,vec3(.3,.55,.15));
+    c=mix(c,vec3(1.04,1.02,.97)*max(ar,ar*.6+.2),g*.6*smoothstep(.36,.24,pa.r+(pb.b-.45)*.12));
+    float gri=smoothstep(.40,.72,pa.r*.62+p1.r*.42),cola=clamp((.46-p1.g)*2.2+(.46-p2.g)*1.6,0.,1.)*(.25+.75*gri),cima=smoothstep(.45,1.05,max(vPes.z,min(h*.075,.62))+(p1.r-.5)*.5+(.5-p1.g)*.3+(.5-p2.g)*.2);
+    c*=1.-g*clamp(gri*.36+(.47-pb.r)*.3+cola*.75+cima*.55,0.,.8)*vec3(1.,.98,.95); c*=1.-g*vec3(.26,.30,.36)*(1.-smoothstep(.15+p1.r*.8,.6+p2.r*1.7,h)); } }
   else { float a=nuvola(vMondo.xz*.031),b=nuvola(vMondo.zx*.0097+.4); c*=vTin.rgb*1.275*(.62+.42*a+.34*b); if(vStr<${S.asfalto_rattoppato + .5}) c*=1.16; }
   gN=n;
  }
- if(uBagnato>.01){ float su=smoothstep(.5,.85,dot(normalize(vNormal),(viewMatrix*vec4(0.,1.,0.,0.)).xyz)); float nn=texture(tP,vMondo.xz*.043).r*.6+nuvola(vMondo.zx*.017)*.5; gW=uBagnato*(vStr<-.5?su*.45:vStr>=0.&&vStr<${S.intonaco - .5}?su:su*.6); gPz=vStr>-.5&&vStr<${S.intonaco - .5}?gW*smoothstep(.46,.53,nn):0.; c*=1.-gW*.4-gPz*.2; }
+ if(uBagnato>.01){ float su=smoothstep(.5,.85,dot(normalize(vNormal),(viewMatrix*vec4(0.,1.,0.,0.)).xyz)); float nn=texture(tP,vMondo.xz*.043).r*.6+nuvola(vMondo.zx*.017)*.5; gW=uBagnato*(vStr<-.5?su*.45:${eTerra('vStr')}?su:su*.6); gPz=${eTerra('vStr')}?gW*smoothstep(.46,.53,nn):0.; c*=1.-gW*.4-gPz*.2; }
  gR=clamp(gN.z,.05,1.); diffuseColor.rgb*=c; if(acceso>0.) totalAcceso=c*vec3(1.,.66,.34)*acceso*uNotte*3.2; }`)
       .replace('void main() {', 'vec3 totalAcceso=vec3(0.);\nvoid main() {')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=roughness*mix(gR,.34*gR+.1,gW); roughnessFactor=mix(roughnessFactor,.06,gPz);')
       .replace('#include <normal_fragment_maps>', `{ vec2 u_=vStr<-.5?vMondo.xz:vM; vec3 m_=vec3(gN.x*2.-1.,-(gN.y*2.-1.),0.); m_.xy*=1.-gW*.35-gPz*.6; m_.z=sqrt(max(.05,1.-dot(m_.xy,m_.xy))); normal=piega(normal,-vViewPosition,u_,m_); }`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=totalAcceso;');
   };
-  m.customProgramCacheKey = () => 'paese_o' + (q.dettaglio ? 1 : 0); return m;
+  m.customProgramCacheKey = () => 'paese_p' + (q.dettaglio ? 1 : 0); return m;
 }

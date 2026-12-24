@@ -20,7 +20,7 @@ def terreno():
     v=pickle.load(open(LAV+'verde.pkl','rb')); scrivi('terreno',dict(H=dd.astype('int16'),natura=v['raster'].astype('uint8')),dict(x0=X0,z0=Z0,passo=S,nx=NX,nz=NZ,base=BASE,classi=v['classi']))
 CL=['asfalto','basole','cordolo','marciapiede','piazza','vialetto','sterrato','campo','prato','cemento','orto','natura','bordo']; RIAL={'cordolo','marciapiede','piazza'}; ALT=12
 def suolo():
-    t0=time.time(); fin,BU,PO=pickle.load(open(LAV+'suolo.pkl','rb')); 
+    global CL,RIAL; t0=time.time(); fin,BU,PO=pickle.load(open(LAV+'suolo.pkl','rb')); CL=CL[:-2]+[k for k in fin if '@' in k]+CL[-2:]; RIAL={k for k in CL if k.split('@')[0] in RIAL} # classi vestite dalle foto
     # tutte le mezze celle toccate da qualche poligono
     P=[];K=[]
     for k in CL[:-2]:

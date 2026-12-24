@@ -85,5 +85,26 @@
   "mappe": [
    "n"
   ]
+ },
+ "lastre": {
+  "lato": 3.2
+ },
+ "masselli": {
+  "lato": 2
+ },
+ "mattoncini": {
+  "lato": 2
+ },
+ "cubetti": {
+  "lato": 1.7
+ },
+ "conci": {
+  "lato": 2.2
+ },
+ "mattoni": {
+  "lato": 1.8
+ },
+ "piastre": {
+  "lato": 2.6
  }
 }

@@ -409,3 +409,150 @@ def produci(luogo,costruisci,origine,rot=0,impronta=None,terra=0,lung=5.,extra=N
     ox,oz=origine if rot==0 else (0,0); q=lambda v:round(v,2)
     ur=[{'c':[q((a+d)/2-ox),q((b+e)/2),q((c+f)/2-oz)],'m':[q((d-a)/2),q((e-b)/2),q((f-c)/2)]} for a,b,c,d,e,f in B0.urti]
     me=dict(pos=list(origine),rot=rot,impronta=impronta or [],urti=ur,porte=[dict(p,p=[q(p['p'][0]-ox),q(p['p'][1]),q(p['p'][2]-oz)]) for p in B0.porte],luci=[[q(l[0]-ox),l[1],q(l[2]-oz)] for l in B0.luci],piani=[dict(y=y,r=[q(a-ox),q(b-oz),q(c-ox),q(d-oz)]) for a,b,c,d,y in B0.piani]); me.update(extra or {}); scrivi(luogo,me)
+# ---- aggiunte per scalinata, stadio, stazione nuova, tensostruttura
+_TERRA=None
+def terra_vera(x,z):
+    """quota vera del terreno in metri del gioco (copia del campo 'terra' di pianta.json in officina)"""
+    global _TERRA
+    if _TERRA is None: _TERRA=json.load(open('/opt/lavoro/luoghi/terra.json'))
+    t=_TERRA; h,nx=t['h'],t['nx']; fx=min(max((x-t['x0'])/t['passo'],0),nx-1.001); fz=min(max((z-t['z0'])/t['passo'],0),t['nz']-1.001); i,j=int(fx),int(fz); u,w=fx-i,fz-j
+    return ((h[j*nx+i]*(1-u)+h[j*nx+i+1]*u)*(1-w)+(h[(j+1)*nx+i]*(1-u)+h[(j+1)*nx+i+1]*u)*w)/100
+_materiale0=materiale
+def materiale(n,luogo):
+    """come prima, ma ogni materiale che comincia per 'rete' ha i fori della sua trama"""
+    if not n.startswith('rete') or n in('rete','reteverde'): return _materiale0(n,luogo)
+    m=_materiale0(n,luogo); m.use_backface_culling=False; N=m.node_tree; i=[k for k in N.nodes if k.type=='TEX_IMAGE'][0]; r=N.nodes.new('ShaderNodeMath'); r.operation='ROUND'; N.links.new(i.outputs[1],r.inputs[0]); N.links.new(r.outputs[0],N.nodes['Principled BSDF'].inputs['Alpha']); return m
+def telo(B,a,b,y0,y1,m,lato=1,passo=None,f=None):
+    """pannello verticale sottile (rete o griglia) da a a b (x,z): y0,y1 numeri o funzioni di (x,z); una faccia sola, il materiale si vede dai due lati"""
+    L=math.dist(a,b); n=1 if B.lod or not passo else max(1,round(L/passo)); Y=lambda v,x,z:v(x,z) if callable(v) else v; P=[(a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n) for i in range(n+1)]
+    for i in range(n):
+        p,q=P[i],P[i+1]; u0,u1=L*i/n/lato,L*(i+1)/n/lato; h0=Y(y1,*p)-Y(y0,*p); h1=Y(y1,*q)-Y(y0,*q); B.f([(p[0],Y(y0,*p),p[1]),(q[0],Y(y0,*q),q[1]),(q[0],Y(y1,*q),q[1]),(p[0],Y(y1,*p),p[1])],m,None,[(u0,0),(u1,0),(u1,h1/lato),(u0,h0/lato)])
+def muretto(B,a,b,y0,y1,sp,m,passo=6,tono=1,capo=None,tcapo=1,smusso=.0):
+    """muro da a a b (faccia fuori = destra di chi va da a a b), spesso sp verso dentro, piede e cima numeri o funzioni di (x,z)"""
+    d=V((b[0]-a[0],0,b[1]-a[1])); L=d.length; d/=L; w=d.cross(SU); n=max(1,round(L/(passo if not B.lod else passo*3))); Y=lambda v,p:v(p.x,p.z) if callable(v) else v; O=V((a[0],0,a[1]))
+    for i in range(n):
+        p,q=O+d*L*i/n,O+d*L*(i+1)/n; b0,b1,t0,t1=Y(y0,p),Y(y0,q),Y(y1,p),Y(y1,q); t=tono(i) if callable(tono) else tono; k=[(b0,b1,t0,t1)]
+        if not B.lod and min(t0-b0,t1-b1)>1.2: g0,g1=b0+(t0-b0)*.42,b1+(t1-b1)*.42; k=[(b0,b1,g0,g1),(g0,g1,t0,t1)]   # una riga in piu' per l'ombra al piede
+        for c0,c1,e0,e1 in k:
+            B.f([p+SU*c0,q+SU*c1,q+SU*e1,p+SU*e0],m,w,None,t); B.f([p-w*sp+SU*c0,q-w*sp+SU*c1,q-w*sp+SU*e1,p-w*sp+SU*e0],m,-w,None,t)
+        B.f([p+SU*t0,q+SU*t1,q-w*sp+SU*t1,p-w*sp+SU*t0],capo or m,SU,None,t*tcapo)
+        if i==0: B.f([p+SU*b0,p-w*sp+SU*b0,p-w*sp+SU*t0,p+SU*t0],m,-d,None,t)
+        if i==n-1: B.f([q+SU*b1,q-w*sp+SU*b1,q-w*sp+SU*t1,q+SU*t1],m,d,None,t)
+def ringhiera_salita(B,a,b,h,m,passo=.13,g=.011,montanti=None,corrente=.03):
+    """ringhiera fra due punti 3D (piede), bacchette dritte e correnti inclinati"""
+    a,b=V(a),V(b); L=(b-a).length; d=(b-a)/L; o=V((d.x,0,d.z)).normalized(); w=o.cross(SU)
+    def asta(p,q,r,mm=m):
+        e=(q-p).normalized(); u=w; v=e.cross(u).normalized()
+        for s,t in ((u,v),(v,-u),(-u,-v),(-v,u)): B.f([p+s*r+t*r,p+s*r-t*r,q+s*r-t*r,q+s*r+t*r],mm,s)
+    asta(a+SU*h,b+SU*h,corrente)
+    if B.lod: asta(a+SU*h*.5,b+SU*h*.5,.02); return
+    asta(a+SU*.1,b+SU*.1,.018); k=max(1,round(L/passo)); mo=montanti or 12
+    for i in range(k+1):
+        p=a+(b-a)*i/k; r=.028 if i%mo==0 or i==k else g
+        for s in (w,-w): B.f([p-o*r+s*r,p+o*r+s*r,p+o*r+s*r+SU*h,p-o*r+s*r+SU*h],m,s)
+        if r>.02 or g>.012:
+            for s in (o,-o): B.f([p+s*r-w*r,p+s*r+w*r,p+s*r+w*r+SU*h,p+s*r-w*r+SU*h],m,s)
+# ---- aggiunte per gli edifici pubblici moderni (municipio, stazione, poste, materna)
+# materiali tinti: la stessa trama quasi bianca serve a piu' colori (la tinta va nel fattore colore, l'immagine e' una sola). nome:(trama, metri, tinta lineare, ruvidita, metallo)
+TINTI={'rosa':('rigato',4,(.90,.50,.41),.9,0),'beige':('rigato',4,(.96,.74,.52),.9,0),'biancop':('rigato',4,(1,.98,.92),.88,0),'cementov':('cementovista',3,(1,.97,.9),.95,0),'mattoni':('mattonrossi',1.95,(1,1,1),.88,0),
+'betonelle':('betonelle',2,(1,1,1),.93,0),'tessere':('tessere',2,(1,1,1),.7,0),'muro':('neutro',4,(1,.995,.97),.92,0),'crema':('neutro',4,(.86,.70,.47),.92,0),'giallo':('neutro',4,(.86,.66,.16),.92,0),'zinco':(None,1,(.42,.43,.42),.45,.6),'grigio':('neutro',4,(.76,.73,.68),.93,0),
+'doghe':('grecata',1,(.78,.62,.41),.6,.05),'verdetel':(None,1,(.035,.115,.075),.45,.25),'verdecanc':(None,1,(.012,.085,.045),.45,.3),'scurone':(None,1,(.020,.022,.035),.55,0),'brunoscuro':(None,1,(.085,.062,.052),.5,.2),'lamella':(None,1,(.82,.74,.58),.55,.05),'bordogiallo':(None,1,(.88,.78,.22),.5,0),
+'vetrosp':(None,1,(.30,.37,.43),.07,.8),'ringhv':(None,1,(.13,.19,.10),.5,.25),'grata':(None,1,(.22,.22,.21),.5,.5),'portagr':(None,1,(.50,.49,.45),.55,.1),'tenda':(None,1,(.30,.31,.29),.5,0),'avviso':(None,1,(.85,.60,.02),.6,0),'piastre':('lastre',3,(.80,.78,.76),.9,0),'guaina':('neutro',4,(.42,.41,.39),.95,0)}
+for k_,v_ in TINTI.items(): MAT[k_]=v_
+_materiale=materiale
+def materiale(n,luogo):
+    if MAT.get(n) is not TINTI.get(n) or not TINTI[n][0]: return _materiale(n,luogo)   # se un altro script ridefinisce lo stesso nome in MAT vale il suo
+    tr,lato,t,ru,me=TINTI[n]; m=bpy.data.materials.new(n); m.use_nodes=True; N=m.node_tree; b=N.nodes['Principled BSDF']; b.inputs['Roughness'].default_value=ru; b.inputs['Metallic'].default_value=me; m.use_backface_culling=True
+    im=lambda f:bpy.data.images.load(TR+f,check_existing=True); i=N.nodes.new('ShaderNodeTexImage'); i.image=im(tr+'_c.png')
+    if min(t)<.999:
+        x=N.nodes.new('ShaderNodeMix'); x.data_type='RGBA'; x.blend_type='MULTIPLY'; x.inputs[0].default_value=1; x.inputs[7].default_value=(*t,1); N.links.new(i.outputs[0],x.inputs[6]); N.links.new(x.outputs[2],b.inputs['Base Color'])
+    else: N.links.new(i.outputs[0],b.inputs['Base Color'])
+    if os.path.exists(TR+tr+'_n.png'):
+        j=N.nodes.new('ShaderNodeTexImage'); j.image=im(tr+'_n.png'); j.image.colorspace_settings.name='Non-Color'; k=N.nodes.new('ShaderNodeNormalMap'); N.links.new(j.outputs[0],k.inputs[1]); N.links.new(k.outputs[0],b.inputs['Normal'])
+    return m
+def _lati(path,chiuso): return [(i,path[i],path[(i+1)%len(path)]) for i in range(len(path) if chiuso else len(path)-1)]
+def _mitra(path,chiuso):
+    # direzione verso fuori (gia' allungata negli angoli) per ogni punto di una linea (x,z); fuori = destra di chi cammina
+    n=len(path); P=[V((a[0],0,a[1])) for a in path]; R=[]
+    for i in range(n):
+        n1=(P[i]-P[i-1]).normalized().cross(SU) if i or chiuso else None; n2=(P[(i+1)%n]-P[i]).normalized().cross(SU) if i<n-1 or chiuso else None; d=n2 if n1 is None else n1 if n2 is None else n1+n2
+        R.append(d if n1 is None or n2 is None else d/max(d.length_squared/2,.25))
+    return P,R
+def strato(B,path,prof,mat,chiuso=False,passo=5,tono=1):
+    """profilo [(sporgenza,quota)] tirato lungo una linea; mat = nome oppure funzione (i,a,b) che da' il nome del materiale di quel lato (None = salta)"""
+    P,R=_mitra(path,chiuso)
+    for i,a,b in _lati(path,chiuso):
+        m=mat(i,a,b) if callable(mat) else mat
+        if not m: continue
+        j=(i+1)%len(P); L=(P[j]-P[i]).length; k=1 if B.lod else max(1,round(L/passo)); dd=(P[j]-P[i]).normalized()
+        for (w0,h0),(w1,h1) in zip(prof,prof[1:]):
+            nn=dd.cross(SU)*(h1-h0)+SU*(-(w1-w0)); A0,B0,A1,B1=P[i]+R[i]*w0+SU*h0,P[j]+R[j]*w0+SU*h0,P[i]+R[i]*w1+SU*h1,P[j]+R[j]*w1+SU*h1
+            for q in range(k): t0,t1=q/k,(q+1)/k; B.f([A0.lerp(B0,t0),A0.lerp(B0,t1),A1.lerp(B1,t1),A1.lerp(B1,t0)],m,nn,None,tono)
+def nastro(B,path,y0,y1,mt='verdetel',dentro=.14,passo=1.0,salta=None,chiuso=False,vetro='vetrosp',tende=.16,trav=()):
+    """finestra a nastro: vetri uno per uno, telaio e montanti, lungo i lati di una linea; il muro sopra e sotto lo fa strato()"""
+    P,R=_mitra(path,chiuso)
+    for i,a,b in _lati(path,chiuso):
+        if salta and salta(i,a,b): continue
+        j=(i+1)%len(P); d=(P[j]-P[i]); L0=d.length; d/=L0; n=d.cross(SU); A=P[i]-R[i]*dentro; E=P[j]-R[j]*dentro; L=(E-A).length; q=lambda u,v,w=0:A+d*u+SU*v+n*w
+        if B.lod:
+            B.f([q(0,y0),q(L,y0),q(L,y1),q(0,y1)],vetro,n); B.f([q(0,y0,.02),q(L,y0,.02),q(L,y0+.12,.02),q(0,y0+.12,.02)],mt,n); continue
+        k=max(1,round(L/passo)); g=.055
+        for c in range(k): B.f([q(L*c/k,y0),q(L*(c+1)/k,y0),q(L*(c+1)/k,y1),q(L*c/k,y1)],'tenda' if B.rnd.random()<tende else vetro,n,None,B.rnd.uniform(.7,1.25))
+        for v0,v1 in [(y0,y0+.08),(y1-.08,y1)]+[(t-.03,t+.03) for t in trav]: B.f([q(0,v0,.05),q(L,v0,.05),q(L,v1,.05),q(0,v1,.05)],mt,n); B.f([q(0,v1 if v0==y0 else v0,0),q(L,v1 if v0==y0 else v0,0),q(L,v1 if v0==y0 else v0,.05),q(0,v1 if v0==y0 else v0,.05)],mt,SU if v0==y0 else -SU)
+        for c in range(k+1):
+            u=L*c/k; e=g if 0<c<k else .09; u0,u1=max(0,u-e/2 if 0<c<k else u-(e if c else 0)),min(L,u+e/2 if 0<c<k else u+(e if not c else 0))
+            B.f([q(u0,y0,.06),q(u1,y0,.06),q(u1,y1,.06),q(u0,y1,.06)],mt,n); B.f([q(u0,y0,0),q(u0,y0,.06),q(u0,y1,.06),q(u0,y1,0)],mt,-d); B.f([q(u1,y0,0),q(u1,y0,.06),q(u1,y1,.06),q(u1,y1,0)],mt,d)
+        # davanzale e architrave: la profondita' del muro
+        for v,s,m in ((y0,SU,None),(y1,-SU,None)): B.f([A+SU*v,E+SU*v,P[j]+SU*v,P[i]+SU*v],mt,s,None,.9)
+def greche(P,u0,u1,v0,v1,m,passo=.38,spo=.12,pieno=.5,tono=1):
+    """lamiera a greche grandi, vere, su una Parete: denti verticali sporgenti"""
+    B=P.B
+    if B.lod: P.box(u0,u1,v0,v1,0,spo,m); return
+    k=max(1,round((u1-u0)/passo)); p=(u1-u0)/k; s=.10*p
+    for i in range(k):
+        a=u0+i*p; x=[(a,0),(a+p*(1-pieno)/2,0),(a+p*(1-pieno)/2+s,spo),(a+p*(1+pieno)/2-s,spo),(a+p*(1+pieno)/2,0),(a+p,0)]
+        for (q0,w0),(q1,w1) in zip(x,x[1:]): B.f([P.p(q0,v0,w0),P.p(q1,v0,w1),P.p(q1,v1,w1),P.p(q0,v1,w0)],m,P.n*(q1-q0)-P.d*(w1-w0),None,tono)
+def cancellata(B,a,b,y,h=1.6,m='verdecanc',passo=.14,campo=2.0):
+    """recinzione di tubolari: montanti grossi ogni campo, due correnti e stecche"""
+    P=Parete(B,a,b,y); k=1 if B.lod else max(1,round(P.L/campo)); 
+    for v in (.12,h*.52,h-.06): P.box(0,P.L,v,v+.05,-.02,.02,m); B.f([P.p(0,v,-.02),P.p(P.L,v,-.02),P.p(P.L,v+.05,-.02),P.p(0,v+.05,-.02)],m,-P.n)
+    if B.lod: return
+    for i in range(k+1): u=P.L*i/k; P.box(u-.035,u+.035,-.05,h+.05,-.035,.035,m); B.f([P.p(u-.035,0,-.035),P.p(u+.035,0,-.035),P.p(u+.035,h,-.035),P.p(u-.035,h,-.035)],m,-P.n)
+    n=round(P.L/passo)
+    for i in range(1,n):
+        u=P.L*i/n
+        for w,q in ((.013,P.n),(-.013,-P.n)): B.f([P.p(u-.013,.1,w),P.p(u+.013,.1,w),P.p(u+.013,h,w),P.p(u-.013,h,w)],m,q)
+        for e,q in ((.013,P.d),(-.013,-P.d)): B.f([P.p(u+e,.1,-.013),P.p(u+e,.1,.013),P.p(u+e,h,.013),P.p(u+e,h,-.013)],m,q)
+def condizionatore(P,u,v,w=0):
+    P.box(u-.42,u+.42,v,v+.56,w+.05,w+.34,'bianco',.02)
+    if not P.B.lod: P.B.f([P.p(u-.1+.2*math.cos(t),v+.28+.2*math.sin(t),w+.345) for t in [2*pi*i/12 for i in range(12)]],'grata',P.n); P.box(u-.38,u-.34,v-.12,v,w,w+.3,'grata'); P.box(u+.34,u+.38,v-.12,v,w,w+.3,'grata')
+# ---- Piazza De Gasperi (chiesa San Pietro, porta dell'Orologio, castello): trame di luoghi_trame_piazza.py e attrezzi in comune
+MAT.update({'concio':('concio',3,(1,1,1),.86,0),'castel':('castel',3,(1,1,1),.92,0),'muraglia':('muraglia',3,(1,1,1),.94,0),'calce':('calce',4,(1,1,1),.9,0),'marrone':(None,1,(.20,.075,.045),.6,0),'profilo':(None,1,(.70,.60,.45),.85,0),'mattone':(None,1,(.33,.10,.055),.7,0)})
+PIANTA='/tmp/claude-0/s/284494415429/scratchpad/paese/pianta.json'
+def terreno_vero():
+    """quota del terreno del gioco (metri), letta dalla pianta vera"""
+    T=json.load(open(PIANTA))['terra']; nx,nz,h=T['nx'],T['nz'],T['h']
+    def q(x,z):
+        fx=min(max((x-T['x0'])/T['passo'],0),nx-1.001); fz=min(max((z-T['z0'])/T['passo'],0),nz-1.001); i,j=int(fx),int(fz); u,w=fx-i,fz-j; k=j*nx+i
+        return ((h[k]*(1-u)+h[k+1]*u)*(1-w)+(h[k+nx]*(1-u)+h[k+nx+1]*u)*w)/100
+    return q
+def telaio(ori,rot):
+    """da mondo a locale e ritorno"""
+    c,s=math.cos(rot),math.sin(rot); return (lambda x,z:((x-ori[0])*c-(z-ori[1])*s,(x-ori[0])*s+(z-ori[1])*c)),(lambda x,z:(ori[0]+x*c+z*s,ori[1]-x*s+z*c))
+def scatolone(B,x0,x1,z0,z1,y0,h,m,fori={},senza='',tetto='lastre',para=.0,tono=1):
+    """corpo di fabbrica rettangolare: fori = {'s|n|e|o':[...]}; restituisce le pareti. para = parapetto sopra il tetto piano"""
+    P={'s':((x0,z1),(x1,z1)),'e':((x1,z1),(x1,z0)),'n':((x1,z0),(x0,z0)),'o':((x0,z0),(x0,z1))}; W={}
+    for k,(a,b) in P.items():
+        W[k]=w=Parete(B,a,b)
+        if k in senza: continue
+        w.muro([(0,y0),(w.L,y0),(w.L,h+para),(0,h+para)],m,fori.get(k,[]),tono)
+    if tetto:
+        if para:
+            s=.28; B.piano([(x0+s,z1-s),(x1-s,z1-s),(x1-s,z0+s),(x0+s,z0+s)],h,tetto,passo=6); ce=((x0+x1)/2,(z0+z1)/2); e=[(x0,z1),(x1,z1),(x1,z0),(x0,z0)]; i=[(x0+s,z1-s),(x1-s,z1-s),(x1-s,z0+s),(x0+s,z0+s)]
+            for k in range(4):
+                j=(k+1)%4; B.f([(e[k][0],h+para,e[k][1]),(e[j][0],h+para,e[j][1]),(i[j][0],h+para,i[j][1]),(i[k][0],h+para,i[k][1])],m,(0,1,0)); B.f([(i[k][0],h,i[k][1]),(i[j][0],h,i[j][1]),(i[j][0],h+para,i[j][1]),(i[k][0],h+para,i[k][1])],m,(ce[0]-(i[k][0]+i[j][0])/2,0,ce[1]-(i[k][1]+i[j][1])/2))
+        else: B.piano([(x0,z1),(x1,z1),(x1,z0),(x0,z0)],h,tetto,passo=6)
+    return W
+def pezzo_scritta(W,u0,u1,v0,v1,w,q,m='scritta'):
+    """rettangolo dell'atlante scritte: q = u0,v0,u1,v1 in frazioni (v dal basso)"""
+    W.B.f([W.p(u0,v0,w),W.p(u1,v0,w),W.p(u1,v1,w),W.p(u0,v1,w)],m,W.n,[(q[0],q[1]),(q[2],q[1]),(q[2],q[3]),(q[0],q[3])])

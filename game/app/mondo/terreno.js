@@ -1,18 +1,21 @@
 // Il terreno vero: quote, tipi di suolo, pezzi di strada e marciapiede. Tutto (disegno, ruote, piedi, urti) usa la stessa funzione di quota.
 import * as THREE from 'three';
 import { pacco, vettori } from '../motore/caricatore.js';
-import { S as ST } from './strati.js';
+import { S as ST } from './strati.js'; import { tinta } from './vera.js';
 export const LATO = 120; // lato di un pezzo di mondo
 const PX = .25, NR = LATO / PX; // mappa dei tipi di suolo: un punto ogni 25 cm
 // strato e tinta di ogni tipo di suolo
-const VESTE = { asfalto: [ST.asfalto, 1, 1, 1], basole: [ST.basole, 1.02, 1, .96], cordolo: [ST.cordolo, .8, .79, .75], marciapiede: [ST.marciapiede, 1.12, 1.1, 1.06], piazza: [ST.basole, 1.12, 1.1, 1.05], vialetto: [ST.cotto, .98, .95, .92], sterrato: [ST.terra, 1.1, 1.05, .98], campo: [ST.erba, 1, 1, 1], prato: [ST.erba, 1, 1, .95], cemento: [ST.cemento, 1.05, 1.02, .96], orto: [ST.terra, 1, 1, 1], bordo: [ST.cordolo, .62, .61, .58] };
+const VESTE = { asfalto: [ST.asfalto, 1, 1, 1], basole: [ST.basole, 1.02, 1, .96], cordolo: [ST.cordolo, .8, .79, .75], marciapiede: [ST.marciapiede, 1.12, 1.1, 1.06], piazza: [ST.basole, 1.12, 1.1, 1.05], vialetto: [ST.cotto, .98, .95, .92], sterrato: [ST.terra, 1.1, 1.05, .98], campo: [ST.erba, 1, 1, 1], prato: [ST.erba, 1, 1, .95], cemento: [ST.cemento, 1.05, 1.02, .96], orto: [ST.terra, 1, 1, 1], bordo: [ST.cordolo, .62, .61, .58],
+  lastre: [ST.lastre ?? ST.basole, 1, 1, 1], masselli: [ST.masselli ?? ST.basole, 1, 1, 1], mattoncini: [ST.mattoncini ?? ST.cotto, 1, 1, 1], cubetti: [ST.cubetti ?? ST.basole, 1, 1, 1], ghiaia: [ST.ghiaia, 1, 1, 1], terra_rossa: [ST.terra_rossa, 1, 1, 1], rosso: [ST.asfalto, 1.5, .72, .62] };
+/** le schede cambiano l'abito del suolo, non la natura: 'piazza@lastre#e8e0d0' resta una piazza (rialzata, ci si cammina) vestita di lastre di quel colore */
+const nudo = c => c.split('@')[0], veste = c => { const [b, v] = c.split('@'); if (!v) return VESTE[b]; const [m, h] = v.split('#'), V = VESTE[m] || VESTE[b]; return h ? [V[0], ...tinta('#' + h)] : V; };
 // avanzi di asfalto dentro il lastricato della piazza: si vestono come il resto [x0,z0,x1,z1]
 const TOPPE = [[-217.6, -226.3, -212.9, -215.7], [-212.1, -231, -210.1, -229.5], [-187, -232.1, -172.9, -230.4]], inToppa = (x, z) => TOPPE.some(t => x > t[0] && x < t[2] && z > t[1] && z < t[3]);
 export async function creaTerreno() {
   const [pt, ps] = await Promise.all([pacco('mondo/terreno'), pacco('mondo/suolo')]), [vt, vs] = await Promise.all([vettori(pt), vettori(ps)]);
   const { x0: X0, z0: Z0, passo: S, nx: NX, nz: NZ } = pt.meta, H = new Float32Array(NX * NZ);
   for (let j = 0, c0 = 0; j < NZ; j++) { c0 += vt.H[j * NX]; let h = c0; H[j * NX] = h / 100; for (let i = 1; i < NX; i++) { h += vt.H[j * NX + i]; H[j * NX + i] = h / 100; } }
-  const natura = vt.natura, M = ps.meta, NC = M.nc, tab = new Map(M.pezzi.map(p => [p[0], p])), CL = M.classi, RIAL = new Set(['cordolo', 'marciapiede', 'piazza'].map(k => CL.indexOf(k))), RI = M.rialzo;
+  const natura = vt.natura, M = ps.meta, NC = M.nc, tab = new Map(M.pezzi.map(p => [p[0], p])), CL = M.classi, NU = CL.map(nudo), VE = CL.map(veste), RIAL = new Set(NU.map((c, i) => ['cordolo', 'marciapiede', 'piazza'].includes(c) ? i : -1)), RI = M.rialzo;
   const T = {
     H, X0, Z0, S, NX, NZ, NC, classi: CL, rialzo: RI, ponti: [],
     /** quota del terreno nudo (m) */
@@ -23,7 +26,7 @@ export async function creaTerreno() {
     },
     normale(x, z, out = new THREE.Vector3(), e = 1) { const q = T.quota; return out.set((q(x - e, z) - q(x + e, z)) / (2 * e), 1, (q(x, z - e) - q(x, z + e)) / (2 * e)).normalize(); },
     /** tipo di suolo (nome) */
-    tipo(x, z) { const c = indice(x, z); return c ? CL[c - 1] : 'natura'; },
+    tipo(x, z) { const c = indice(x, z); return c ? NU[c - 1] : 'natura'; },
     /** quota calpestabile: terreno + marciapiede */
     suolo(x, z) { const c = indice(x, z); return T.quota(x, z) + (c && RIAL.has(c - 1) ? RI : 0); },
     /** come suolo, ma conta anche ponti e solai: il piano piu alto sotto y+gradino */
@@ -72,10 +75,10 @@ export async function creaTerreno() {
     if (p) {
       ix.set(p.ix); q = p.ix.length;
       for (const [k, s, cnt] of p.fasce) {
-        const nome = CL[k], V = VESTE[nome];
+        const nome = NU[k], V = VE[k];
         if (nome === 'bordo') { for (let t = s; t < s + cnt; t += 6) { const a = p.ix[t], b = p.ix[t + 1], c = p.ix[t + 2], d = p.ix[t + 5], dx = p.x[b] - p.x[a], dz = p.z[b] - p.z[a], l = Math.hypot(dx, dz) || 1; let e = 0; for (const v of [a, b, c, d]) { metti(v, ox + p.x[v], oz + p.z[v], p.y[v] / 100); nor[v * 4] = dz / l * 127; nor[v * 4 + 2] = -dx / l * 127; uv[v * 2] = (Math.abs(dx) > Math.abs(dz) ? p.x[v] : p.z[v]); uv[v * 2 + 1] = p.y[v] / 100; str[v] = V[0]; tin[v * 4] = V[1] * 200 * (e < 2 ? .72 : 1); tin[v * 4 + 1] = V[2] * 200 * (e < 2 ? .72 : 1); tin[v * 4 + 2] = V[3] * 200 * (e < 2 ? .72 : 1); e++; } for (const w of [t, t + 3]) { const v = ix[w + 1]; ix[w + 1] = ix[w + 2]; ix[w + 2] = v; } } /* faccia verso la strada */ continue; }
         for (let t = s; t < s + cnt; t++) { const v = p.ix[t]; if (nor[v * 4 + 1]) continue; const x = ox + p.x[v], z = oz + p.z[v]; metti(v, x, z, p.y[v] / 100); T.normale(x, z, nV); nor[v * 4] = nV.x * 127; nor[v * 4 + 1] = nV.y * 127; nor[v * 4 + 2] = nV.z * 127;
-          if (nome === 'natura' || nome === 'orto') { str[v] = -1; tin[v * 4] = tin[v * 4 + 1] = tin[v * 4 + 2] = 200; pesi(x, z, pw, 0); for (let c = 0; c < 4; c++) pes[v * 4 + c] = pw[c] * 255; } else { const W = nome === 'asfalto' && inToppa(x, z) ? VESTE.basole : V; str[v] = W[0]; for (let c = 0; c < 3; c++) tin[v * 4 + c] = Math.min(255, W[1 + c] * 200); } }
+          if (nome === 'natura' || CL[k] === 'orto') { str[v] = -1; tin[v * 4] = tin[v * 4 + 1] = tin[v * 4 + 2] = 200; pesi(x, z, pw, 0); for (let c = 0; c < 4; c++) pes[v * 4 + c] = pw[c] * 255; } else { const W = nome === 'asfalto' && inToppa(x, z) ? VESTE.basole : V; str[v] = W[0]; for (let c = 0; c < 3; c++) tin[v * 4 + c] = Math.min(255, W[1 + c] * 200); } }
       }
     }
     for (const [k, v0] of nodi) { const v = n1 + v0, i = k % NX, j = k / NX | 0, x = X0 + i * S, z = Z0 + j * S; metti(v, x, z, 0); T.normale(x, z, nV, 5); nor[v * 4] = nV.x * 127; nor[v * 4 + 1] = nV.y * 127; nor[v * 4 + 2] = nV.z * 127; str[v] = -1; tin[v * 4] = tin[v * 4 + 1] = tin[v * 4 + 2] = 200; pesi(x, z, pw, 0); for (let c = 0; c < 4; c++) pes[v * 4 + c] = pw[c] * 255; }

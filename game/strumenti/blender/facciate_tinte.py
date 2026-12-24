@@ -34,11 +34,11 @@ v1 = attenua(fonte('grey_plaster_03', 'nor_gl', N), .8); v2 = normale(-pori * 3 
 N = 512; d = lin(fonte('rusty_metal_02', 'diff', N)); l = lum(d); l /= l.mean(); rug = np.clip(macchie(N, N, 7, 31) * .6 - .75, 0, 1)[..., None]
 col = .55 * np.clip(l, .5, 1.8)[..., None] ** .3 * np.ones(3); col = col * (1 - rug) + rug * np.array([.95, .5, .26]); salva('ferro_c', srgb(col)); salva('ferro_n', attenua(fonte('rusty_metal_02', 'nor_gl', N), .45)); salva('ferro_a', orm(np.clip(.46 + .4 * rug[..., 0] + .05 * macchie(N, N, 5, 33), .3, 1)))
 # --- vetro: stanze dietro i vetri
-V = np.zeros((1024, 1024, 3)); V[:] = lin(np.array([.09, .1, .1])); Q = L + 'quadri/'
+V = np.zeros((2048, 1024, 3)); V[:] = lin(np.array([.09, .1, .1])); Q = L + 'quadri/'
 def quadro(n, x, y, w, h, k): V[y:y + h, x:x + w] = lin(apri(f'{Q}{n}.png', w, h)) * k
-quadro('tende_chiuse', 0, 0, 384, 512, 1.0); quadro('tende_aperte', 384, 0, 384, 512, 1.0); quadro('tende_mezze', 768, 0, 256, 512, 1.0); quadro('bottega', 0, 512, 640, 512, .85); quadro('bottega_porta', 640, 512, 256, 512, .85)
+quadro('tende_chiuse', 0, 0, 384, 512, 1.0); quadro('tende_aperte', 384, 0, 384, 512, 1.0); quadro('tende_mezze', 768, 0, 256, 512, 1.0); quadro('bottega', 0, 512, 640, 512, .85); quadro('bottega_porta', 640, 512, 256, 512, .85); quadro('moda', 0, 1024, 640, 512, .9); quadro('atrio', 640, 1024, 384, 512, .75); quadro('moderna', 0, 1536, 640, 512, .8); quadro('bar', 640, 1536, 384, 512, .8)
 yy, xx = np.mgrid[0:128, 0:128] / 127.; V[512:640, 896:] = (np.array([.95, .80, .55]) * (.62 + .38 * np.exp(-((xx - .5) ** 2 + (yy - .55) ** 2) * 9))[..., None])   # vetro del lampione
-yy = np.linspace(0, 1, 384)[:, None, None]; V[640:, 896:] = np.array([.022, .026, .03]) * (1.4 - .8 * yy)   # vetro scuro
+yy = np.linspace(0, 1, 384)[:, None, None]; V[640:1024, 896:] = np.array([.022, .026, .03]) * (1.4 - .8 * yy)   # vetro scuro
 salva('vetro_c', srgb(V))
 # --- misto
 N = 1024; C = np.zeros((N, N, 3)); C[:] = .6; R = np.full((N, N), .85); H = np.tile([.5, .5, 1.], (N, N, 1)); AL = np.ones((N, N))

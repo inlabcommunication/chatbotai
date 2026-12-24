@@ -12,7 +12,8 @@ CASA = '/opt/lavoro/facciate/'; SOLO = sys.argv[sys.argv.index('--') + 1:] if '-
 NERO = (.075, .078, .08); GHISA = (.10, .11, .105); ZINCO = (.62, .64, .66); ALLU = (.95, .96, .98); OTTONE = (1., .62, .22); BIANCO = (1, 1, .97); INTON = (.98, .94, .85); LEGNO = (1, 1, 1); LEGNO_B = (.95, .93, .88); PIET = (1, 1, 1); BUIO = (.03, .03, .03); RAME = (.42, .255, .185); MARMO = (1.12, 1.18, 1.3)
 # ---- regioni delle immagini (punti: x, y, larghezza, altezza) e metri coperti in larghezza
 REG = {'neutro': (0, 0, 256, 256, .7), 'legno': (256, 0, 256, 512, .45), 'cotto': (0, 256, 256, 256, .6), 'tela': (512, 0, 256, 256, .8), 'griglia': (768, 0, 256, 256, .5), 'solare': (512, 256, 256, 256, 1), 'contatore': (768, 256, 256, 256, .3), 'geranio': (0, 512, 256, 256, .5), 'cascata': (256, 512, 256, 288, .5), 'palma': (512, 512, 256, 320, .9), 'cespo': (768, 512, 256, 320, .9)}
-VET = {'chiuse': (0, 0, 384, 512), 'aperte': (384, 0, 384, 512), 'mezze': (768, 0, 256, 512), 'bottega': (0, 512, 640, 512), 'bottega_porta': (640, 512, 256, 512), 'lume': (896, 512, 128, 128), 'scuro': (896, 640, 128, 384)}
+VET = {'chiuse': (0, 0, 384, 512), 'aperte': (384, 0, 384, 512), 'mezze': (768, 0, 256, 512), 'bottega': (0, 512, 640, 512), 'bottega_porta': (640, 512, 256, 512), 'lume': (896, 512, 128, 128), 'scuro': (896, 640, 128, 384), 'moda': (0, 1024, 640, 512), 'atrio': (640, 1024, 384, 512), 'moderna': (0, 1536, 640, 512), 'bar': (640, 1536, 384, 512)}
+ALTO = 2048  # altezza dell'immagine dei vetri
 MATS = ['persiane', 'pietra', 'ferro', 'vetro', 'misto', 'scritta']
 class Mod:
     def __init__(m, nome, f): m.nome = nome; m.f = f; m.fac = []; m.T = Matrix.Identity(4); m.r = random.Random(nome); m.info = {}
@@ -49,6 +50,7 @@ class Mod:
             if mat == 'persiane':
                 if reg == 'stecche': return (.51 + .23 * min(1, s / max(d[a], 1e-6)), -t / 1.6)
                 if reg == 'tela': return (.76 + .23 * s / max(d[a], .7), dy - t / 1.6)
+                if reg == 'liscio': k = min(1, .075 / max(d[a] / 1.6, 1e-6)); return (.235 + dx * max(0, .075 - d[a] / 1.6) + s / 1.6 * k, dy - t / 1.6)  # alluminio verniciato: striscia senza scrostature
                 k = min(1, .46 / max(d[a] / 1.6, 1e-6)); return (.015 + (dx * (.46 - d[a] / 1.6 * k) if d[a] / 1.6 < .46 else 0) + s / 1.6 * k, dy - t / 1.6)
             if mat == 'pietra': return (dx + s / 1.4, dy - t / 1.4)
             if mat == 'ferro': return (dx + s / .5, dy - t / .5)
@@ -92,9 +94,9 @@ class Mod:
     def piano(m, x0, x1, y0, y1, z, mat='pietra', col=(1, 1, 1), reg=None, vena='y'): m.quad([(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)], mat, col, reg, vena)
     def vetro(m, x0, x1, y0, y1, z, reg, u=(0, 1), v=(0, 1), stile=1):
         """lastra di vetro: u,v = parte del quadro (v dal basso). Normali appena storte: riflessi vivi"""
-        X, Y, W, H = VET[reg]; U = lambda s, t: ((X + 3 + s * (W - 6)) / 1024, (Y + 3 + (1 - t) * (H - 6)) / 1024); k = lambda: m.r.uniform(-.012, .012); a, b = k(), k()
+        X, Y, W, H = VET[reg]; U = lambda s, t: ((X + 3 + s * (W - 6)) / 1024, (Y + 3 + (1 - t) * (H - 6)) / ALTO); k = lambda: m.r.uniform(-.012, .012); a, b = k(), k()
         m.quad([(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)], 'vetro', (1, 1, 1), uv=[U(u[0], v[0]), U(u[1], v[0]), U(u[1], v[1]), U(u[0], v[1])], N=[(a - .008, b - .006, 1), (a + .008, b - .006, 1), (a + .008, b + .006, 1), (a - .008, b + .006, 1)])
-    def giro(m, path, prof, mat='pietra', col=(1, 1, 1), chiuso=False, piano='xy', reg=None, unito=False, liscio=50, y=0):
+    def giro(m, path, prof, mat='pietra', col=(1, 1, 1), chiuso=False, piano='xy', reg=None, unito=False, liscio=50, y=0, onda=0):
         """profilo (fuori, avanti) passato lungo un percorso con gli angoli a 45 gradi. piano 'xy': cornici attorno a un foro (percorso: su a sinistra, giu a destra), 'xz': modanature orizzontali e solette (percorso visto dall'alto, profilo dal basso in su)"""
         n = len(path); P = [Vector(p) for p in path]; seg = n if chiuso else n - 1; NN = []
         for i in range(n):
@@ -114,10 +116,14 @@ class Mod:
             for e, l in ((i, l0), ((i + 1) % n, l1)):
                 for j in range(J):
                     V.append(pt(e, j)); s = lp[j]; W = lp[-1]; o = prof[j][0]; ll = l + (0 if unito else (-o if l == l0 else o))
-                    if mat == 'persiane': k = min(1, .46 / max(W / 1.6, 1e-6)); UV.append((.015 + a[0] * max(0, .46 - W / 1.6) + s / 1.6 * k, a[1] - ll / 1.6))
+                    if mat == 'persiane' and reg == 'liscio': k = min(1, .075 / max(W / 1.6, 1e-6)); UV.append((.235 + a[0] * max(0, .075 - W / 1.6) + s / 1.6 * k, a[1] - ll / 1.6))
+                    elif mat == 'persiane': k = min(1, .46 / max(W / 1.6, 1e-6)); UV.append((.015 + a[0] * max(0, .46 - W / 1.6) + s / 1.6 * k, a[1] - ll / 1.6))
                     elif mat == 'pietra': UV.append((a[0] + s / 1.4, a[1] - ll / 1.4))
                     elif mat == 'ferro': UV.append((a[0] + s / .5, a[1] - ll / .5))
-                    else: x, yy, w, h, mt = REG[reg or 'neutro']; w -= 8; h -= 8; pm = w / mt; tot = ls[-1] if unito else l1; kb = min(pm, h / (tot + .3)); ka = min(pm, w / W); UV.append(((x + 4 + a[0] * (w - W * ka) + s * ka) / 1024, (yy + 4 + h - min(h, max(0, (ll + .1) * kb))) / 1024))
+                    else:
+                        x, yy, w, h, mt = REG[reg or 'neutro']; w -= 8; h -= 8; pm = w / mt; tot = ls[-1] if unito else l1; kb = min(pm, h / (tot + .3))
+                        if onda and mat == 'misto': q = ll % (2 * onda); q = min(q, 2 * onda - q); UV.append(((x + 4 + a[0] * max(0, w - W * pm) + s * min(pm, w / W)) / 1024, (yy + 4 + h - q * h / onda) / 1024))
+                        else: ka = min(pm, w / W); UV.append(((x + 4 + a[0] * (w - W * ka) + s * ka) / 1024, (yy + 4 + h - min(h, max(0, (ll + .1) * kb))) / 1024))
                     cc.append(tuple(c * t for c, t in zip(col, tn[0 if unito else i])))
             F += [(base + j, base + J + j, base + J + j + 1, base + j + 1) for j in range(J - 1)]
         m.agg(mat, V, F, UV, cc, liscio)
@@ -152,7 +158,7 @@ class Mod:
             for i in range(lati + 1):
                 a = (da + i / lati * fino) * 2 * math.pi; V.append((c[0] + r * math.sin(a) * sch[0], c[1] + y, c[2] + r * math.cos(a) * sch[1])); g = i / lati * max(p[0] for p in prof) * 6.28
                 if mat == 'misto': x, yy, w, h, mt = REG[reg or 'neutro']; tot = sum(math.hypot(prof[k][0] - prof[k - 1][0], prof[k][1] - prof[k - 1][1]) for k in range(1, len(prof))); g = i / lati * 2; g = 2 - g if g > 1 else g; UV.append(((x + 4 + g * (w - 8)) / 1024, (yy + 4 + (h - 8) * (1 - ll / max(tot, mt))) / 1024))
-                elif mat == 'vetro': x, yy, w, h = VET[reg]; UV.append(((x + 6 + (w - 12) * (i / lati)) / 1024, (yy + 6 + (h - 12) * (1 - j / (len(prof) - 1))) / 1024))
+                elif mat == 'vetro': x, yy, w, h = VET[reg]; UV.append(((x + 6 + (w - 12) * (i / lati)) / 1024, (yy + 6 + (h - 12) * (1 - j / (len(prof) - 1))) / ALTO))
                 else: s = {'pietra': 1.4, 'ferro': .5, 'persiane': 1.6}[mat]; UV.append((pr + g / s, pr - ll / s) if mat != 'persiane' else (.02 + .4 * i / lati, pr - ll / s))
         L = lati + 1; m.agg(mat, V, [(j * L + i, j * L + i + 1, (j + 1) * L + i + 1, (j + 1) * L + i) for j in range(len(prof) - 1) for i in range(lati)], UV, col, liscio)
     def estrudi(m, poli, x0, x1, mat='pietra', col=(1, 1, 1), reg=None, liscio=40, tappi=True):
@@ -218,7 +224,7 @@ def pomello(m, x, y, z, r=.035, col=OTTONE):
     if m.f:
         T = m.T.copy(); m.T = T @ Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.pi / 2, 4, 'X'); m.tornio([(r * 1.2, 0), (r * 1.15, .006), (r * .4, .012), (r * .4, .03), (r * .85, .037), (r, .055), (r * .75, .074), (0, .08)], (0, 0, 0), 9, 'ferro', col, liscio=60); m.T = T
 def infisso(m, W, H, z=-.15, ante=2, quadro='chiuse', trav=(), pann=0, colore='bruno', st=.052):
-    mat, reg, col = ('misto', 'legno', LEGNO) if colore == 'bruno' else ('misto', 'neutro', LEGNO_B if colore == 'bianco' else (.55, .56, .57)); sp = .045; telaio(m, W, H, z - .03, mat, col, reg, sp, soglia=not pann)
+    mat, reg, col = ('misto', 'legno', LEGNO) if colore == 'bruno' else ('persiane', 'liscio', (1, 1, 1)) if colore == 'tinta' else ('misto', 'neutro', LEGNO_B if colore == 'bianco' else (.55, .56, .57)); sp = .045; telaio(m, W, H, z - .03, mat, col, reg, sp, soglia=not pann)
     a = W / 2 - sp + .008; y0 = sp - .008 if not pann else .012; y1 = H - sp + .008
     for i in range(ante):
         x0 = -a + 2 * a * i / ante + (.0015 if i else 0); x1 = -a + 2 * a * (i + 1) / ante - (.0015 if i < ante - 1 else 0); anta_vetro(m, x0, x1, y0, y1, z, quadro, (i / ante, (i + 1) / ante), mat, col, reg, trav, pann, st)
@@ -395,7 +401,7 @@ def portone_arco(m):
     soglia(m, W, fondo=.2, sp=.09); z = -.15; col = (1, 1, 1); H = 1.98
     for s in (-1, 1): x0, x1 = sorted((s * .004, s * (R - .002))); anta_piena(m, x0, x1, .01, H, z, [.8, .55, 1.15], 'persiane', col, None, .085, .085)
     m.box(-.03, .03, .012, H - .002, z, z + .018, 'persiane', col, .006, 'z- y- y+') if m.f else None; m.box(-R, R, H, H + .09, z - .02, z + .035, 'persiane', col, .012, 'z- x- x+', None, 'x')
-    V = [(0, H + .09, z)] + [(-(R) * math.cos(math.pi * i / n), H + .02 + (R) * math.sin(math.pi * i / n), z) for i in range(n + 1)]; V = [(x, max(y, H + .08), q) for x, y, q in V]; X0, Y0, QW, QH = VET['scuro']; m.agg('vetro', V, [(0, i + 1, i) for i in range(1, n + 1)], [((X0 + 10 + (x / R * .5 + .5) * (QW - 20)) / 1024, (Y0 + 10 + (1 - (y - H) / R) * (QH - 20)) / 1024) for x, y, _ in V])
+    V = [(0, H + .09, z)] + [(-(R) * math.cos(math.pi * i / n), H + .02 + (R) * math.sin(math.pi * i / n), z) for i in range(n + 1)]; V = [(x, max(y, H + .08), q) for x, y, q in V]; X0, Y0, QW, QH = VET['scuro']; m.agg('vetro', V, [(0, i + 1, i) for i in range(1, n + 1)], [((X0 + 10 + (x / R * .5 + .5) * (QW - 20)) / 1024, (Y0 + 10 + (1 - (y - H) / R) * (QH - 20)) / ALTO) for x, y, _ in V])
     for i in range(1, 6): a = math.pi * i / 6; m.tubo([(.13 * math.cos(a), H + .08 + .13 * math.sin(a), z + .02), (.69 * math.cos(a), H + .03 + .68 * math.sin(a), z + .02)], .008, 4, med=0)
     for r in (.13, .42): m.tubo([(-r * math.cos(math.pi * i / 10), H + .08 + r * math.sin(math.pi * i / 10), z + .02) for i in range(11)], .009, 4, med=0)
     for s in (-1, 1): pomello(m, s * .1, 1.08, z)
@@ -622,6 +628,323 @@ def numero_civico(m): m.box(-.095, .095, 0, .16, 0, .014, 'misto', (1.05, 1.05, 
 def targa_strada(m):
     W, H = .72, .46; m.box(-W / 2, W / 2, 0, H, 0, .025, 'pietra', MARMO, .007, 'z-'); m.scritta(-W / 2 + .05, W / 2 - .05, .05, H - .05, .0262)
     if m.f: m.giro(ret(-W / 2 + .05, W / 2 - .05, .05, H - .05), [(0, .0262), (.004, .030), (.009, .030), (.013, .0255)], 'pietra', (.8, .82, .9), True); [m.box(x - .011, x + .011, y - .011, y + .011, .025, .033, 'ferro', OTTONE, .004, 'z-') for x in (-W / 2 + .025, W / 2 - .025) for y in (.025, H - .025)]
+# ================= paese vero: moduli senza cornice (la disegna il gioco), piu' archi, ringhiere a metro e pezzi da appoggiare
+TIN = ('persiane', (1, 1, 1), None); ALL = ('persiane', (1, 1, 1), 'liscio')
+def arco(W, I, H, n, y0=0, s=0):
+    """contorno di un foro ad arco (tondo o ribassato) da sinistra a destra; s = quanto si restringe tenendo lo stesso centro"""
+    a = W / 2; f = H - I; R = (a * a + f * f) / (2 * f); cy = H - R; r = R - s; b = a - s; th = math.asin(min(1, b / r)); return [(-b, y0), (-b, cy + r * math.cos(th))] + [(r * math.sin(-th + 2 * th * i / n), cy + r * math.cos(-th + 2 * th * i / n)) for i in range(1, n)] + [(b, cy + r * math.cos(th)), (b, y0)]
+def alto_arco(W, I, H, x, s=0): a = W / 2; f = H - I; R = (a * a + f * f) / (2 * f); return H - R + math.sqrt(max(0, (R - s) ** 2 - x * x))
+def mezzo(v, W, I, H, n, y0, s, g):
+    """contorno di mezza anta sotto un arco (v = -1 sinistra, 1 destra), g = distanza dal centro"""
+    a = W / 2; f = H - I; R = (a * a + f * f) / (2 * f); cy = H - R; r = R - s; b = a - s; t0 = math.asin(g / r); t1 = math.asin(min(1, b / r)); A = [(r * math.sin(t0 + (t1 - t0) * i / n), cy + r * math.cos(t0 + (t1 - t0) * i / n)) for i in range(n + 1)]
+    P = [(g, y0)] + A + [(b, y0)]; return P if v > 0 else [(-x, y) for x, y in reversed(P)]
+def campo(m, P, z, mat='vetro', reg='scuro', u=(0, 1), v=(0, 1), col=(1, 1, 1), box=None):
+    """figura piana piena (contorno orario P) con immagine: vetri ad arco, lunette, fondi"""
+    xs = [p[0] for p in P]; ys = [p[1] for p in P]; x0, x1, y0, y1 = box or (min(xs), max(xs), min(ys), max(ys)); V = [(x, y, z) for x, y in P]; F = [tuple(t) for t in tessellate_polygon([[Vector((x, y, 0)) for x, y in P]])]; F = [f if (Vector(V[f[1]]) - Vector(V[f[0]])).cross(Vector(V[f[2]]) - Vector(V[f[0]])).z > 0 else f[::-1] for f in F]
+    if mat == 'vetro': X, Y, W, H = VET[reg]; UV = [((X + 3 + (u[0] + (u[1] - u[0]) * (x - x0) / (x1 - x0)) * (W - 6)) / 1024, (Y + 3 + (1 - v[0] - (v[1] - v[0]) * (y - y0) / (y1 - y0)) * (H - 6)) / ALTO) for x, y in P]
+    elif reg == 'stecche': UV = [(.51 + .23 * (x - x0) / (x1 - x0), -y / 1.6) for x, y in P]
+    elif reg == 'tela': UV = [(.76 + .23 * (x - x0) / (x1 - x0), -y / 1.6) for x, y in P]
+    else: UV = m.uv(mat, V, reg)
+    m.agg(mat, V, F, UV, col, 50, N=[(.006 * (x - (x0 + x1) / 2), .004, 1) for x, y in P] if mat == 'vetro' else None)
+def vano(m, W, H, fondo=.2, giu=True, P=None):
+    """fianchi e cielo del foro, senza cornice"""
+    m.giro(P or su(W, H), [(0, -fondo), (0, .003)], 'misto', INTON, reg='neutro', liscio=35)
+    if giu: m.piano_o(-W / 2, W / 2, .004, -fondo, .003, 'pietra', PIET)
+def riquadro(m, P, st, z, sp=.028, mat='persiane', col=(1, 1, 1), reg=None, sm=.007):
+    """telaio smussato largo st attorno al contorno P"""
+    m.giro(P, [(0, z - .012), (0, z + sp - sm), (sm, z + sp), (st - sm, z + sp), (st, z + sp - sm), (st, z - .01)] if m.f else [(0, z + sp - .004), (st, z + sp - .004)], mat, col, True, reg=reg, liscio=30)
+def maniglione(m, x, y0, y1, z, col=ZINCO, r=.013, curvo=0):
+    P = [(x, y0, z), (x, y0, z + .05), (x, y1, z + .05), (x, y1, z)] if not curvo else [(x, y0, z), (x + curvo * .02, y0 + .01, z + .045), (x + curvo * .055, y0 + (y1 - y0) * .28, z + .055), (x + curvo * .055, y0 + (y1 - y0) * .72, z + .055), (x + curvo * .02, y1 - .01, z + .045), (x, y1, z)]
+    m.tubo(P, r, 6, col=col, med=0)
+    if m.f: [m.box(x - .017, x + .017, y - .03, y + .03, z - .004, z + .006, 'ferro', col, .003, 'z-') for y in (y0, y1)]
+def soglia_marmo(m, W, fondo=.2): m.box(-W / 2 - .02, W / 2 + .02, -.03, .006, -.02, .035, 'pietra', MARMO, .006, 'z- y-', vena='x'); m.piano_o(-W / 2, W / 2, .006, -fondo, -.02, 'pietra', MARMO)
+# ---- finestre
+@modulo((1, 1.5, .95), 'persiane')
+def fin_persiane(m): vano(m, 1, 1.5, .07); persiane(m, 1, 1.5, 'chiuse')
+@modulo((1, 1.5, .95), 'persiane')
+def fin_persiane_aperte(m): vano(m, 1, 1.5, .2); infisso(m, 1, 1.5, quadro='chiuse', trav=(), colore='bianco'); persiane(m, 1, 1.5, 'aperte')
+@modulo((1.2, 1.4, .95), 'persiane')
+def fin_vetro(m): vano(m, 1.2, 1.4, .2, False); m.box(-.64, .64, -.03, .004, 0, .05, 'pietra', MARMO, .006, 'z-', vena='x'); m.piano_o(-.6, .6, .004, -.2, 0, 'pietra', MARMO); infisso(m, 1.2, 1.4, z=-.13, quadro='chiuse', colore='tinta', st=.058)
+def persiana_arco(m, W, I, H, z=-.05, passo=.055, mezza=.42):
+    st = .058; t = .034; g = .003 + st; s = .004 + st; R = lambda x: alto_arco(W, I, H, x, s)
+    for v in (-1, 1):
+        P = mezzo(v, W, I, H, 7 if m.f else 3, .012 + .075, s, g)
+        if not m.f: riquadro(m, P, st, z, .03); campo(m, P, z + .018, 'persiane', 'stecche'); continue
+        m.giro(P, [(0, z), (0, z + t - .004), (.004, z + t), (st - .004, z + t), (st, z + t - .004), (st, z)], 'persiane', (1, 1, 1), True, liscio=30); xa, xb = sorted((v * g, v * (W / 2 - s))); m.piano(xa - .003 if v > 0 else xa - st, xb + (st if v > 0 else .003), .012, .09, z + t - .002, 'persiane', (1, 1, 1), None, 'x'); campo(m, P, z + .002, 'persiane', None, col=(.16, .16, .16))
+        ym = .087 + (H - .087) * mezza; m.piano(xa, xb, ym - .04, ym + .04, z + t - .003, 'persiane', (1, 1, 1), None, 'x'); V = []; F = []; UV = []; cc = []
+        for a, b in ((.087, ym - .04), (ym + .04, H - s)):
+            n = round((b - a) / passo); p = (b - a) / n
+            for i in range(n):
+                y = a + i * p; yy = y + p * .5; q = b2 = W / 2 - s; o = s - .045  # le stecche finiscono dietro il telaio
+                if yy > alto_arco(W, I, H, W / 2 - s, s): c0 = alto_arco(W, I, H, 0, o); rr = c0 - (H - (W * W / 4 + (H - I) ** 2) / (2 * (H - I))); cy = c0 - rr; q = min(b2, math.sqrt(max(0, rr * rr - (yy - cy) ** 2)))
+                if q < g + .01: continue
+                x0, x1 = sorted((v * g, v * q)); k = len(V); tn = 1 + m.r.uniform(-.06, .05); w = m.r.random(); u = w * .1
+                for y2, z2, c in ((y + p * 1.1, .006, .34), (y + .012, t - .005, 1.02), (y + .002, t - .009, .8)): V += [(x0, y2, z + z2), (x1, y2, z + z2)]; cc += [(c * tn,) * 3] * 2; UV += [(.02 + u + z2, w), (.02 + u + z2, w + (x1 - x0) / 1.6)]
+                F += [(k, k + 2, k + 3, k + 1), (k + 2, k + 4, k + 5, k + 3)]
+        m.agg('persiane', V, F, UV, cc, 30, False)
+    if m.f: m.box(-.02, .02, .02, H - .02, z + t - .002, z + t + .008, 'persiane', (1, 1, 1), .004, 'z- y- y+'); m.tubo([(.0, .95, z + t), (0, .95, z + t + .02), (0, .87, z + t + .022)], .006, 4)
+def ghiera(m, P, pr, med, mat='pietra', col=PIET, reg=None, liscio=35):
+    """cornice d'arco; sull'intonaco l'immagine va avanti e indietro ogni .66 m, cosi' non si stira"""
+    o = .66 if mat == 'misto' and m.f else 0
+    if o:
+        Q = [P[0]]; l = 0
+        for a, b in zip(P, P[1:]):
+            d = math.dist(a, b); k = math.floor(l / o + 1e-6) + 1
+            while k * o < l + d - 1e-4: t = (k * o - l) / d; Q.append((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)); k += 1
+            Q.append(b); l += d
+        P = Q
+    m.giro(P, pr if m.f else med, mat, col, unito=True, reg=reg, liscio=liscio, onda=o)
+@modulo((1.1, 2.2, .8), 'persiane')
+def fin_arco(m):
+    n = 16 if m.f else 6; P = arco(1.1, 1.65, 2.2, n); ghiera(m, P, [(0, -.10), (0, .028), (.012, .04), (.125, .04), (.135, .058), (.15, .066), (.195, .066), (.215, .05), (.236, .03), (.236, 0)], [(0, -.10), (0, .04), (.236, .05), (.236, 0)])
+    m.box(-.86, .86, -.075, .004, 0, .15, 'pietra', PIET, .012, 'z-', vena='x'); m.piano_o(-.55, .55, .004, -.10, 0); [m.estrudi([(0, -.075), (.12, -.075), (.11, -.12), (.05, -.16), (.03, -.21), (0, -.22)], s * .66 - .05, s * .66 + .05, 'pietra', m.tono(PIET)) for s in (-1, 1)] if m.f else None
+    persiana_arco(m, 1.1, 1.65, 2.2)
+@modulo((2, 1.4, .95), 'persiane')
+def fin_nastro(m):
+    H = 1.4; z = -.05; mat, col, reg = ALL; m.quad([(-1, H, .003), (1, H, .003), (1, H, -.1), (-1, H, -.1)][::-1], 'misto', INTON, 'neutro', 'x'); m.box(-1, 1, -.035, .004, 0, .055, 'pietra', MARMO, .006, 'z- x- x+', vena='x'); m.piano_o(-1, 1, .004, -.1, 0, 'pietra', MARMO)
+    for y0, y1 in ((.004, .05), (H - .045, H)): m.box(-1, 1, y0, y1, z - .03, z + .012, mat, col, .004, 'z- x- x+', reg, 'x')
+    for x0, x1, v in ((-1, -.972, 'z- x- y- y+'), (-.028, .028, 'z- y- y+'), (.972, 1, 'z- x+ y- y+')): m.box(x0, x1, .05, H - .045, z - .03, z + .014, mat, col, .004 if v == 'z- y- y+' else 0, v, reg)
+    for i, (a, b) in enumerate(((-.968, -.5), (-.505, -.032), (.032, .505), (.5, .968))): anta_vetro(m, a, b, .054, H - .049, z - (.03 if i % 3 else .012), 'chiuse', (.5 * (i % 2), .5 + .5 * (i % 2)), mat, col, reg, (), 0, .04)
+@modulo((1.1, .75, 1.7))
+def grata_lunetta(m):
+    n = 12 if m.f else 5; W, I, H = 1.1, .57, .75; P = arco(W, I, H, n); ghiera(m, P, [(0, -.2), (0, .03), (.012, .045), (.075, .045), (.085, .06), (.135, .066), (.155, .05), (.16, 0)], [(0, -.2), (0, .045), (.16, .055), (.16, 0)])
+    m.box(-.74, .74, -.085, .004, 0, .10, 'pietra', PIET, .012, 'z-', vena='x'); m.piano_o(-.55, .55, .004, -.2, 0); campo(m, arco(W, I, H, n, .0), -.17, 'vetro', 'scuro', v=(.2, .8)); mat, reg = 'misto', 'neutro'; Q = arco(W, I, H, n, .05, .05); m.giro(Q, [(0, -.17), (0, -.14), (.055, -.14)] if m.f else [(0, -.145), (.055, -.145)], mat, LEGNO_B, True, reg=reg)
+    if m.f: m.box(-.02, .02, .05, H - .05, -.17, -.138, mat, LEGNO_B, 0, 'z- y- y+', reg)
+    k = 9 if m.f else 7
+    for i in range(k): x = -.5 + i / (k - 1); m.tubo([(x, 0, -.055), (x, alto_arco(W, I, H, x) - .002, -.055)], .009, 4, med=3)
+    for y in ((.13, .52) if m.f else (.3,)): m.box(-.55, .55, y - .006, y + .006, -.068, -.042, 'ferro', NERO, 0, 'x- x+' if m.f else 'x- x+ y- z-')
+# ---- porte-finestre
+@modulo((1.1, 2.35, 0), 'persiane')
+def pf_persiane(m): vano(m, 1.1, 2.35, .07); persiane(m, 1.1, 2.35, 'chiuse')
+@modulo((1.1, 2.35, 0), 'persiane')
+def pf_persiane_aperte(m): vano(m, 1.1, 2.35, .2); infisso(m, 1.1, 2.35, quadro='chiuse', trav=(), pann=.5, colore='bianco', st=.06); persiane(m, 1.1, 2.35, 'aperte', ang=(166, 173))
+@modulo((1.3, 2.35, 0), 'persiane')
+def pf_avvolgibile(m): vano(m, 1.3, 2.35, .24); infisso(m, 1.3, 2.35, z=-.19, quadro='aperte', trav=(), pann=.42, colore='bianco', st=.062); tapparella(m, 1.3, .8, 2.35)
+@modulo((1.4, 2.35, 0), 'persiane')
+def pf_vetro(m): vano(m, 1.4, 2.35, .2); infisso(m, 1.4, 2.35, z=-.13, quadro='chiuse', trav=(.38,), colore='tinta', st=.065)
+# ---- porte a terra
+@modulo((1.1, 2.4, 0), 'porta')
+def porta_vetri(m):
+    W, H, T = 1.1, 2.4, 2.02; z = -.12; mat, col, reg = ALL; vano(m, W, H, .2, False); soglia_marmo(m, W); telaio(m, W, H, z - .012, mat, col, reg, .05, False); m.box(-W / 2 + .05, W / 2 - .05, T, T + .055, z - .03, z + .02, mat, col, .005, 'z- x- x+', reg, 'x'); m.vetro(-W / 2 + .05, W / 2 - .05, T + .055, H - .05, z - .01, 'atrio', (0, 1), (.84, 1))
+    anta_vetro(m, -W / 2 + .048, W / 2 - .048, .012, T, z, 'atrio', (0, 1), mat, col, reg, (), .1, .078, (.05, .84), .008); m.box(-W / 2 + .12, W / 2 - .12, .98, 1.07, z - .01, z + .024, mat, col, .006, 'z- x- x+', reg, 'x'); maniglia(m, .43, 1.06, z + .028, ZINCO)
+    if m.f: m.box(-W / 2 + .1, -W / 2 + .11, .3, .3, z, z, 'ferro') if 0 else [m.tubo([(-W / 2 + .053, y - .05, z + .03), (-W / 2 + .053, y + .05, z + .03)], .011, 5, col=ZINCO) for y in (.25, 1.05, 1.8)]
+@modulo((1, 2.35, 0), 'porta')
+def porta_pannelli(m):
+    W, H, T = 1., 2.35, 2.02; z = -.12; mat, col, reg = TIN; vano(m, W, H, .2, False); soglia_marmo(m, W); telaio(m, W, H, z - .004, mat, col, reg, .045, False); m.box(-W / 2 + .045, W / 2 - .045, T, T + .06, z - .02, z + .034, mat, col, .008, 'z- x- x+', reg, 'x'); m.vetro(-W / 2 + .045, W / 2 - .045, T + .06, H - .045, z - .006, 'atrio', (0, 1), (.84, 1))
+    if m.f: [m.box(x - .012, x + .012, T + .06, H - .045, z - .006, z + .012, mat, col, .004, 'z- y- y+', reg) for x in (-.15, .15)]
+    for x0, x1 in ((-W / 2 + .047, 0), (0, W / 2 - .047)): anta_piena(m, x0, x1, .012, T, z, [.62, .28, 1.0], mat, col, reg, .072, .10)
+    pomello(m, -.365, 1.03, z, .032)
+    if m.f: m.box(-.385, -.345, .86, .93, z, z + .008, 'ferro', OTTONE, .003, 'z-'); m.tubo([(0, 1.42, z), (0, 1.42, z + .02), (-.04, 1.40, z + .03), (-.045, 1.33, z + .032), (0, 1.30, z + .034), (.045, 1.33, z + .032), (.04, 1.40, z + .03), (0, 1.42, z + .022)], .007, 5, col=OTTONE)
+def imposte(m, W, I, L, mat='pietra', col=PIET, reg=None, sp=.045):
+    for s in (-1, 1): x0, x1 = sorted((s * (W / 2 - .02), s * (W / 2 + L + .02))); m.box(x0, x1, I - .075, I + .025, 0, sp + .04, mat, col, .012, 'z-', reg, 'x')
+@modulo((1.2, 2.8, 0), 'porta')
+def porta_arco_vetri(m):
+    W, H, I = 1.2, 2.8, 2.2; z = -.13; n = 16 if m.f else 6; mat, col, reg = TIN; A = ('misto', INTON, 'neutro'); ghiera(m, arco(W, I, H, n), [(0, -.2), (0, .02), (.015, .035), (.13, .035), (.145, .05), (.215, .055), (.24, .04), (.256, 0)], [(0, -.2), (0, .035), (.256, .05), (.256, 0)], *A); imposte(m, W, I, .235, *A); soglia_marmo(m, W); m.box(-W / 2 - .12, W / 2 + .12, -.05, .008, 0, .16, 'pietra', MARMO, .01, 'z- y-', vena='x')
+    m.giro(arco(W, I, H, n, 0, .042), [(0, z - .02), (0, z + .012), (.008, z + .02), (.045, z + .02)] if m.f else [(0, z + .02), (.045, z + .02)], mat, col, liscio=30); st = .082; F = H - .042 - st
+    for v in (-1, 1):
+        P = mezzo(v, W, I, H, 7 if m.f else 3, .26, .044 + st, .003 + st); riquadro(m, P, st, z, .03, mat, col, reg, .010); a, b = sorted((v * .085, v * (W / 2 - .126))); campo(m, P, z - .004, 'vetro', 'atrio', (.5 + a / W, .5 + b / W), (.1, 1), box=(a, b, .26, F)); xa, xb = sorted((v * .003, v * (W / 2 - .044))); m.piano(xa, xb, .012, .181, z + .028, mat, col, reg, 'x')
+        if m.f: m.giro(ret(xa + .1, xb - .1, .075, .15), [(0, z + .020), (.012, z + .034), (.018, z + .029)], mat, col, True, reg=reg)
+        maniglione(m, v * .043, .98, 1.28, z + .03, OTTONE, .012, v)
+    if m.f: m.box(-.022, .022, .02, H - .05, z + .027, z + .04, mat, col, .006, 'z- y- y+', reg); m.box(.03, .056, 1.12, 1.18, z + .03, z + .036, 'ferro', OTTONE, .002, 'z-')
+@modulo((2.4, 2.9, 0), 'porta')
+def portone_ferro(m):
+    W, H = 2.4, 2.9; z = -.1; mat, col, reg = TIN; vano(m, W, H, .18, False); m.piano_o(-W / 2, W / 2, .004, -.18, .003, 'pietra', (.7, .7, .7)); m.giro(su(W - .09, H - .045), [(0, z - .02), (0, z + .02), (.046, z + .02)] if m.f else [(0, z + .02), (.046, z + .02)], mat, col); g = 2.42
+    for v in (-1, 1):
+        a, b = sorted((v * .004, v * (W / 2 - .048))); q0, q1 = (a + .30, b - .0) if v < 0 else (a, b - .30); q0, q1 = sorted((v * .10, v * .72)); T = H - .048
+        # lamiera attorno alla grata, poi profili saldati
+        for r in ((a, b, .02, g), (a, q0, g, T), (q1, b, g, T), (q0, q1, T - .06, T)): m.piano(*r, z, mat, m.tono(col, .03), reg)
+        xs = [a, (a + b) / 2, b]; ys = [.02, .83, 1.63, g, T]
+        for i, x in enumerate(xs): m.box(x - (.022 if i else 0), x + (.022 if i < 2 else 0), .02, T if i != 1 else g, z, z + .022, mat, col, .003, 'z- y- y+', reg)
+        for y in ys: m.box(a, b, y - (.022 if y > .1 else 0), y + (.022 if y < T - .01 else 0), z, z + .02, mat, col, .003, 'z- x- x+', reg, 'x')
+        m.piano(q0, q1, g, T - .06, z - .05, 'misto', BUIO); k = 6 if m.f else 4
+        for i in range(k): x = q0 + (q1 - q0) * (i + .5) / k; m.tubo([(x, g, z), (x, T - .05, z)], .008, 4, mat, col, med=3)
+        if m.f:
+            for i in (0, 1):
+                for j in (0, 1, 2): c = m.tono((.93, .93, .93), .04); m.giro(ret(xs[i] + .05, xs[i + 1] - .05, ys[j] + .05, ys[j + 1] - .05), [(0, z + .005), (.012, z + .0015)], mat, c, True, reg=reg)
+            for y in (.35, 1.45, 2.5): x = v * (W / 2 - .045); m.tubo([(x, y - .06, z + .025), (x, y + .06, z + .025)], .014, 6, mat, col, tappi=True)
+    if m.f: m.box(-.018, .018, .02, H - .05, z + .02, z + .03, mat, col, .003, 'z- y- y+', reg); m.box(.05, .17, 1.12, 1.2, z + .0, z + .032, 'ferro', GHISA, .004, 'z-'); m.tubo([(.07, 1.16, z + .03), (.07, 1.16, z + .06), (.07, 1.04, z + .065)], .009, 5, col=GHISA); m.box(-.62, -.42, 1.10, 1.115, z + .02, z + .035, 'ferro', GHISA, 0, 'z-')
+@modulo((1.9, 3.1, 0), 'porta')
+def bottega_arco(m):
+    W, H, I = 1.9, 3.1, 2.15; z = -.15; n = 18 if m.f else 8; mat, col, reg = ALL; A = ('misto', INTON, 'neutro'); ghiera(m, arco(W, I, H, n), [(0, -.24), (0, .02), (.015, .035), (.30, .035), (.315, .05), (.375, .05), (.395, .035), (.40, 0)], [(0, -.24), (0, .035), (.40, .045), (.40, 0)], *A); imposte(m, W, I, .38, *A); soglia_marmo(m, W, .24)
+    R = W / 2; campo(m, [(R * math.sin(-math.pi / 2 + math.pi * i / n), I + R * math.cos(-math.pi / 2 + math.pi * i / n)) for i in range(n + 1)], z - .02, 'vetro', 'scuro', v=(.1, .7)); zi = z + .03; B = (.95, .95, .93)
+    pt = lambda r, a: (r * math.cos(a), I + .03 + r * math.sin(a) * .985, zi); k = 9
+    for r, q in ((R - .02, 18), (.24, 8)): m.tubo([pt(r, math.pi * i / q) for i in range(q + 1)], .013, 4, col=B)
+    for i in range(k + 1 if m.f else 0, -1, -1) if m.f else range(1, k, 1): a = math.pi * i / (k + 1) if m.f else math.pi * i / k; m.tubo([pt(.24, a), pt(R - (.16 if m.f else .02), a)], .010, 4 if m.f else 3, col=B)
+    if m.f:
+        for i in range(k + 1): a0 = math.pi * i / (k + 1); da = math.pi / (k + 1); m.tubo([pt(R - .16 + .13 * math.sin(math.pi * j / 4) ** .8, a0 + da * j / 4) for j in range(5)], .009, 3, col=B); m.tubo([pt(.46 + .06 * math.sin(math.pi * j / 3), a0 + da * j / 3) for j in range(4)], .009, 3, col=B)
+        m.tubo([pt(.10, math.pi * i / 6) for i in range(7)], .010, 3, col=B)
+    m.box(-R, R, I - .20, I + .035, z - .04, z + .055, mat, col, .008, 'z- x- x+', reg, 'x'); T = I - .20; telaio(m, W, T, z - .012, mat, col, reg, .05, False)
+    for i in (0, 1): a = -R + .048 + i * (R - .046); anta_vetro(m, a, a + R - .05, .012, T - .046, z, 'moderna', (.12 + .38 * i, .5 + .38 * i), mat, col, reg, (.36,), .14, .07, (.12, .92))
+    for v in (-1, 1): maniglione(m, v * .05, .95, 1.25, z + .028)
+def vetri_negozio(m, xs, y0, y1, z, quadro, col, reg, st, v=(.08, .98), mat='persiane'):
+    """pannelli di vetro affiancati; xs = divisioni; il quadro continua da un vetro all'altro"""
+    a, b = xs[0], xs[-1]
+    for x0, x1 in zip(xs, xs[1:]): anta_vetro(m, x0 + .001, x1 - .001, y0, y1, z, quadro, ((x0 - a) / (b - a), (x1 - a) / (b - a)), mat, col, reg, (), 0, st, v)
+@modulo((3, 2.8, 0), 'porta')
+def vetrina_nera(m):
+    W, H = 3., 2.8; z = -.09; mat, col, reg = ALL; vano(m, W, H, .18, False); m.box(-W / 2, W / 2, 0, .15, -.18, -.02, 'pietra', MARMO, .006, 'z- y- x- x+', vena='x'); m.giro(ret(-W / 2 + .05, W / 2 - .05, .20, H - .05), [(0, z - .012), (0, z + .03), (.006, z + .038), (.046, z + .038), (.051, z + .03)] if m.f else [(0, z + .036), (.051, z + .036)], mat, col, True, reg=reg)
+    for a, b, u in ((-W / 2 + .05, -.004, (0, .5)), (.004, W / 2 - .05, (.5, 1))): m.vetro(a, b, .2, H - .05, z - .008, 'moda', u, (.0, 1))
+    m.piano(-.004, .004, .2, H - .05, z - .004, 'misto', BUIO)
+@modulo((2.6, 2.7, 0), 'porta')
+def vetrina_alluminio(m):
+    W, H, T = 2.6, 2.7, 2.15; z = -.1; mat, col, reg = ALL; vano(m, W, H, .2, False); soglia_marmo(m, W); telaio(m, W, H, z - .012, mat, col, reg, .05, False); D = .49; X = W / 2 - .05; m.box(-X, X, T, T + .06, z - .03, z + .026, mat, col, .006, 'z- x- x+', reg, 'x')
+    for v in (-1, 1): m.box(v * D - .025, v * D + .025, 0, T, z - .03, z + .026, mat, col, .006, 'z- y- y+', reg)
+    U = lambda x: .5 + x / W
+    for a, b, p in ((-X, -D - .025, .30), (D + .025, X, .30), (-D + .026, D - .026, .16)): dentro = p < .2; anta_vetro(m, a, b, .012, T, z - (.0 if dentro else .016), 'moderna', (U(a), U(b)), mat, col, reg, (), p, .072 if dentro else .042, (.1, .82))
+    for a, b in ((-X, -D), (-D, D), (D, X)): m.vetro(a, b, T + .06, H - .05, z - .02, 'moderna', (U(a), U(b)), (.84, 1))
+    if m.f: [m.box(v * D - .02, v * D + .02, T + .06, H - .05, z - .02, z + .02, mat, col, .005, 'z- y- y+', reg) for v in (-1, 1)]
+    maniglione(m, D - .065, .9, 1.35, z + .028)
+# ---- archi di pietra da appoggiare
+@modulo(None)
+def arco_pietra(m):
+    W, H, I = 1.5, 2.9, 2.15; n = 22 if m.f else 8; ghiera(m, arco(W, I, H, n, .36), [(0, 0), (0, .055), (.012, .07), (.075, .07), (.085, .055), (.10, .055), (.112, .085), (.135, .10), (.185, .10), (.20, .088), (.215, .088), (.228, .125), (.25, .14), (.285, .14), (.30, .125), (.30, 0)], [(0, 0), (0, .07), (.12, .09), (.23, .13), (.30, .13), (.30, 0)], liscio=30)
+    for s in (-1, 1):
+        x0, x1 = sorted((s * (W / 2 - .012), s * (W / 2 + .325))); m.box(x0, x1, 0, .33, 0, .165, 'pietra', m.tono(PIET), .012, 'z- y-'); m.box(x0 + .006, x1 - .006, .33, .365, 0, .15, 'pietra', m.tono(PIET), .012, 'z- y-')
+    # chiave scolpita: cuneo con voluta e palla in cima
+    F = [(0, H - .03), (.10, H - .03), (.15, H + .02), (.165, H + .10), (.15, H + .17), (.185, H + .22), (.19, H + .30), (.15, H + .335), (0, H + .335)]; m.estrudi(F if m.f else F[::3] + [F[-1]], -.105, .105, 'pietra', m.tono(PIET))
+    if m.f: m.estrudi([(z + (.018 if 0 < i < 7 else 0), y) for i, (z, y) in enumerate(F[1:8])] + [(.0, H + .33), (0, H - .03)], -.05, .05, 'pietra', m.tono(PIET)); m.box(-.14, .14, H + .33, H + .365, 0, .20, 'pietra', m.tono(PIET), .01, 'z-'); m.tornio([(.07, .36), (.055, .385), (.10, .42), (.125, .48), (.11, .54), (.06, .585), (0, .60)], (0, H, .09), 12, 'pietra', PIET, liscio=60, sch=(1, .85))
+@modulo(None, 'porta')
+def arco_murato(m):
+    W, H, I = 1.5, 3.0, 2.72; n = 14 if m.f else 6; Y = 2.2; ghiera(m, arco(W, I, H, n), [(0, 0), (0, .055), (.012, .07), (.09, .07), (.10, .085), (.12, .098), (.175, .098), (.192, .08), (.20, .06), (.20, 0)], [(0, 0), (0, .07), (.10, .08), (.20, .09), (.20, 0)]); m.box(-W / 2, W / 2, Y - .09, Y, 0, .075, 'pietra', m.tono(PIET), .012, 'z- x- x+', vena='x'); m.piano(-W / 2, W / 2, 0, Y - .09, .012, 'persiane', (1, 1, 1), None)
+    [m.box(s * (W / 2 + .1) - .115, s * (W / 2 + .1) + .115, 0, .3, 0, .115, 'pietra', m.tono(PIET), .012, 'z- y-') for s in (-1, 1)] if m.f else None
+    a = arco(W, I, H, n, Y); campo(m, a, .006, 'vetro', 'scuro', v=(.3, .8)); k = 11 if m.f else 7
+    for i in range(k): x = -.66 + 1.32 * i / (k - 1); m.tubo([(x, Y, .035), (x, alto_arco(W, I, H, x) - .002, .035)], .009, 4, med=3)
+    m.box(-W / 2, W / 2, Y + .33, Y + .342, .024, .046, 'ferro', NERO, 0, 'x- x+')
+# ---- ringhiere in pezzi da un metro esatto: si affiancano senza stacchi (tutte tingibili)
+def asta(m, P, r, lati=4, giro_=None, su_=None, k=1):
+    """barra: vera da vicino, due facce a spigolo da lontano (k = quanti tratti restano)"""
+    if m.f: m.tubo(P, r, lati, 'persiane', (1, 1, 1), giro_=giro_, liscio=130 if lati > 4 else 40); return
+    P = [Vector(P[round(i * (len(P) - 1) / k)]) for i in range(k + 1)]; V = []; r *= 1.25
+    for i, p in enumerate(P): t = (P[min(i + 1, k)] - P[max(i - 1, 0)]).normalized(); l = Vector((t.y, -t.x, 0)); l = l.normalized() if l.length > .2 else Vector((1, 0, 0)); V += [tuple(p - l * r), tuple(p + Vector((0, 0, r))), tuple(p + l * r)]
+    m.agg('persiane', V, [q for i in range(k) for q in ((3 * i, 3 * i + 1, 3 * i + 4, 3 * i + 3), (3 * i + 1, 3 * i + 2, 3 * i + 5, 3 * i + 4))], m.uv('persiane', V), (1, 1, 1), 20)
+def corrente(m, y0, y1, z0, z1, b=0): m.box(-.5, .5, y0, y1, z0, z1, 'persiane', (1, 1, 1), 0, 'x- x+' if m.f else ('x- x+ z- y-' if y1 > .9 else 'x- x+ z- y- y+'), None, 'x')
+def mancorrente(m, y=.98, z=0, l=.026, r=.014):
+    """corrimano a mandorla che continua da un pezzo all'altro"""
+    pr = [(z - l * .8, y - r), (z + l * .8, y - r), (z + l, y - r * .5), (z + l * .7, y), (z - l * .7, y), (z - l, y - r * .5)]; n = len(pr) if m.f else 0
+    if not m.f: corrente(m, y - r, y, z - l, z + l); return
+    V = [(x, b, a) for x in (-.5, .5) for a, b in pr]; m.agg('persiane', V, [(i, (i + 1) % n, n + (i + 1) % n, n + i)[::-1] for i in range(n)], m.uv('persiane', V, None, 'x'), (1, 1, 1), 40)
+def ring(fn): return modulo(None, 'persiane', dove='ringhiera', passo=1)(fn)
+@ring
+def ring_dritta(m):
+    mancorrente(m, r=.02); corrente(m, .845, .861, -.012, .012); corrente(m, .075, .093, -.012, .012); n = 9
+    for i in range(n): asta(m, [((i + .5) / n - .5, .085, 0), ((i + .5) / n - .5, .965, 0)], .0085)
+@ring
+def ring_panciuta(m):
+    mancorrente(m, l=.028, r=.02); corrente(m, .80, .815, -.011, .011); corrente(m, .055, .071, -.011, .011); n = 7 if m.f else 6; b = lambda t: .125 * (math.sin(math.pi * min(1, t / .74)) ** 1.3 if t < .74 else 0) * (1 - .3 * t)
+    for i in range(n): x = (i + .5) / n - .5; asta(m, [(x, .063 + .745 * t, b(t)) for t in ((0, .1, .24, .40, .56, .72, 1) if m.f else (0, .32))] + ([] if m.f else [(x, .965, 0)]), .009, 3, 0, k=2)
+    if m.f:
+        for i in range(n): x = (i + 1) / n - .5; asta(m, [(x - .035, .815, 0), (x - .005 - 1 / n / 2 + .035, .89, 0), (x - .035, .965, 0)], .006, 3) if 0 else asta(m, [((i + .5) / n - .5, .81, 0), ((i + .5) / n - .5, .965, 0)], .009, 3)
+@ring
+def ring_raggi(m):
+    mancorrente(m, l=.02, r=.02); corrente(m, .86, .872, -.008, .008); corrente(m, .055, .071, -.01, .01); k = 13 if m.f else 9; c = (0, .07)
+    for i in range(k):
+        a = math.pi * (i + .5) / k; d = (math.cos(a), math.sin(a)); r = min(.5 / abs(d[0]) if abs(d[0]) > 1e-6 else 9, .795 / d[1]); r0 = .13 if m.f else .02; asta(m, [(c[0] + d[0] * r0, c[1] + d[1] * r0, 0), (c[0] + d[0] * r, c[1] + d[1] * r, 0)], .0068, 4 if m.f else 3)
+    if m.f: asta(m, [(.13 * math.cos(math.pi * i / 8), .07 + .13 * math.sin(math.pi * i / 8), 0) for i in range(9)], .008, 3); [asta(m, [(s * .5, .07, 0), (s * .5, .965, 0)], .0068, 3) for s in (-1,)]; [asta(m, [(-.5 + (i + .5) / 8, .866, 0), (-.5 + (i + .5) / 8, .965, 0)], .006, 3) for i in range(8)]
+@ring
+def ring_rombi(m):
+    mancorrente(m, l=.025, r=.022); corrente(m, .87, .884, -.01, .01); corrente(m, .06, .076, -.01, .01); y0, y1 = .068, .877; n = 7; g = 1 / n; h = (y1 - y0) / 4; p = g / h
+    for s in (-1, 1):
+        for i in range(-8, 9):
+            # asta che sale di h ogni g; tagliata ai bordi del pezzo
+            xa = i * g - .5; q = [(xa + s * p * (y - y0), y) for y in (y0, y1)]; (a, b) = q; t0, t1 = 0., 1.
+            for lim, sg in ((-.5, 1), (.5, -1)):
+                da, db = (a[0] - lim) * sg, (b[0] - lim) * sg
+                if da < 0 and db < 0: t1 = -1
+                elif da < 0: t0 = max(t0, da / (da - db))
+                elif db < 0: t1 = min(t1, da / (da - db))
+            if t1 - t0 < .02: continue
+            A = Vector((a[0], a[1], 0)); B = Vector((b[0], b[1], 0)); P0 = A.lerp(B, t0); P1 = A.lerp(B, t1); l = (P1 - P0).normalized(); w = Vector((l.y, -l.x, 0)) * (.0075 if m.f else .009); zz = Vector((0, 0, .004 * s))
+            Q = [P0 - w, P0 + w, P1 + w, P1 - w]; m.quad([tuple(v + Vector((0, 0, .006)) + zz) for v in Q], 'persiane')
+            if m.f: m.quad([tuple(v - Vector((0, 0, .006)) + zz) for v in Q][::-1], 'persiane'); m.quad([tuple(v) for v in (Q[3] + zz + Vector((0, 0, .006)), Q[2] + zz + Vector((0, 0, .006)), Q[2] + zz - Vector((0, 0, .006)), Q[3] + zz - Vector((0, 0, .006)))][::-1], 'persiane')
+    if m.f: [m.box(i * g - .5 - .014, i * g - .5 + .014, y - .014, y + .014, .008, .014, 'persiane', (1, 1, 1), 0, 'z-') for i in range(1, n) for y in (y0 + 2 * h,)]
+@ring
+def ring_ricci(m):
+    mancorrente(m, l=.028, r=.02); corrente(m, .80, .813, -.009, .009); corrente(m, .06, .075, -.009, .009); n = 4
+    for i in range(n): x = (i + .5) / n - .5; asta(m, [(x, .067, 0), (x, .965, 0)], .0085)
+    if not m.f:
+        for i in range(n):
+            x = (i + .5) / n - .5; K = [(x - .1, .33), (x, .18), (x + .1, .33), (x, .48)]; J = [(x - .078, .33), (x, .213), (x + .078, .33), (x, .447)]
+            for j in range(4): q = (j + 1) % 4; m.quad([(*K[j], .004), (*K[q], .004), (*J[q], .004), (*J[j], .004)], 'persiane')
+        return
+    # riccioli a cuore appoggiati ai montanti, come i balconi di Corso Gramsci
+    for i in range(n):
+        x = (i + .5) / n - .5
+        for v in (-1, 1): asta(m, [(x + v * a, b, 0) for a, b in ((.008, .19), (.058, .235), (.104, .315), (.108, .405), (.068, .455), (.034, .42), (.052, .375))], .0085, 2, 0)
+        asta(m, [(x - .117 * math.cos(math.pi * j / 6), .813 + .118 * math.sin(math.pi * j / 6), 0) for j in range(7)], .008, 2, 0)
+@ring
+def ring_tubi(m):
+    if m.f: m.tubo([(-.5, .955, 0), (.5, .955, 0)], .0245, 8, 'persiane', (1, 1, 1))
+    else: corrente(m, .932, .979, -.022, .022)
+    for y in (.12, .285, .45, .615, .78): m.tubo([(-.5, y, 0), (.5, y, 0)], .0125, 6, 'persiane', (1, 1, 1)) if m.f else m.piano(-.5, .5, y - .0125, y + .0125, .008, 'persiane', (1, 1, 1), None, 'x')
+    m.box(-.02, .02, 0, .94, -.02, .02, 'persiane', (1, 1, 1), 0, 'y- y+' if m.f else 'y- y+ z-')
+    if m.f: m.box(-.05, .05, 0, .01, -.04, .04, 'persiane', (1, 1, 1), 0, 'y-')
+@ring
+def ring_curva(m):
+    mancorrente(m, l=.024, r=.022); corrente(m, .055, .071, -.011, .011); n = 8 if m.f else 6; b = lambda y: .13 * math.sin(math.pi * max(0, min(1, (y - .40) / .56)) ** .85) ** 1.15 if y > .40 else 0
+    for i in range(n): x = (i + .5) / n - .5; asta(m, [(x, y, b(y)) for y in ((.063, .40, .50, .62, .75, .86, .96) if m.f else (.063, .74, .965))], .0095, 3, 0, k=2)
+@ring
+def ring_palo(m):
+    m.box(-.02, .02, 0, .985, -.02, .02, 'persiane', (1, 1, 1), 0, 'y-')
+    if m.f: m.box(-.045, .045, 0, .01, -.04, .04, 'persiane', (1, 1, 1), 0, 'y-'); m.tornio([(.014, .985), (.03, 1.01), (.022, 1.035), (0, 1.045)], (0, 0, 0), 7, 'persiane', liscio=80)
+# ---- pezzi da appoggiare
+@modulo(None, appeso=True)
+def _mensola(m):
+    L = .11; P = [(0, 0), (.70, 0), (.70, -.055), (.675, -.075), (.675, -.12), (.64, -.165), (.57, -.185), (.50, -.18), (.44, -.20), (.385, -.25), (.33, -.315), (.25, -.345), (.18, -.35), (.13, -.38), (.095, -.43), (.04, -.45), (0, -.45)]; m.estrudi(P if m.f else [P[i] for i in (0, 1, 4, 6, 9, 11, 14, 16)], -L + .018, L - .018, 'pietra', m.tono(PIET))
+    if m.f:
+        m.box(-L, L, -.055, 0, 0, .70, 'pietra', m.tono(PIET), 0, 'z- y+'); C = [(z + .016 if z > .02 else z, y - .012 if 0 < i < 16 else y) for i, (z, y) in enumerate(P)][2:]; m.estrudi([(0, -.06), (.69, -.06)] + C, -.045, .045, 'pietra', m.tono(PIET))
+        for s in (-1, 1):  # volute sui fianchi
+            for z, y, r in ((.575, -.115, .058), (.095, -.355, .05)): T = m.T.copy(); m.T = T @ Matrix.Translation((s * (L - .018), y, z)) @ Matrix.Rotation(-s * math.pi / 2, 4, 'Z'); m.tornio([(r, 0), (r, .012), (r * .72, .014), (r * .62, .004), (r * .42, .004), (r * .32, .018), (0, .02)], (0, 0, 0), 12, 'pietra', PIET, liscio=30); m.T = T
+_mensola.__name__ = 'mensola'; D['mensola'] = D.pop('_mensola')
+@modulo(None, 'persiane', dove='libero', appeso=True)
+def tenda_balcone(m):
+    W, H = 2.4, 1.5; n = 20 if m.f else 12; k = 4 if m.f else 1; z = lambda t: .05 + .30 * t + .045 * math.sin(math.pi * t); B = (.98, .97, .93)
+    for i in range(n):
+        x0 = -W / 2 + W * i / n; x1 = x0 + W / n; V = []; UV = []; mt = 'persiane' if i % 2 == 0 else 'misto'; X, Y, w, h, _ = REG['tela']
+        for j in range(k + 1):
+            t = j / k
+            for q, x in enumerate((x0, x1)): u = (x + W / 2) / W; o = .008 * math.sin(u * 40) * t; V.append((x, -.03 - (H - .06) * t, z(t) + o)); UV.append((.765 + .225 * u, t * .9) if mt == 'persiane' else ((X + 5 + (w - 10) * u) / 1024, (Y + 5 + (h - 10) * t) / 1024))
+        F = [(2 * j, 2 * j + 2, 2 * j + 3, 2 * j + 1) for j in range(k)]; m.agg(mt, V, F, UV, (1, 1, 1) if mt == 'persiane' else B, 60)
+        if mt == 'persiane' and m.f: m.agg(mt, V, [f[::-1] for f in F], UV, (.7, .68, .64), 60)
+    if m.f: m.tubo([(-W / 2 - .03, -.035, .045), (W / 2 + .03, -.035, .045)], .04, 7, col=BIANCO, tappi=True); m.tubo([(-W / 2 - .02, -H + .03, z(1)), (W / 2 + .02, -H + .03, z(1))], .016, 6, col=BIANCO, tappi=True); [m.tubo([(s * W / 2 * .99, -H + .03, z(1)), (s * W / 2 * .99, -H + .03, 0)], .009, 4, col=BIANCO) for s in (-1, 1)]; [m.box(s * 1.17 - .02, s * 1.17 + .02, -.07, .0, 0, .05, 'ferro', ZINCO, 0, 'z-') for s in (-1, 1)]
+    else: m.box(-W / 2 - .03, W / 2 + .03, -.075, 0, 0, .085, 'ferro', BIANCO, 0, 'z- x- x+ y+'); m.box(-W / 2 - .02, W / 2 + .02, -H + .015, -H + .045, z(1) - .015, z(1) + .015, 'ferro', BIANCO, 0, 'z- x- x+ y+')
+@modulo(None, 'persiane', quota=2.5)
+def pensilina(m):
+    W, S = 1.6, .9; n = 8 if m.f else 3; q = lambda t: (.34 + .06 * math.sin(math.pi * t * .5) - .27 * t ** 2.1, .02 + (S - .03) * t); mat, col, reg = ALL; X0, Y0, QW, QH = VET['scuro']
+    P = [q(i / n) for i in range(n + 1)]; V = [(x, y, z) for y, z in P for x in (-W / 2, W / 2)]; UV = [((X0 + 10 + (x / W + .5) * (QW - 20)) / 1024, (Y0 + 20 + i / n * 120) / ALTO) for i in range(n + 1) for x in (-W / 2, W / 2)]; F = [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(n)]; m.agg('vetro', V, F, UV, (1, 1, 1), 60); m.agg('vetro', V, [f[::-1] for f in F], UV, (1, 1, 1), 60)
+    for x in ((-W / 2, 0, W / 2) if m.f else (-W / 2, W / 2)): m.tubo([(x, y + .004, z) for y, z in P], .012, 4, mat, col, med=3)
+    m.box(-W / 2 - .01, W / 2 + .01, P[-1][0] - .012, P[-1][0] + .014, S - .024, S, mat, col, 0, '' if m.f else 'z- y-', reg, 'x'); m.box(-W / 2 - .01, W / 2 + .01, .325, .365, 0, .03, mat, col, 0, 'z-' if m.f else 'z- y- x- x+', reg, 'x')
+    for s in (-1, 1):
+        x = s * (W / 2 - .09); m.tubo([(x, -.02, .02), (x, .14, .05), (x, .26, .16), (x, .335, .36), (x, .29, .64), (x, P[-1][0], S - .03)], .011, 4, mat, col, med=3)
+        if m.f: m.tubo([(x, .02, .03), (x, .10, .13), (x, .19, .15), (x, .22, .09), (x, .17, .065), (x, .145, .10)], .008, 3, mat, col); m.box(x - .02, x + .02, -.06, .36, 0, .012, mat, col, 0, 'z-', reg)
+@modulo(None, quota=3.0, luce=[0, .36, .62])
+def croce_farmacia(m):
+    c = .115; R = .35; zc = .60; yc = .36; VE = (.03, .95, .28); P = [(c, R), (c, c), (R, c), (R, -c), (c, -c), (c, -R), (-c, -R), (-c, -c), (-R, -c), (-R, c), (-c, c), (-c, R)]; T = m.T.copy(); X, Y, w, h = VET['lume']; t = .055
+    m.tubo([(0, yc, 0), (0, yc, zc - R + .02)], .02, 5); m.box(-.05, .05, yc - .12, yc + .12, 0, .015, 'ferro', ALLU, .003, 'z-'); m.tubo([(0, yc - .10, .01), (0, yc, .17)], .010, 4, med=0)
+    for s in (-1, 1):
+        m.T = T @ Matrix.Translation((0, yc, zc)) @ Matrix.Rotation(s * math.pi / 2, 4, 'Y'); Q = [(x * .93, y * .93) for x, y in P]; campo(m, Q[::1], t - .004, 'vetro', 'lume', col=VE)
+        if m.f: q = [(x * .55 if abs(x) > .2 else x * .42, y * .55 if abs(y) > .2 else y * .42) for x, y in P]; campo(m, q, t, 'vetro', 'lume', col=(.75, 1, .8))
+        m.giro([(x * .93, y * .93) for x, y in P], [(-.006, t - .006), (0, t + .008), (.018, t + .008), (.022, 0)] if m.f else [(0, t + .004), (.02, 0)], 'ferro', ALLU, True, liscio=25)
+    m.T = T
+@modulo(None, scritta=[3, .75], quota=2.75, luce=[0, .95, .5])
+def insegna_piatta(m):
+    W, H = 3., .75; m.box(-W / 2, W / 2, 0, H, 0, .05, 'ferro', ALLU, 0, 'z- z+'); m.scritta(-W / 2, W / 2, 0, H, .05)
+    m.giro(ret(-W / 2 + .018, W / 2 - .018, .018, H - .018), [(0, .05), (.003, .060), (.018, .060), (.0205, .05)] if m.f else [(0, .056), (.0195, .056)], 'ferro', ALLU, True, liscio=25)
+@modulo(None, 'persiane', dove='libero', passo=1)
+def veranda(m):
+    H = 2.6; mat, col, reg = ALL; e = 'z- x- x+' if not m.f else 'x- x+'
+    for y0, y1, z0, z1 in ((0, .07, -.04, .04), (.36, .42, -.028, .03), (2.24, 2.60, -.05, .05), (1.0, 1.035, -.02, .034)): m.box(-.5, .5, y0, y1, z0, z1, mat, col, 0, e, reg, 'x')
+    for s in (-1, 1): x0, x1 = sorted((s * .5, s * .468)); m.box(x0, x1, .07, 2.24, -.035, .035, mat, col, 0, ('x-' if s < 0 else 'x+') + ' y- y+' + ('' if m.f else ' z-'), reg)
+    m.piano(-.468, .468, .07, .36, .008, mat, (.97, .97, .97), reg); m.vetro(-.468, .468, .42, 2.24, .0, 'bar', (.05, .95), (.17, 1))
+    m.quad([(.468, .07, -.004), (-.468, .07, -.004), (-.468, 2.24, -.004), (.468, 2.24, -.004)], 'vetro', (1, 1, 1), uv=[((VET['scuro'][0] + a) / 1024, (VET['scuro'][1] + b) / ALTO) for a, b in ((8, 370), (118, 370), (118, 40), (8, 40))])
+    if m.f:
+        m.giro(ret(-.45, .45, .44, .985), [(0, 0), (0, .018), (.018, .018)], mat, col, True, reg=reg); m.giro(ret(-.45, .45, 1.052, 2.222), [(0, 0), (0, .018), (.018, .018)], mat, col, True, reg=reg); m.box(-.5, .5, 2.28, 2.30, .05, .058, mat, (.9, .9, .9), 0, 'z- x- x+', reg, 'x'); m.box(-.5, .5, 2.54, 2.575, .05, .066, mat, col, 0, 'z- x- x+', reg, 'x')
+@modulo(None, 'porta', quota=1.05)
+def posta(m):
+    mat, col, reg = ALL; a, b = -.21, .05; t = .10; m.box(a, b, .04, .36, 0, t, mat, col, .006, 'z-', reg); m.estrudi([(0, .36), (t + .025, .36), (t + .025, .375), (.0, .45)], a - .015, b + .015, mat, col, reg)
+    m.box(a + .035, b - .035, .305, .325, t, t + .004, 'misto', BUIO, 0, 'z-'); m.box(a + .025, b - .025, .335, .345, t, t + .014, mat, col, 0, 'z-', reg) if m.f else None
+    if m.f: m.giro(ret(a + .03, b - .03, .07, .27), [(0, t), (.004, t + .004), (.01, t + .004), (.014, t)], mat, col, True, reg=reg); m.box(a + .055, b - .055, .19, .24, t, t + .003, 'misto', (.92, .9, .84), 0, 'z-'); m.tornio([(.011, 0), (.011, .006), (0, .008)], (0, 0, 0), 8, 'ferro', OTTONE) if 0 else m.box(a + .12, a + .14, .11, .13, t, t + .006, 'ferro', OTTONE, .003, 'z-')
+    m.box(.10, .21, .16, .52, 0, .028, 'ferro', ALLU, .005, 'z-')
+    if m.f: m.box(.108, .202, .168, .512, .028, .0295, 'ferro', (.30, .31, .32), 0, 'z-'); [m.box(.125, .185, .43 + i * .013, .435 + i * .013, .029, .031, 'misto', BUIO, 0, 'z-') for i in range(5)]; [(m.box(.120, .168, .20 + i * .05, .228 + i * .05, .029, .0315, 'misto', (.95, .93, .86), 0, 'z-'), m.box(.176, .194, .204 + i * .05, .224 + i * .05, .029, .036, 'ferro', ALLU, .003, 'z-')) for i in range(4)]
 # ================= ombre morbide nei vertici e scrittura del GLB
 def occlusione(m, k):
     fs = [f for f in m.fac if f[2] or True]; V = []; T = []
@@ -690,7 +1013,7 @@ for nome, (fn, k) in D.items():
         m = Mod(nome, f); fn(m); fs = occlusione(m, k); fine.append((nome if f else nome + '_medio', fs)); tri.append(len(fs))
         if f: P = [p[0] for _, q in fs for p in q]; mn = [min(p[a] for p in P) for a in range(3)]; mx = [max(p[a] for p in P) for a in range(3)]
     q = {'foro': list(k['foro']) if k['foro'] else None, 'spazio': [round(mx[0] - mn[0], 3), round(mx[1] - mn[1], 3), round(mx[2], 3)], 'limiti': [[round(x, 3) for x in mn], [round(x, 3) for x in mx]], 'tingi': k['tingi'], 'dove': k['dove'], 'triangoli': tri}
-    for c in ('quota', 'luce', 'scritta', 'passo'): 
+    for c in ('quota', 'luce', 'scritta', 'passo', 'appeso'): 
         if c in k: q[c] = k[c]
     meta[nome] = q; print(f"{nome:32s} {tri[0]:5d} {tri[1]:4d} {100 * tri[1] / tri[0]:.0f}%  {q['limiti']}")
 scrivi(fine); json.dump({'moduli': meta}, open(CASA + 'meta.json', 'w')); print('totale', sum(len(f) for _, f in fine))

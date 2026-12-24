@@ -51,17 +51,27 @@ def aree(f):
 piazze=aree(lambda t:t.get('highway')=='pedestrian' and t.get('area')=='yes'); prati=aree(lambda t:t.get('leisure') in('park','playground','garden')); posti=aree(lambda t:t.get('amenity') in('parking','fuel')); campi=aree(lambda t:t.get('leisure')=='pitch')
 PCH=Polygon([(-229,-463),(-184.5,-459),(-189,-383),(-235,-387)]) # sagrato della chiesa madre (dalla foto aerea)
 piazze=uni(piazze,PCH)
+# --- suoli visti nelle foto (zone in app/mondo/veri/): {tipo, p, base?, tinta?, su?}. base cambia la natura del suolo (piazza, marciapiede = rialzati; asfalto, basole, vialetto, prato, cemento = a livello), tipo il materiale
+import subprocess,json
+SCH=json.loads(subprocess.run(['node',os.path.join(os.path.dirname(os.path.abspath(__file__)),'schede_json.mjs')],capture_output=True,text=True,check=True).stdout); SUO=[{**s,'g':val(Polygon(s['p']).buffer(0))} for s in SCH['suoli']]; EX={k:Polygon() for k in('asfalto','basole','marciapiede','piazza','vialetto','prato','cemento')}
+for s in SUO:
+    b=s.get('base'); 
+    if not b: continue
+    if b not in EX: raise SystemExit('base sconosciuta: '+b)
+    for k in EX: EX[k]=uni(EX[k],s['g']) if k==b else dif(EX[k],s['g'])
+RIF=unary_union(list(EX.values())) # dove comandano le foto
+guidT=uni(dif(guidT,RIF),dif(uni(EX['asfalto'],EX['basole']),BU)); asf=uni(dif(asf,RIF),dif(EX['asfalto'],BU)); bas=uni(dif(bas,RIF),dif(EX['basole'],BU)); piazze=uni(dif(piazze,RIF),EX['piazza']); posti=dif(posti,RIF)
 strada=uni(dif(guidT,piazze.buffer(-.01)),dif(posti,BU))
 asf=uni(dif(asf,piazze),dif(dif(posti,BU),bas)); bas=dif(bas,piazze)
 # marciapiedi
 mar=unary_union([a['l'].buffer(a['c']/2+a['m'],cap_style='flat',join_style='round',quad_segs=3) for a in vie if a['m']>0 and a['classe'] in('asfalto','basole')])
-mar=dif(raccorda(uni(mar,guidT),1.5),guidT); mar=dif(mar,posti)
-pieno=unary_union([strada,mar,BU]); buchi=dif(raccorda(pieno,1.7),pieno) # intercapedini strette fra marciapiede e casa
+mar=dif(raccorda(uni(mar,guidT),1.5),guidT); mar=uni(dif(dif(mar,posti),RIF),dif(EX['marciapiede'],BU))
+pieno=unary_union([strada,mar,BU]); buchi=dif(dif(raccorda(pieno,1.7),pieno),RIF) # intercapedini strette fra marciapiede e casa
 mar=dif(dif(uni(mar,buchi),BU),strada); mar=unary_union([p for p in pezzi(mar.buffer(-.12).buffer(.12,join_style='mitre')) if p.area>1.2])
 piazze=dif(dif(piazze,BU),strada)
 rial=unary_union([mar,piazze]) # tutto cio che e' rialzato
-vial=dif(dif(dif(F.get('vialetto',Polygon()),BU),strada),rial); ster=dif(F.get('sterrato',Polygon()),unary_union([BU,strada,rial,vial]))
-prati=dif(prati,unary_union([BU,strada,rial,vial,ster]))
+vial=dif(dif(dif(uni(dif(F.get('vialetto',Polygon()),RIF),EX['vialetto']),BU),strada),rial); ster=dif(F.get('sterrato',Polygon()),unary_union([BU,strada,rial,vial]))
+prati=dif(uni(dif(prati,RIF),EX['prato']),unary_union([BU,strada,rial,vial,ster]))
 cord=dif(inter(rial,strada.buffer(.2,join_style='mitre')),strada)
 mar=dif(mar,cord); piazze=dif(dif(piazze,cord),mar)
 # cortili: resti chiusi fra le case
@@ -72,11 +82,22 @@ for p in pezzi(vic):
     for x in pezzi(q):
         if x.area<3: cort.append(x); continue
         c=x.length and x.boundary.intersection(BV).length/x.length; (cort if (c>.5 or x.area<260) else orti).append(x)
-cort=unary_union(cort) if cort else Polygon(); orti=unary_union(orti) if orti else Polygon()
+cort=unary_union(cort) if cort else Polygon(); orti=unary_union(orti) if orti else Polygon(); cort=uni(dif(cort,RIF),dif(dif(EX['cemento'],BU),unary_union([strada,rial,vial,ster,prati]))); orti=dif(orti,RIF)
 S=dict(asfalto=asf,basole=bas,marciapiede=mar,piazza=piazze,cordolo=cord,vialetto=vial,sterrato=ster,prato=prati,cemento=cort,orto=orti,campo=dif(campi,unary_union([BU,strada,rial])))
 # precisione e taglio in ordine, cosi non resta alcuna sovrapposizione
 fin={};gia=BU
 for k in('asfalto','basole','cordolo','marciapiede','piazza','vialetto','sterrato','campo','prato','cemento','orto'):
     g=dif(inter(pr(unary_union(pezzi(S[k])).simplify(.04)),AREA),gia); g=unary_union([p for p in pezzi(pr(g)) if p.area>.25]); fin[k]=g; gia=uni(gia,g)
+# l'abito: 'piazza@lastre#e8e0d0' = una piazza vestita di lastre di quel colore
+NORM={'asfalto','basole','cordolo','marciapiede','piazza','vialetto','sterrato','campo','prato','cemento','orto'}
+for s in SUO:
+    if not s.get('tipo'): continue
+    ab=s['tipo']+(('#'+s['tinta'].lstrip('#')) if s.get('tinta') else ''); su=set(s.get('su') or NORM-{'cordolo'})
+    for k in list(fin):
+        b=k.split('@')[0]
+        if b not in su or fin[k].is_empty: continue
+        q=inter(fin[k],s['g']); q=unary_union([p for p in pezzi(pr(q)) if p.area>.05])
+        if q.is_empty: continue
+        fin[k]=dif(fin[k],q); n=b+'@'+ab if s['tipo']!=b or s.get('tinta') else b; fin[n]=uni(fin.get(n,Polygon()),q)
 print({k:(round(g.area),len(pezzi(g)),sum(len(p.exterior.coords)+sum(len(i.coords) for i in p.interiors) for p in pezzi(g))) for k,g in fin.items()},round(time.time()-t0,1),'s')
 pickle.dump((fin,BU,PONTI),open(LAV+'suolo.pkl','wb'))

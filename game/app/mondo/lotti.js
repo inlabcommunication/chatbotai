@@ -40,7 +40,7 @@ export class Lotti {
   metti(nome, matrice, colore = BIANCO, pezzo = '', extra = 1) {
     const T = this.tipi[nome]; if (!T) return -1; if (!this.vuoti.length && this.quanti >= this.o.capienza) { if (!this.pieno) { this.pieno = true; console.warn('lotto pieno', this.reti[0]?.nome); } return -1; }
     const i = this.vuoti.length ? this.vuoti.pop() : this.quanti++, e = matrice.elements; matrice.toArray(this.mat.image.data, i * 16); colore.toArray(this.col.image.data, i * 4); this.col.image.data[i * 4 + 3] = extra; this.mat.needsUpdate = this.col.needsUpdate = true;
-    const k = pezzo + '|' + Math.floor(e[12] / CELLA) + ',' + Math.floor(e[14] / CELLA); let g = this.gruppi.get(k); if (!g) this.gruppi.set(k, g = { k, pezzo, box: new THREE.Box3(), voci: [], liste: null, liv: -1 }); const sc = Math.hypot(e[0], e[1], e[2]); _s.center.set(e[12], e[13], e[14]); _s.radius = T.raggio * sc; g.box.union(_s.getBoundingBox(_b)); g.voci.push(i, T); g.liste = null; this.memoria.set(i, g); this.sporco = true; return i;
+    const k = pezzo + '|' + Math.floor(e[12] / CELLA) + ',' + Math.floor(e[14] / CELLA); let g = this.gruppi.get(k); if (!g) this.gruppi.set(k, g = { k, pezzo, box: new THREE.Box3(), voci: [], liste: null, liv: -1 }); const sc = Math.max(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6]), Math.hypot(e[8], e[9], e[10])); _s.center.set(e[12], e[13], e[14]); _s.radius = T.raggio * sc; g.box.union(_s.getBoundingBox(_b)); g.voci.push(i, T); g.liste = null; this.memoria.set(i, g); this.sporco = true; return i;
   }
   tingi(i, colore) { if (i < 0) return; colore.toArray(this.col.image.data, i * 4); this.col.needsUpdate = true; }
   sposta(i, matrice) { if (i < 0) return; matrice.toArray(this.mat.image.data, i * 16); this.mat.needsUpdate = true; }

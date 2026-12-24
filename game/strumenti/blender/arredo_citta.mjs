@@ -59,6 +59,40 @@ const SEGNALI = {
   park: '<rect width="100" height="100" fill="#1553a8"/><rect x="3" y="3" width="94" height="94" fill="none" stroke="#f4f4f0" stroke-width="3"/>' + tx(52, 78, 78, 'P', '#fff'),
 };
 
+// ---------- tessere aggiunte per il paese vero (in coda: non cambiano quelle vecchie) ----------
+const rx = (x, y, w, h, c, extra = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}" ${extra}/>`;
+const feritoie = (x, y) => Array.from({ length: 12 }, (_, i) => rx(x + (i % 6) * 2.4, y + (i / 6 | 0) * 2.6, 1.5, 1.9, '#4e4c47')).join('');
+const anta = x => `${rx(x, 1.2, 47.6, 97.6, '#bbb8ae')}${rx(x, 1.2, 47.6, 0.5, '#d6d3ca')}${rx(x, 98.2, 47.6, 0.6, '#8d8a81')}<path d="M${x + 4} 6h39.6v88h-39.6z" fill="none" stroke="#a5a298" stroke-width=".5"/>${feritoie(x + 17, 11)}${feritoie(x + 17, 84)}${[12, 50, 86].map(y => rx(x < 10 ? x + 0.4 : x + 45.4, y, 1.8, 5, '#8f8c83')).join('')}`;
+// strati della Gravina: linee spezzate sempre uguali
+const cresta = (y, a, s, x0 = 0, x1 = 100) => { let r = s, d = `M${x0} 100`; for (let x = x0; x <= x1 + 0.01; x += 2.5) { r = (r * 16807) % 2147483647; d += `L${x} ${(y(x) + a * (r / 2147483647 - 0.5)).toFixed(2)}`; } return d + `L${x1} 100Z`; };
+const macchie = (n, s, f) => { let r = s, o = ''; const q = () => (r = (r * 16807) % 2147483647) / 2147483647; for (let i = 0; i < n; i++) o += f(q(), q(), q(), q()); return o; };
+const GRAVINA = `<defs><linearGradient id="ci" x2="0" y2="1"><stop offset="0" stop-color="#3f7fb8"/><stop offset=".6" stop-color="#a9cbdc"/><stop offset="1" stop-color="#f0dcb4"/></linearGradient><linearGradient id="ro" x2="0" y2="1"><stop offset="0" stop-color="#e9d9b2"/><stop offset=".5" stop-color="#cdb283"/><stop offset="1" stop-color="#8f7c55"/></linearGradient><linearGradient id="rd" x2="0" y2="1"><stop offset="0" stop-color="#d9c49a"/><stop offset="1" stop-color="#7d6a49"/></linearGradient><filter id="gr" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".035 .13" numOctaves="5" seed="4" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 .22  0 0 0 0 .15  0 0 0 0 .07  2.6 0 0 0 -1.05" result="o"/><feComposite in="o" in2="SourceAlpha" operator="in" result="m"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="m"/></feMerge></filter><filter id="fo" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".16" numOctaves="3" seed="9" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="5" result="d"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 .08  0 0 0 0 .13  0 0 0 0 .04  0 3 0 0 -1.35" result="o"/><feComposite in="o" in2="d" operator="in" result="m"/><feMerge><feMergeNode in="d"/><feMergeNode in="m"/></feMerge></filter><filter id="sf"><feGaussianBlur stdDeviation="2.2 .7"/></filter></defs>
+  <rect width="100" height="100" fill="url(#ci)"/><g filter="url(#sf)">${macchie(16, 91, (a, b, c, d) => `<ellipse cx="${a * 100}" cy="${8 + b * 22}" rx="${6 + c * 10}" ry="${0.8 + d * 1.6}" fill="#fff" opacity="${0.3 + d * 0.45}"/>`)}</g>
+  <path d="${cresta(x => 43 + Math.sin(x / 13) * 1.5, 1.6, 5)}" fill="#8ea07c"/>
+  <g fill="#ddd0b0">${rx(20, 34, 60, 3, '#e6dabb')}${Array.from({ length: 7 }, (_, i) => `<path d="M${21 + i * 8.4} 37h1.9v27h-1.9zM${22.9 + i * 8.4} 44q3.2 -8.5 6.5 0v-7h-6.5z"/>`).join('')}</g><path d="M20 37.2h60" stroke="#a9997a" stroke-width=".6"/>
+  <g filter="url(#gr)"><path d="${cresta(x => 40 + Math.max(0, (x - 18) * 1.6) + 1.2 * Math.sin(x), 3, 17, 0, 50)}" fill="url(#ro)"/><path d="${cresta(x => 38 + Math.max(0, (84 - x) * 1.7) + Math.sin(x * 1.3), 3, 23, 50, 100)}" fill="url(#rd)"/>
+  ${macchie(46, 37, (a, b, c, d) => { const s = a > 0.5, x = s ? 72 + b * 28 : b * 30, y = 44 + c * 38 + (s ? 0 : b * 8); return `<path d="M${x} ${y}h${4 + d * 9}" stroke="#7b6544" stroke-width="${0.3 + d * 0.5}" opacity=".5"/>`; })}
+  ${[[6, 55], [13, 62], [9, 71], [84, 54], [91, 60], [88, 70], [95, 50]].map(([x, y]) => `<path d="M${x} ${y}v-3q1.6 -2.6 3.2 0v3z" fill="#3c2f1f"/>`).join('')}</g>
+  <g filter="url(#fo)">${macchie(210, 71, (a, b, c, d) => { const x = a * 100, k = Math.abs(x - 52) / 50, y = 100 - b * (38 - k * 6) + 3; return `<ellipse cx="${x}" cy="${y}" rx="${1.6 + c * 2.6}" ry="${1.2 + d * 2}" fill="${['#4c6130', '#5f7539', '#3d5128', '#7c8a4a', '#6a7d3c'][d * 5 | 0]}"/>`; })}</g>
+  ${rx(0, 79, 100, 21, '#16324a', 'opacity=".88"')}<g transform="scale(.75 1)">${tx(66.6, 90, 8.6, 'PARCO DELLA GRAVINA', '#f6efdc')}${tx(66.6, 96.4, 3.9, 'Palagianello  -  sentieri, grotte e chiese nella roccia', '#e3c98d')}</g>`;
+const COL_BIBITE = ['#c22f2a', '#e08a1f', '#2f7d46', '#2d62ad', '#d9c23a', '#7a4b2b', '#d8dde0'];
+const BIBITE = `${rx(0, 0, 100, 100, '#e9eaea')}${rx(1.5, 1, 97, 98, '#f3f4f3')}${Array.from({ length: 5 }, (_, i) => rx(9 + i * 17, 5, 13, 2.6, '#4b4f52')).join('')}
+  ${rx(26, 11, 48, 42, '#15191c')}${Array.from({ length: 5 }, (_, j) => `${rx(27, 18.6 + j * 8.2, 46, 0.6, '#8f979b')}${Array.from({ length: 7 }, (_, i) => { const x = 28 + i * 6.5, y = 12.8 + j * 8.2, c = COL_BIBITE[(i * 3 + j * 2) % 7]; return `${rx(x, y, 4.6, 5.8, c, 'rx=".8"')}${rx(x + 0.6, y + 1.6, 3.4, 2, '#f5f2ea')}${rx(x + 0.5, y, 0.7, 5.8, '#fff', 'opacity=".35"')}`; }).join('')}`).join('')}<path d="M26 11h22L30 53h-4z" fill="#fff" opacity=".08"/>
+  ${Array.from({ length: 4 }, (_, i) => `${rx(7, 14 + i * 11, 13, 3, '#5d6265')}${rx(80, 14 + i * 9, 5, 2.4, '#34383a')}${rx(88, 14 + i * 9, 5, 2.4, '#34383a')}`).join('')}${rx(56, 58, 17, 8, '#1b1e20', 'rx="1.5"')}${rx(59, 60, 11, 2.6, '#58c06a')}${rx(80, 52, 13, 8, '#2b2f31')}${rx(82, 55.4, 9, 1, '#9aa0a2')}${rx(36, 60, 9, 2, '#3a3e40')}
+  <circle cx="50" cy="74" r="0" /><path d="M43 71q7 -5 14 0q-3 2 -4 7h-6q-1 -5 -4 -7z" fill="#2d8fb5"/><path d="M46 74q4 2 8 0" stroke="#fff" stroke-width=".9" fill="none"/>${tx(50, 84.5, 5, 'BIBITE FRESCHE', '#2a5f7c')}
+  ${rx(28, 88, 44, 7.5, '#6b7174')}${rx(30, 89.2, 40, 5, '#23272a')}${rx(6, 66, 3.4, 16, '#2e3234', 'rx="1.4"')}`;
+const TESSERE_PAESE = {
+  muro_pietra: { lato: 512, foto: 'muro_pietra', m: 1.25, luce: 1.15, sat: 1.15, piatto: 0.55, dopo: true },
+  gravina: { lato: 512, ruvido: 0.55, grana: 0.01, svg: GRAVINA, dopo: true },
+  porta_cabina: { lato: 512, ruvido: 0.5, metallo: 0.1, grana: 0.03, dopo: true, svg: `${rx(0, 0, 100, 100, '#77746c')}${anta(1.4)}${anta(51)}<path d="M18 42l9 -9.5l9 9.5z" transform="translate(0 -9)" fill="#f0c419" stroke="#1a1a1a" stroke-width=".9"/><path d="M27.6 26.5l-2.4 3h2.2l-1.4 3 4 -4h-2.4z" fill="#1a1a1a"/>${rx(17, 36, 20, 2.4, '#1c4f96')}${rx(9, 45, 17, 5, '#efeee8')}${rx(10.5, 46.4, 13, 0.7, '#666')}${rx(10.5, 48, 10, 0.7, '#666')}${rx(39.5, 47, 5, 5.5, '#e2e0d8')}${rx(40.6, 48.5, 2.8, 3, '#55534d')}${rx(54.5, 47, 5, 5.5, '#e2e0d8')}${rx(55.6, 48.5, 2.8, 3, '#55534d')}${rx(80, 38, 12, 9, '#f2f1ec')}<path d="M82 41h8M82 43h8M82 45h5" stroke="#777" stroke-width=".6"/><path d="M12 99c3 -14 9 -10 12 0M66 99c5 -9 9 -8 14 0" fill="#8b7a5e" opacity=".18"/>` },
+  bibite: { lato: 512, ruvido: 0.4, grana: 0.01, svg: BIBITE, dopo: true },
+  terra_rossa: { lato: 256, foto: 'terra_rossa', m: 1.1, luce: 1.25, dopo: true },
+  pietra_chiara: { lato: 256, foto: 'pietra_chiara', m: 0.9, sat: 0.38, luce: 1.12, dopo: true },
+  cemento_chiaro: { lato: 256, foto: 'cemento_chiaro', m: 1.2, sat: 0.7, luce: 1.35, dopo: true },
+  legno_grigio: { lato: 256, foto: 'oak_veneer_01', m: 1.3, sat: 0.3, luce: 1.15, dopo: true },
+  forata: { lato: 256, colore: '#e8e8e8', ruvido: 0.5, grana: 0.02, m: 1, dopo: true, svg: `<g fill="#5c5c5c">${Array.from({ length: 17 * 17 }, (_, i) => rx(2.2 + (i % 17) * 5.7, 2.2 + (i / 17 | 0) * 5.7, 3.1, 3.1, '#5c5c5c', 'rx=".9"')).join('')}</g>` },
+};
+
 export async function matCitta() {
   const T = {
     legno: { lato: 512, foto: 'oak_veneer_01', m: 1.3, sat: 1.05, luce: 0.95 },
@@ -86,6 +120,7 @@ export async function matCitta() {
   T.orario = { lato: 256, ruvido: 0.5, grana: 0, svg: `<rect width="100" height="100" fill="#f5f4ee"/><rect width="100" height="16" fill="#1553a8"/>${tx(50, 12, 9, 'ORARIO', '#fff')}${Array.from({ length: 9 }, (_, i) => `<path d="M8 ${26 + i * 8}h30M46 ${26 + i * 8}h12M64 ${26 + i * 8}h12M82 ${26 + i * 8}h10" stroke="#333" stroke-width="2.6"/>`).join('')}` };
   T.lapide = { lato: 256, ruvido: 0.55, colore: '#d9d0bd', grana: 0.1, svg: `${tx(50, 24, 11, 'PALAGIANELLO', '#4a3b22')}${tx(50, 41, 9, 'AI SUOI CADUTI', '#4a3b22')}${tx(50, 56, 7, '1915 - 1918', '#4a3b22')}${tx(50, 68, 7, '1940 - 1945', '#4a3b22')}<path d="M26 79h48M32 87h36" stroke="#8a7a58" stroke-width="1.6"/>` };
   T.tenda = { lato: 256, ruvido: 0.85, grana: 0.03, svg: Array.from({ length: 8 }, (_, i) => `<rect x="${i * 12.5}" width="12.5" height="100" fill="${i % 2 ? '#efe6d2' : '#a8322a'}"/>`).join('') };
+  Object.assign(T, TESSERE_PAESE);
   // scritte sostituibili
   const scritta = async (w, h, s) => svg(w, h, s);
   const menu = await scritta(384, 512, `<rect width="384" height="512" fill="#23262a"/>${tx(192, 80, 44, 'CAFFÈ', '#f1eee2')}${tx(192, 130, 40, 'DEL CORSO', '#f1eee2')}<path d="M60 160h264" stroke="#d8d2c0" stroke-width="3"/>${[['Espresso', '1,00'], ['Cappuccino', '1,50'], ['Cornetto', '1,20'], ['Spritz', '4,00'], ['Gelato', '2,50']].map(([a, b], i) => `<text x="40" y="${225 + i * 56}" font-family="DejaVu Serif, serif" font-style="italic" font-size="30" fill="#e9e5d8">${a}</text><text x="344" y="${225 + i * 56}" text-anchor="end" font-family="DejaVu Sans" font-size="28" fill="#e9e5d8">${b} €</text>`).join('')}`);
@@ -156,6 +191,60 @@ const segnale = (forma) => f => {
   for (const y of [-0.1, 0.1]) f.scatola(0.09, 0.03, 0.03, 'metallo', { at: [0, C + y, 0.028], r: 0, c: '#777a7c' });
   return cil(0.05, 2.8, { massa: 0 });
 };
+
+// colore pieno e morbido per vetri e lampade: niente sfumatura ripetuta su ogni spicchio
+const uvB = (u0, u1, i) => { const v = 0.55 + 0.05 * (i % 4), u = 3.5 / 4 + 0.02; return [[u, v + 0.05 + 0.2], [u + 0.01, v + 0.25], [u + 0.01, v + 0.2], [u, v + 0.2]]; };
+// ---------- pezzi degli oggetti presi dalle foto del paese ----------
+const VERDE = '#4a5753', NERO = '#24262a', GRIGIOP = '#c3c8c9';
+// lanterna aperta a quattro costole curve col cappello largo (corso Repubblica, piazza): y = attacco sotto
+const lanternaAperta = (f, x, y, z, s, c) => f.dentro([x, y, z], [0, 0, 0], () => {
+  f.tornio([[0.022, -0.03], [0.05, 0.01], [0.062, 0.035], [0.03, 0.05]], 8, liscio, { c });
+  for (let i = 0; i < 4; i++) f.dentro([0, 0, 0], [0, PI / 4 + i * PI / 2, 0], () => f.tubo([[0, 0.02, 0.04], [0, 0.07, 0.125], [0, 0.17, 0.175], [0, 0.375, 0.205]], [0.013, 0.012, 0.011, 0.011], 4, liscio, { c, tappi: false }));
+  const k = { fase: 0.5, liscio: false, c };
+  f.tornio([[0, 0.366], [0.19, 0.366], [0.305, 0.372], [0.305, 0.39], [0.16, 0.455], [0.095, 0.5]], 4, liscio, k);
+  f.tornio([[0.07, 0.485], [0.075, 0.53], [0.115, 0.54], [0.1, 0.57], [0.04, 0.6], [0.022, 0.615], [0.036, 0.635], [0, 0.665]], 8, liscio, { c });
+  f.tornio([[0, 0.13], [0.04, 0.15], [0.062, 0.21], [0.055, 0.29], [0.035, 0.34], [0.035, 0.37]], 8, null, { mat: 'luce', uv: uvB });
+}, s);
+// bidone carrellato da 240 litri: corpo rastremato, collo, coperchio bombato, due ruote e maniglia
+const bidone = (c, cop) => f => {
+  const L = liscio;
+  f.guscio([{ w: 0.43, d: 0.5, y: 0.05, z: 0.02 }, { w: 0.45, d: 0.52, y: 0.09, z: 0.02 }, { w: 0.555, d: 0.665, y: 0.86, z: 0.01 }, { w: 0.6, d: 0.71, y: 0.875 }, { w: 0.6, d: 0.71, y: 0.94 }, { w: 0.575, d: 0.69, y: 0.95, c: '#2a2a2a' }, { w: 0.575, d: 0.69, y: 0.958, c: '#2a2a2a' },
+    { w: 0.6, d: 0.725, y: 0.96, c: cop, z: 0.01 }, { w: 0.6, d: 0.725, y: 0.995, c: cop, z: 0.01 }, { w: 0.53, d: 0.66, y: 1.035, c: cop, t: 0.09 }, { w: 0.34, d: 0.46, y: 1.055, c: cop, t: 0.09 }], L, { c, fondo: true });
+  for (const x of [-0.15, 0.15]) f.barra([[x, 0.12, 0.284], [x * 1.12, 0.83, 0.343]], 0.05, 0.014, L, { c, tappi: false });
+  for (const s of [-1, 1]) f.tornio([[0.09, -0.026], [0.1, -0.02], [0.1, 0.02], [0.09, 0.026], [0.03, 0.03], [0, 0.03]], 12, 'opaco', { at: [s * 0.235, 0.1, -0.27], rot: [0, 0, -s * PI / 2], c: '#1b1b1b' });
+  asta(f, [-0.21, 0.1, -0.27], [0.21, 0.1, -0.27], 0.012, 'metallo', '#777', 4);
+  asta(f, [-0.23, 0.985, -0.395], [0.23, 0.985, -0.395], 0.016, L, cop, 6);
+  for (const x of [-0.21, 0.21]) f.barra([[x, 0.96, -0.33], [x, 0.985, -0.4]], 0.05, 0.03, L, { c: cop });
+  f.carta([0, 0.64, 0.337], 0.2, 0.13, [-0.076, 0, 0], liscio, 'atlante', { c: '#e4e2d8', uv: [[0, 0.4], [0.4, 0.4], [0.4, 0], [0, 0]] });
+  return sca(0.3, 0.53, 0.37, { massa: 13 });
+};
+// sedia di plastica coi braccioli, impilabile
+const sediaPlastica = (f, c, rete) => {
+  const M = rete ? 'opaco' : liscio, P = rete ? 'forata' : liscio, C = 5;
+  const riga = (z, y, w, curva, su = 0) => Array.from({ length: C }, (_, j) => { const t = j / (C - 1) * 2 - 1; return [t * w, y + su * t * t, z + curva * t * t]; });
+  f.foglio([riga(0.235, 0.425, 0.225, -0.02), riga(0.19, 0.445, 0.235, 0, 0.012), riga(0, 0.43, 0.235, 0, 0.022), riga(-0.17, 0.425, 0.22, 0, 0.02)], 0.016, P, { c, verso: 1 });
+  if (rete) f.foglio([riga(-0.16, 0.425, 0.215, 0.0, 0.02), riga(-0.215, 0.5, 0.225, 0.04), riga(-0.245, 0.64, 0.255, 0.075), riga(-0.268, 0.755, 0.255, 0.07, -0.008), riga(-0.278, 0.81, 0.225, 0.055, -0.045)], 0.016, P, { c, verso: 1, uvG: (i, j) => [j, i * 0.8] });
+  else {
+    for (let i = 0; i < 5; i++) { const t = i / 2 - 1; f.barra([[t * 0.165, 0.42, -0.165], [t * 0.18, 0.55, -0.235 + 0.03 * t * t], [t * 0.185, 0.72, -0.275 + 0.045 * t * t]], 0.046, 0.012, M, { c, tappi: false }); }
+    f.foglio([riga(-0.268, 0.69, 0.245, 0.07, -0.02), riga(-0.285, 0.75, 0.235, 0.07, -0.03), riga(-0.3, 0.8, 0.2, 0.05, -0.05)], 0.018, M, { c });
+    f.foglio([riga(-0.165, 0.42, 0.225, 0, 0.02), riga(-0.2, 0.475, 0.23, 0.02, 0.01)], 0.014, M, { c });
+  }
+  const B = rete ? 0.05 : 0.055, yb = rete ? 0.64 : 0.625;
+  for (const s of [-1, 1]) {
+    // gamba davanti e bracciolo in un nastro solo, come nelle sedie stampate
+    f.barra([[s * 0.275, 0, 0.27], [s * 0.272, 0.35, 0.235], [s * 0.28, yb - 0.07, 0.215], [s * 0.285, yb - 0.012, 0.18], [s * 0.288, yb, 0.11], [s * 0.285, yb, -0.05], [s * 0.255, yb + 0.02, -0.19]], [0.036, 0.046, B, B, B, B, 0.03], [0.034, 0.044, 0.04, 0.026, 0.018, 0.018, 0.02], M, { c });
+    f.barra([[s * 0.255, 0, -0.29], [s * 0.232, 0.42, -0.165], [s * 0.24, yb + 0.02, -0.2]], [0.036, 0.05, 0.03], [0.034, 0.04, 0.02], M, { c });
+    f.barra([[s * 0.262, 0.405, 0.22], [s * 0.232, 0.4, -0.16]], 0.022, 0.05, M, { c, tappi: false });
+  }
+  f.barra([[-0.262, 0.405, 0.222], [0.262, 0.405, 0.222]], 0.022, 0.05, M, { c, lato: [0, 0, 1], tappi: false });
+  return cil(0.3, 0.8, { massa: 3, siedi: [[0, 0.45, 0, 0]] });
+};
+// gambe di lamiera svasate (sgabelli e tavoli alti neri del bar)
+const gambe = (f, b, a, h, c, traverse) => {
+  for (const x of [-1, 1]) for (const z of [-1, 1]) f.tubo([[x * a, h, z * a], [x * b, 0.012, z * b]], [0.026, 0.017], 4, liscio, { c });
+  for (const [y, r] of traverse) { const k = b + (a - b) * y / h; for (let i = 0; i < 4; i++) f.dentro([0, 0, 0], [0, i * PI / 2, 0], () => f.barra([[-k, y, k], [k, y, k]], r, 0.008, liscio, { c, lato: [0, 1, 0], tappi: false })); }
+};
+const piano = (f, l, y, sp, c, tile = 'opaco') => f.guscio([{ w: l - 0.02, d: l - 0.02, y: y - sp, t: 0.02 }, { w: l, d: l, y: y - sp + 0.006, t: 0.022 }, { w: l, d: l, y: y - 0.005, t: 0.022 }, { w: l - 0.012, d: l - 0.012, y, t: 0.02 }], tile, { c, fondo: true });
 
 export const citta = {
   lampione(f) {
@@ -572,5 +661,239 @@ export const citta = {
     for (let k = 1; k <= 3; k++) { const y = 6.2 + k * 0.17; lamp(0, y, k === 3 ? 'rossa' : 'calda', 0.14 - k * 0.012); }
     striscia([[0, 5.9], [0, 6.75]], 0.035);
     return { urto: null, luce: [0, 4.6, 0], colonne: [{ x: -3.275, r: 0.26 }, { x: 3.275, r: 0.26 }] };
+  },
+  // ---------- dalle foto del paese ----------
+  lampione_tre_lanterne(f) {
+    const c = VERDE, o = { c };
+    f.tornio([[0.17, 0], [0.175, 0.05], [0.16, 0.1], [0.125, 0.14], [0.115, 0.52], [0.13, 0.55], [0.13, 0.6], [0.095, 0.66], [0.08, 0.72], [0.058, 2.96], [0.082, 3.0], [0.088, 3.08], [0.07, 3.16], [0.045, 3.22], [0.036, 3.5]], 12, liscio, o);
+    for (const s of [-1, 1]) {
+      f.tubo([[s * 0.07, 3.09, 0], [s * 0.15, 3.05, 0], [s * 0.21, 2.96, 0], [s * 0.31, 2.92, 0], [s * 0.41, 2.96, 0], [s * 0.46, 3.05, 0], [s * 0.465, 3.2, 0]], 0.02, 6, liscio, { ...o, tappi: false });
+      f.palla(0.034, liscio, { at: [s * 0.12, 3.07, 0], c });
+      lanternaAperta(f, s * 0.465, 3.2, 0, 0.94, c);
+    }
+    lanternaAperta(f, 0, 3.52, 0, 1, c);
+    return cil(0.17, 4.18, { luce: [0, 3.76, 0], luci: [[0, 3.76, 0], [-0.465, 3.43, 0], [0.465, 3.43, 0]] });
+  },
+  lampione_due_lanterne(f) {
+    const c = '#dfe2e0';
+    f.tornio([[0.15, 0], [0.15, 0.018], [0.085, 0.025], [0.08, 1.2], [0.052, 4.46], [0.06, 4.48], [0.06, 4.53], [0, 4.55]], 10, liscio, { c });
+    f.scatola(0.075, 0.26, 0.02, liscio, { at: [0, 0.62, 0.078], c: '#c9cdcb', r: 0.004 });
+    f.tubo([[-0.66, 4.33, 0], [-0.655, 4.42, 0], [-0.6, 4.475, 0], [0, 4.49, 0], [0.6, 4.475, 0], [0.655, 4.42, 0], [0.66, 4.33, 0]], 0.022, 6, liscio, { c });
+    for (const s of [-1, 1]) {
+      f.dentro([s * 0.66, 4.36 * (1 - 1.22), 0], [0, 0, 0], () => f.tornio([[0.105, 4.12], [0.122, 4.13], [0.115, 4.18], [0.07, 4.26], [0.035, 4.33], [0.035, 4.36], [0, 4.365]], 12, liscio, { c }), 1.22);
+      f.dentro([s * 0.66, 4.36 * (1 - 1.22), 0], [0, 0, 0], () => f.tornio([[0, 3.9], [0.075, 3.905], [0.125, 3.93], [0.13, 3.96], [0.105, 4.04], [0.098, 4.13]], 12, null, { mat: 'luce', uv: uvB }), 1.22);
+      f.dentro([s * 0.66, 4.36 * (1 - 1.22), 0], [0, 0, 0], () => f.tornio([[0.127, 3.925], [0.138, 3.935], [0.127, 3.95]], 12, liscio, { c }), 1.22);
+    }
+    return cil(0.12, 4.55, { luce: [0, 3.9, 0], luci: [[-0.66, 3.9, 0], [0.66, 3.9, 0]] });
+  },
+  lampione_curvo(f) {
+    const c = '#aeb4b6', P = Array.from({ length: 11 }, (_, i) => [0, i * 0.6, 1.27 * Math.pow(Math.max(0, i - 1) / 9, 2.1)]);
+    f.tornio([[0.17, 0], [0.17, 0.02], [0.1, 0.03]], 10, liscio, { c });
+    for (let i = 0; i < 4; i++) f.dentro([0, 0, 0], [0, PI / 4 + i * PI / 2, 0], () => f.tornio([[0.016, 0.02], [0.016, 0.045], [0, 0.046]], 6, 'metallo', { at: [0, 0, 0.135], c: '#888' }));
+    f.tubo(P, P.map((_, i) => 0.085 - i * 0.0042), 8, liscio, { c });
+    f.scatola(0.08, 0.28, 0.02, liscio, { at: [0, 0.75, 0.083], c: '#9da3a5', r: 0.004 });
+    f.tubo([[0, 5.47, 1.03], [0, 5.44, 1.2], [0, 5.36, 1.36]], 0.018, 6, liscio, { c });
+    f.dentro([0, 5.3, 1.55], [0.2, 0, 0], () => {
+      f.tornio([[0.24, -0.035], [0.27, -0.015], [0.262, 0.015], [0.2, 0.05], [0.1, 0.075], [0, 0.082]], 16, liscio, { c: '#8f9698' });
+      f.tornio([[0, -0.05], [0.14, -0.047], [0.24, -0.034]], 16, null, { mat: 'luce', uv: uvB });
+    });
+    return cil(0.13, 6, { luce: [0, 5.22, 1.55] });
+  },
+  bidone_giallo: bidone('#e0b91e', '#e6c22a'),
+  bidone_blu: bidone('#2453a4', '#2a5cb2'),
+  bidone_verde: bidone('#4f7c38', '#5a8a40'),
+  bidone_grigio: bidone('#474d51', '#575e62'),
+  bidone_marrone: bidone('#7c3a2a', '#87412f'),
+  pergola_bianca(f) {
+    const c = '#f3f3ef', X = 2, Z = 1.5, H = 2.8;
+    for (const x of [-1, 1]) for (const z of [-1, 1]) { const px = x * (X - 0.05), pz = z * (Z - 0.05); f.scatola(0.1, H - 0.18, 0.1, liscio, { at: [px, (H - 0.18) / 2, pz], c, r: 0.008, senza: ['y+', 'y-'] }); f.scatola(0.17, 0.012, 0.17, 'metallo', { at: [px - x * 0.035, 0.006, pz - z * 0.035], c: '#b9bbba', r: 0 }); }
+    for (const z of [-1, 1]) f.scatola(2 * X, 0.18, 0.1, liscio, { at: [0, H - 0.09, z * (Z - 0.05)], c, r: 0.01 });
+    for (const x of [-1, 1]) f.scatola(0.1, 0.18, 2 * Z - 0.2, liscio, { at: [x * (X - 0.05), H - 0.09, 0], c, r: 0.01, senza: ['z+', 'z-'] });
+    for (let i = 1; i < 6; i++) f.scatola(0.035, 0.05, 2 * Z - 0.2, liscio, { at: [-X + 0.1 + i * (2 * X - 0.2) / 6, H - 0.075, 0], c, r: 0 });
+    // telo a pacchetto: onde morbide fra una traversa e l'altra
+    const col = Array.from({ length: 25 }, (_, i) => { const x = -X + 0.1 + i * (2 * X - 0.2) / 24, t = (i % 4) / 4; return [x, H - 0.03 - 0.075 * Math.sin(t * PI)]; });
+    f.foglio([-1, 0, 1].map(k => col.map(([x, y]) => [x, y - (k ? 0 : 0.012), -k * (Z - 0.1)])), 0.006, 'opaco', { c: '#fffaf0', senzaBordo: true, verso: 1 });
+    return { urto: null, colonne: [-1, 1].flatMap(x => [-1, 1].map(z => ({ x: x * (X - 0.05), z: z * (Z - 0.05), r: 0.09 }))) };
+  },
+  sedia_ocra: f => sediaPlastica(f, '#d2a031', true),
+  sgabello_nero(f) {
+    gambe(f, 0.2, 0.125, 0.74, NERO, [[0.24, 0.03], [0.5, 0.022]]);
+    f.guscio([{ w: 0.3, d: 0.3, y: 0.715, t: 0.05 }, { w: 0.31, d: 0.31, y: 0.745, t: 0.05 }, { w: 0.3, d: 0.3, y: 0.758, t: 0.05 }, { w: 0.2, d: 0.2, y: 0.752, t: 0.05 }], liscio, { c: '#2b2d31', fondo: true });
+    return cil(0.2, 0.76, { massa: 5, siedi: [[0, 0.76, 0, 0]] });
+  },
+  tavolo_nero(f) {
+    piano(f, 0.7, 0.745, 0.028, '#2f3034');
+    for (const x of [-1, 1]) for (const z of [-1, 1]) f.barra([[x * 0.29, 0.72, z * 0.29], [x * 0.325, 0, z * 0.325]], [0.045, 0.032], [0.045, 0.032], liscio, { c: NERO });
+    for (let i = 0; i < 4; i++) f.dentro([0, 0, 0], [0, i * PI / 2, 0], () => f.scatola(0.56, 0.05, 0.02, liscio, { at: [0, 0.692, 0.29], c: NERO, r: 0 }));
+    f.scatola(0.1, 0.075, 0.05, 'metallo', { at: [0.05, 0.785, 0.03], rot: [0, 0.4, 0], r: 0.006, c: '#9a9c9e' }); f.scatola(0.085, 0.09, 0.03, 'opaco', { at: [0.05, 0.795, 0.03], rot: [0, 0.4, 0], r: 0, c: '#ffffff' });
+    return sca(0.35, 0.375, 0.35, { massa: 12 });
+  },
+  tavolo_alto_nero(f) {
+    piano(f, 0.66, 1.06, 0.03, '#2f3034');
+    gambe(f, 0.3, 0.22, 1.035, NERO, [[0.3, 0.032], [0.95, 0.06]]);
+    return sca(0.33, 0.53, 0.33, { massa: 14 });
+  },
+  sedia_bianca: f => sediaPlastica(f, '#f4f3ee', false),
+  vaso_bianco_grande(f) {
+    f.tornio([[0.3, 0], [0.315, 0.015], [0.39, 0.45], [0.44, 0.84], [0.452, 0.86], [0.452, 0.9], [0.44, 0.91], [0.405, 0.91], [0.395, 0.9], [0.385, 0.8]], 24, liscio, { c: '#fbfaf5' });
+    f.tornio([[0.388, 0.8], [0.2, 0.825], [0, 0.835]], 14, 'terra', { c: '#ffffff' });
+    return cil(0.45, 0.9, { massa: 120, terra: 0.82 });
+  },
+  vaso_nero_alto(f) {
+    const c = '#33383d';
+    f.guscio([{ w: 0.47, d: 0.47, y: 0, t: 0.03 }, { w: 0.6, d: 0.6, y: 0.68, t: 0.035 }, { w: 0.605, d: 0.605, y: 0.695, t: 0.035 }, { w: 0.59, d: 0.59, y: 0.705, t: 0.03 }, { w: 0.53, d: 0.53, y: 0.705, t: 0.03 }, { w: 0.52, d: 0.52, y: 0.64, t: 0.03, c: '#2a2119' }], 'opaco', { c });
+    // ciuffo che trabocca: cartoncini fitti al centro, poi due giri che scendono oltre il bordo
+    const foglia = (a, q, y, l, giu) => { const d = Math.max(Math.abs(Math.sin(a)), Math.abs(Math.cos(a))); f.carta([Math.sin(a) * q / d, y, Math.cos(a) * q / d], l, l, [-giu + caso(-0.15, 0.15), a, caso(-0.6, 0.6)], null, 'foglie', { uv: uvQ('verde'), c: ['#8ea07a', '#a3b48c', '#7c9068'][caso(0, 3) | 0], n: V(Math.sin(a), 1.1, Math.cos(a)).normalize() }); };
+    for (let i = 0; i < 16; i++) foglia(i * 2.4, 0.17 * Math.sqrt(i / 16), 0.93 - i * 0.008, caso(0.3, 0.4), 0.5);
+    for (let i = 0; i < 14; i++) foglia(i / 14 * 2 * PI, 0.255, 0.77 + caso(-0.02, 0.03), caso(0.28, 0.36), 0.75);
+    for (let i = 0; i < 14; i++) foglia((i + 0.5) / 14 * 2 * PI, 0.315, 0.63 + caso(-0.06, 0.03), caso(0.22, 0.32), 0.12);
+    return sca(0.3, 0.36, 0.3, { massa: 80 });
+  },
+  vaso_cactus(f) {
+    f.tornio([[0.3, 0], [0.32, 0.02], [0.42, 0.24], [0.46, 0.34], [0.49, 0.35], [0.49, 0.41], [0.42, 0.41], [0.42, 0.36]], 18, 'opaco', { c: '#b98a62' });
+    f.tornio([[0.425, 0.37], [0, 0.4]], 12, 'terra');
+    // pale di fico d'india: ognuna nasce in cima a quella prima
+    const pala = (x, y, z, r, giro, piega, liv) => { const m = [0.75, 1, 1.28][liv % 3] * 1; f.dentro([x, y, z], [0, giro, 0], () => f.dentro([0, 0, 0], [0, 0, piega], () => {
+      const c = ['#6d8a52', '#7a9a58', '#86a860'][Math.min(2, liv)];
+      f.dentro([0, r * 1.22, 0], [PI / 2, 0, 0], () => f.tornio([[0, -r * 0.17], [r * 0.7, -r * 0.13], [r, 0], [r * 0.7, r * 0.13], [0, r * 0.17]], 9, liscio, { c }), [1, 1, 1.32]);
+      if (liv >= 1 && caso() > 0.35) for (const k of [-0.5, 0.15, 0.6]) f.palla(0.026, 'buccia', { at: [Math.sin(k) * r, r * 1.25 + Math.cos(k) * r * 1.33, 0], scala: [0.8, 1.35, 0.8], c: k > 0.3 ? '#b8452f' : '#d08a3a' });
+    })); };
+    const cresci = (x, y, z, r, giro, piega, liv) => { pala(x, y, z, r, giro, piega, liv); if (liv >= 2) return; const l = r * 2.45, tx2 = -Math.sin(piega) * l, ty = Math.cos(piega) * l; for (const s of liv ? [caso() > 0.5 ? 1 : -1] : [-1, 1]) { const q = piega + s * caso(0.35, 0.6), px = tx2 - s * r * 0.42; cresci(x + Math.cos(giro) * px, y + ty - r * 0.12, z - Math.sin(giro) * px, r * caso(0.78, 0.9), giro + caso(-0.7, 0.7), q, liv + 1); } };
+    for (const [x, z, g, r] of [[-0.14, 0.05, 0.3, 0.125], [0.13, 0.08, -0.5, 0.115], [0, -0.13, 1.2, 0.13]]) cresci(x, 0.36, z, r, g, caso(-0.12, 0.12), 0);
+    return cil(0.48, 1.1, { massa: 90 });
+  },
+  ombrellone_grande(f) {
+    const R = 2, cima = 3.15, orlo = 2.45, c = '#fbf6ea';
+    for (const k of [0, 1]) f.scatola(1.0, 0.05, 0.09, gh, { at: [0, 0.03, 0], rot: [0, PI / 4 + k * PI / 2, 0], r: 0.01 });
+    for (const x of [-1, 1]) for (const z of [-1, 1]) f.scatola(0.42, 0.05, 0.42, 'cemento_chiaro', { at: [x * 0.24, 0.08, z * 0.24], r: 0.012, c: '#d9d5cb' });
+    f.tornio([[0.034, 0.05], [0.034, 3.1], [0.06, 3.12], [0.06, 3.2], [0, 3.25]], 8, liscio, { c: '#e6e6e2' }); f.tornio([[0.055, 2.0], [0.055, 2.12]], 8, liscio, { c: '#55585a' });
+    for (let i = 0; i < 4; i++) f.dentro([0, 0, 0], [0, i * PI / 2, 0], () => {
+      const K = [0.02, 0.35, 0.7, 1], pt = (k, t) => { const y = cima - (cima - orlo) * Math.pow(k, 1.12) - 0.075 * k * (1 - t * t) * (0.4 + 0.6 * k); return [t * R * k, y, R * k * (1 - 0.03 * (1 - t * t) * k)]; };
+      f.foglio(K.map(k => [-1, -0.5, 0, 0.5, 1].map(t => pt(k, t))), 0.004, 'opaco', { c, senzaBordo: true, verso: -1, uvG: (a, b) => [b, a] });
+      f.foglio([0, 0.16].map(d => [-1, -0.5, 0, 0.5, 1].map(t => { const p = pt(1, t); return [p[0], p[1] - d, p[2] + 0.004]; })), 0.004, 'opaco', { c, senzaBordo: true, verso: -1 });
+      f.barra([[0, 3.05, 0.03], [0, 2.7, 0.95]], 0.022, 0.014, liscio, { c: '#d8d8d4', tappi: false }); f.barra([[0.03, 3.08, 0.03], [1.95, 2.42, 1.95]], 0.022, 0.014, liscio, { c: '#d8d8d4', tappi: false, lato: [1, 0, -1] });
+      f.barra([[0.03, 2.08, 0.03], [1.0, 2.77, 1.0]], 0.022, 0.014, liscio, { c: '#d8d8d4', tappi: false, lato: [1, 0, -1] });
+    });
+    return { urto: { tipo: 'cilindro', r: 0.35, h: 3.2 }, massa: 0 };
+  },
+  catena_biancorossa(f) {
+    for (const x of [-1.25, 1.25]) {
+      f.tornio([[0.07, 0], [0.07, 0.012], [0.04, 0.02]], 8, 'cemento_chiaro', { at: [x, 0, 0] });
+      for (let i = 0; i < 5; i++) f.tornio([[0.036, 0.015 + i * 0.175], [0.036, 0.19 + i * 0.175]], 10, liscio, { at: [x, 0, 0], c: i % 2 ? '#ece9e2' : '#c02a20' });
+      f.tornio([[0.036, 0.89], [0.028, 0.912], [0, 0.922]], 10, liscio, { at: [x, 0, 0], c: '#c02a20' });
+      f.tubo(Array.from({ length: 6 }, (_, i) => { const a = i / 6 * 2 * PI; return [x + Math.cos(a) * 0.045, 0.82, Math.sin(a) * 0.045]; }), 0.005, 3, 'ruggine', { chiuso: true });
+    }
+    const n = 23, y = x => 0.36 + 0.46 * (Math.cosh(1.5 * x / 1.21) - 1) / (Math.cosh(1.5) - 1);
+    for (let i = 0; i < n; i++) { const x0 = -1.21 + i * 2.42 / n, x1 = x0 + 2.42 / n, l = Math.hypot(x1 - x0, y(x1) - y(x0)) / 2 + 0.013; f.dentro([(x0 + x1) / 2, (y(x0) + y(x1)) / 2, 0], [0, 0, Math.atan2(y(x1) - y(x0), x1 - x0)], () => f.dentro([0, 0, 0], [i % 2 ? 1.0 : -0.55, 0, 0], () => f.tubo([[-l, 0, 0], [-l * 0.6, 0.021, 0], [l * 0.6, 0.021, 0], [l, 0, 0], [l * 0.6, -0.021, 0], [-l * 0.6, -0.021, 0]], 0.0065, 3, liscio, { chiuso: true, c: '#6e5546' }))); }
+    return sca(1.29, 0.46, 0.05);
+  },
+  recinzione_ferro(f) {
+    const c = '#8f8f88';
+    f.scatola(2.5, 0.44, 0.28, 'muro_pietra', { at: [0, 0.22, 0], r: 0, c: '#ffeed2', senza: ['y+', 'y-'] });
+    f.scatola(2.5, 0.07, 0.34, 'cemento_chiaro', { at: [0, 0.465, 0], r: 0.012, c: '#efe7d6' });
+    for (const x of [-1.25, 1.25]) f.scatola(0.045, 1.24, 0.045, liscio, { at: [x * 0.982, 1.1, 0], c, r: 0 });
+    for (const y of [0.64, 1.5]) f.scatola(2.5, 0.04, 0.014, liscio, { at: [0, y, 0], c, r: 0 });
+    for (let i = 0; i < 20; i++) { const x = -1.25 + (i + 0.5) * 0.125; f.tubo([[x, 0.55, 0], [x, 1.62, 0], [x, 1.7, 0]], [0.0125, 0.0125, 0.001], 4, liscio, { c, tappi: false }); }
+    return sca(1.25, 0.85, 0.17);
+  },
+  recinzione_verde(f) {
+    const c = '#6b9676', p = '#3a6b4c';
+    f.scatola(2.5, 0.14, 0.2, 'cemento_chiaro', { at: [0, 0.07, 0], c: '#d8d2c4', r: 0.012 });
+    for (const x of [-1.22, 1.22]) { f.scatola(0.055, 1.88, 0.055, liscio, { at: [x, 1.06, 0], c: p, r: 0 }); f.scatola(0.065, 0.012, 0.065, liscio, { at: [x, 2.0, 0], c: p, r: 0 }); }
+    for (let i = 1; i < 27; i++) f.scatola(0.013, 1.74, 0.024, liscio, { at: [-1.22 + i * 2.44 / 27, 1.07, 0], c, r: 0, senza: ['y+', 'y-'] });
+    for (const y of [0.2, 0.63, 1.07, 1.5, 1.94]) f.scatola(2.44, y > 0.3 && y < 1.8 ? 0.008 : 0.03, 0.02, liscio, { at: [0, y, 0], c, r: 0 });
+    return sca(1.25, 1, 0.06);
+  },
+  cancello_grande(f) {
+    const c = '#c9c8bd';
+    for (const x of [-1.94, 1.94]) { f.scatola(0.12, 2.2, 0.12, liscio, { at: [x, 1.1, 0], c, r: 0.008 }); f.scatola(0.14, 0.02, 0.14, liscio, { at: [x, 2.21, 0], c, r: 0 }); }
+    for (const s of [-1, 1]) f.dentro([s * 0.94, 0, 0], [0, 0, 0], () => {
+      const L = 1.84;
+      for (const [y, h] of [[0.12, 0.07], [0.72, 0.06], [1.5, 0.04], [2.06, 0.07]]) f.scatola(L, h, 0.05, liscio, { at: [0, y, 0], c, r: 0 });
+      for (const x of [-1, 1]) f.scatola(0.06, 2.01, 0.052, liscio, { at: [x * (L / 2 - 0.03), 1.09, 0], c, r: 0.006 });
+      f.scatola(L - 0.1, 0.54, 0.012, liscio, { at: [0, 0.42, 0], c: '#bfbeb2', r: 0 });
+      f.barra([[-L / 2 + 0.06, 0.16, 0.012], [L / 2 - 0.06, 0.68, 0.012]], 0.03, 0.012, liscio, { c, lato: [0, 1, 0], tappi: false });
+      for (let i = 1; i < 14; i++) f.scatola(0.02, 1.32, 0.02, liscio, { at: [-L / 2 + 0.03 + i * (L - 0.06) / 14, 1.39, 0], c, r: 0, senza: ['y+', 'y-'] });
+      for (const y of [0.35, 1.8]) f.tornio([[0.022, -0.06], [0.022, 0.06]], 6, 'metallo', { at: [s * 0.935, y, 0.03], c: '#8a8a86' });
+    });
+    f.scatola(0.13, 0.2, 0.075, liscio, { at: [0.06, 1.08, 0], c: '#8d8f8c', r: 0.006 });
+    f.tubo([[0.09, 1.1, 0.03], [0.09, 1.1, 0.075], [0.0, 1.1, 0.08]], 0.009, 5, 'metallo'); f.tubo([[0.09, 1.1, -0.03], [0.09, 1.1, -0.075], [0.0, 1.1, -0.08]], 0.009, 5, 'metallo');
+    asta(f, [-0.06, 0.02, 0.035], [-0.06, 0.6, 0.035], 0.01, 'metallo', '#8a8a86', 5);
+    return sca(2, 1.1, 0.08);
+  },
+  cabina_elettrica(f) {
+    const c = '#f7f5ee', L = 5, P = 2.6, H = 2.72;
+    f.scatola(L - 0.12, H, P - 0.12, 'intonaco', { at: [0, H / 2, 0], c, r: 0.012, senza: ['y+', 'y-'] });
+    f.scatola(L - 0.08, 0.16, P - 0.08, 'cemento_chiaro', { at: [0, 0.08, 0], c: '#c9c3b6', r: 0.01 });
+    f.scatola(L, 0.14, P, 'cemento_chiaro', { at: [0, H + 0.07, 0], c: '#e4e0d6', r: 0.015 });
+    f.scatola(L - 0.3, 0.04, P - 0.3, 'opaco', { at: [0, H + 0.15, 0], c: '#6a6a66', r: 0 });
+    const z = P / 2 - 0.06;
+    for (const x of [-0.85, 1.35]) {
+      f.lastra([[-0.7, 0.1], [0.7, 0.1], [0.7, 2.36], [-0.7, 2.36]], 0.03, liscio, { at: [x, 0, z + 0.005], c: '#8f8c83', senzaRetro: true });
+      f.carta([x, 1.23, z + 0.022], 1.32, 2.18, [0, 0, 0], 'porta_cabina', 'atlante');
+      f.scatola(0.012, 2.16, 0.03, liscio, { at: [x, 1.23, z + 0.022], c: '#a19e95', r: 0 }); f.scatola(0.035, 0.14, 0.05, 'metallo', { at: [x + 0.05, 1.18, z + 0.04], c: '#8a8a86', r: 0.006 });
+      f.scatola(1.5, 0.035, 0.09, 'cemento_chiaro', { at: [x, 2.41, z + 0.03], c: '#e4e0d6', r: 0 });
+    }
+    f.scatola(0.2, 0.24, 0.03, liscio, { at: [0.25, 1.98, z + 0.012], c: '#9aa3a8', r: 0.005 }); f.scatola(0.3, 0.2, 0.02, liscio, { at: [-2.1, 1.9, z + 0.01], c: '#e6e2d0', r: 0 });
+    for (const x of [-1.3, 0.4]) { f.tornio([[0.12, H + 0.14], [0.12, H + 0.22], [0.17, H + 0.26], [0.18, H + 0.34], [0.12, H + 0.42], [0, H + 0.45]], 10, 'metallo', { at: [x, 0, -0.3], c: '#7f8486' }); }
+    f.tubo([[-2.2, 0.3, z + 0.035], [-2.2, H - 0.05, z + 0.035]], 0.022, 6, liscio, { c: '#b9b9b2' });
+    for (const s of [-1, 1]) { f.dentro([s * (L / 2 - 0.062), 1.0, 0], [0, s * PI / 2, 0], () => { f.scatola(0.8, 0.5, 0.02, liscio, { c: '#a9a69d', r: 0, at: [0, 0.9, 0.006] }); for (let i = 0; i < 6; i++) f.scatola(0.72, 0.012, 0.03, liscio, { at: [0, 0.71 + i * 0.076, 0.02], rot: [0.5, 0, 0], c: '#c4c1b8', r: 0 }); }); }
+    return sca(2.47, 1.45, 1.27);
+  },
+  cartellone(f) {
+    const y0 = 2.0, W = 4, H = 3, c = '#868c8e';
+    for (const x of [-1.25, 1.25]) { f.scatola(0.14, y0 + H - 0.2, 0.14, liscio, { at: [x, (y0 + H - 0.2) / 2, -0.13], c, r: 0.008 }); f.scatola(0.45, 0.12, 0.45, 'cemento_chiaro', { at: [x, 0.05, -0.13], r: 0.015, c: '#d8d2c4' }); f.barra([[x, 1.9, -0.2], [x, 0.05, -0.85]], 0.06, 0.06, liscio, { c }); f.scatola(0.32, 0.1, 0.32, 'cemento_chiaro', { at: [x, 0.04, -0.85], r: 0.012, c: '#d8d2c4' }); }
+    f.scatola(W, H, 0.05, liscio, { at: [0, y0 + H / 2, 0], c: '#c3c6c6', r: 0 });
+    for (const y of [0.35, 1.5, 2.65]) f.scatola(W - 0.1, 0.07, 0.05, liscio, { at: [0, y0 + y, -0.05], c, r: 0 });
+    f.carta([0, y0 + H / 2, 0.028], W - 0.14, H - 0.14, [0, 0, 0], 'gravina', 'atlante');
+    for (const s of [-1, 1]) { f.scatola(W + 0.02, 0.07, 0.09, liscio, { at: [0, y0 + H / 2 + s * (H / 2 - 0.035), 0.005], c: '#b4b8b9', r: 0 }); f.scatola(0.07, H, 0.09, liscio, { at: [s * (W / 2 - 0.035), y0 + H / 2, 0.005], c: '#b4b8b9', r: 0 }); }
+    return { urto: { tipo: 'scatola', m: [1.35, 2.5, 0.2] }, colonne: [{ x: -1.25, z: -0.13, r: 0.12 }, { x: 1.25, z: -0.13, r: 0.12 }] };
+  },
+  distributore_bibite(f) {
+    f.scatola(0.86, 1.8, 0.76, liscio, { at: [0, 0.94, 0], c: '#f2f3f2', r: 0.02 });
+    f.scatola(0.8, 0.06, 0.7, 'opaco', { at: [0, 0.03, 0], c: '#2a2c2e', r: 0 });
+    f.scatola(0.84, 1.72, 0.03, liscio, { at: [0, 0.95, 0.385], c: '#eceeed', r: 0.01 });
+    f.carta([0, 0.95, 0.4015], 0.81, 1.69, [0, 0, 0], 'bibite', 'atlante');
+    for (const [x, y, w, h] of [[0, 1.605, 0.41, 0.016], [0, 0.895, 0.41, 0.016], [-0.2, 1.25, 0.016, 0.72], [0.2, 1.25, 0.016, 0.72]]) f.scatola(w, h, 0.024, liscio, { at: [x, y, 0.405], c: '#b9bdbe', r: 0 });
+    f.scatola(0.36, 0.014, 0.05, liscio, { at: [0, 0.315, 0.415], c: '#9ea3a5', r: 0 }); f.scatola(0.028, 0.27, 0.035, liscio, { at: [-0.342, 0.54, 0.415], c: '#26292b', r: 0.008 }); f.scatola(0.13, 0.11, 0.03, liscio, { at: [0.12, 0.742, 0.413], c: '#1d2022', r: 0.008 });
+    return sca(0.43, 0.93, 0.4, { massa: 0 });
+  },
+  aiuola_rossa(f) {
+    const R = 2.36, K = [0, 0.3, 0.58, 0.82, 1], n = 24, r = (i, k) => 1 + 0.03 * Math.sin(i * 2.1) * K[k], alt = (i, k) => k === 0 ? 0.5 : 0.5 * Math.pow(Math.cos(K[k] * PI / 2), 0.8) + 0.05 + 0.028 * Math.sin(i * 1.7 + k * 2.3) - 0.05 * (k === 4 ? 0.4 : 0.6);
+    const P = (i, k) => { const a = (i % n) / n * 2 * PI, q = R * K[k] * r(i % n, k); return V(Math.sin(a) * q, alt(i % n, k), Math.cos(a) * q); };
+    const N = (i, k) => { if (k === 0) return V(0, 1, 0); const a = P(i + 1, k).sub(P(i + n - 1, k)), b = P(i, Math.min(4, k + 1)).sub(P(i, k - 1)), m = a.cross(b).normalize(); return m.y < 0 ? m.negate() : m; }, m = 1.1;
+    for (let k = 0; k < 4; k++) for (let i = 0; i < n; i++) { const q = k ? [[i, k], [i + 1, k], [i + 1, k + 1], [i, k + 1]] : [[0, 0], [i + 1, 1], [i, 1]]; f.faccia(q.map(v => P(...v)), 'terra_rossa', { n: q.map(v => N(...v)), c: '#f8e8d8' }); }
+    for (let i = 0; i < 34; i++) { const a = i / 34 * 2 * PI, q = 2.4 + caso(-0.03, 0.02), w = caso(0.2, 0.27); f.palla(1, 'pietra_chiara', { at: [Math.sin(a) * q, caso(0.04, 0.09), Math.cos(a) * q], rot: [caso(-0.2, 0.2), a + caso(-0.25, 0.25), caso(-0.2, 0.2)], scala: [w, caso(0.12, 0.19), caso(0.11, 0.15)], c: ['#fff3dd', '#f3e6cc', '#e8dcc4', '#fffaf0'][i % 4] }); }
+    for (let i = 0; i < 12; i++) { const a = caso(0, 6.28), k = caso(0.5, 1.95); f.palla(1, 'pietra_chiara', { at: [Math.sin(a) * k, 0.5 * Math.pow(Math.cos(k / R * PI / 2), 0.8) + 0.02, Math.cos(a) * k], rot: [0, a * 3, 0], scala: [caso(0.04, 0.09), caso(0.03, 0.05), caso(0.04, 0.07)], c: '#e6d6ba' }); }
+    return cil(2.5, 0.35, { terra: 0.48 });
+  },
+  albero_vaso(f) {
+    const c = '#f3eee2', L = 1.3, H = 0.58;
+    for (let i = 0; i < 4; i++) f.dentro([0, 0, 0], [0, i * PI / 2, 0], () => { f.scatola(L - 0.14, H - 0.08, 0.12, 'cemento_chiaro', { at: [0.02, (H - 0.08) / 2, L / 2 - 0.08], c, r: 0.01, senza: ['y+', 'y-'] }); f.scatola(L - 0.16, 0.09, 0.17, 'pietra_chiara', { at: [0.08, H - 0.045, L / 2 - 0.085], c: '#fff6e6', r: 0.014, senza: ['x+'] }); });
+    f.scatola(L - 0.2, 0.05, L - 0.2, 'terra', { at: [0, 0.46, 0], c: '#ffffff', r: 0, senza: ['y-', 'x+', 'x-', 'z+', 'z-'] });
+    for (let i = 0; i < 7; i++) f.palla(1, 'terra', { at: [caso(-0.42, 0.42), 0.485, caso(-0.42, 0.42)], scala: [caso(0.06, 0.12), 0.035, caso(0.05, 0.1)], c: '#fff' });
+    return sca(0.65, 0.29, 0.65, { terra: 0.485, siedi: [[0, 0.58, 0.56, 0], [0, 0.58, -0.56, 3.142]] });
+  },
+  panca_pietra_lunga(f) {
+    const c = '#f6ecd6';
+    for (let i = 0; i < 3; i++) { const x = -1 + i; f.scatola(0.985, 0.345, 0.4, 'pietra_chiara', { at: [x, 0.172, -0.01], c: ['#eadfc8', '#e4d9c1', '#eee3cd'][i], r: 0.012, senza: ['y+', 'y-'], storto: 0.004 }); f.scatola(0.994, 0.11, 0.5, 'pietra_chiara', { at: [x, 0.395, 0], c: [c, '#fff5e0', '#f1e6cf'][i], r: 0.022, storto: 0.003 }); }
+    return sca(1.5, 0.225, 0.25, { siedi: [[-1.1, 0.45, 0.06, 0], [-0.35, 0.45, 0.06, 0], [0.4, 0.45, 0.06, 0], [1.1, 0.45, 0.06, 0]] });
+  },
+  palo_luce_legno(f) {
+    f.tornio([[0.15, 0], [0.142, 0.6], [0.085, 7.96], [0.07, 8.0], [0, 8.03]], 10, 'legno_grigio', { c: '#c9bba8' });
+    for (const y of [2.4, 7.55]) f.tornio([[0.03 + 0.142 - y * 0.0076, y], [0.03 + 0.142 - y * 0.0076, y + 0.05]].map(([r, q]) => [r - 0.022, q]), 10, 'ruggine', {});
+    for (const [y, s] of [[7.72, 1], [7.45, -1]]) { asta(f, [0, y, 0], [s * 0.2, y, 0], 0.012, 'ruggine'); asta(f, [s * 0.2, y, 0], [s * 0.2, y + 0.07, 0], 0.01, 'ruggine'); f.tornio([[0.02, 0], [0.042, 0.02], [0.025, 0.05], [0.038, 0.07], [0.018, 0.11], [0, 0.115]], 8, liscio, { at: [s * 0.2, y + 0.05, 0], c: '#efeee8' }); }
+    f.scatola(0.16, 0.2, 0.012, liscio, { at: [0, 2.05, 0.133], c: '#d9d6cb', r: 0 });
+    return cil(0.16, 8, { fili: [[0.2, 7.88, 0], [-0.2, 7.61, 0]] });
+  },
+  centralina(f) {
+    const c = '#a7acab';
+    f.scatola(0.86, 0.12, 0.46, 'cemento_chiaro', { at: [0, 0.06, 0], c: '#d2ccbe', r: 0.012 });
+    f.scatola(0.8, 1.1, 0.4, liscio, { at: [0, 0.67, 0], c, r: 0.012 });
+    f.guscio([{ w: 0.84, d: 0.44, y: 1.21, t: 0.02 }, { w: 0.84, d: 0.44, y: 1.245, t: 0.02 }, { w: 0.6, d: 0.2, y: 1.3, t: 0.02 }], liscio, { c: '#969b9a', fondo: true });
+    f.carta([0, 0.67, 0.204], 0.74, 1.04, [0, 0, 0], 'porta_cabina', 'atlante', { c: '#dfe6e6' });
+    f.scatola(0.03, 0.12, 0.035, liscio, { at: [0.04, 0.68, 0.215], c: '#3a3d3e', r: 0.006 });
+    for (const x of [-0.375, 0.375]) for (const y of [0.3, 1.02]) f.tornio([[0.01, -0.04], [0.01, 0.04]], 6, 'metallo', { at: [x, y, 0.207] });
+    return sca(0.42, 0.65, 0.22);
   },
 };

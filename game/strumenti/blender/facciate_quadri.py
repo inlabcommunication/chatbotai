@@ -132,6 +132,59 @@ def pianta(nome, w, h, tipo, seme):
                     for q in ((0, .5) if t < 8 else (0,)):
                         l = r.uniform(.13, .2) * (1.15 - .5 * abs(t / 8 - .45)); e = (d * (.75 if sg else 1) + lato * sg * .8 + Vector((0, 0, r.uniform(-.25, .1)))).normalized(); o = P[t - 1].lerp(P[t], q); su = e.cross(d + Vector((.01, .02, .3))).normalized(); la = l * .11; o2 = o + e * l * .5 + Vector((0, 0, .008)); o3 = o + e * l + Vector((0, 0, -.02)); maglia([o, o2 + su * la, o3, o2 - su * la], [(0, 1, 2, 3)], r.choice(V), True)
         scatta(s, nome, w, h, (0, -6, 1.6), (0, 0, .53), .9, True, True)
-tutto = {'tende_chiuse': lambda n: finestra(n, .9, 1.3, 384, 512, 'chiusa'), 'tende_aperte': lambda n: finestra(n, .9, 1.3, 384, 512, 'aperta'), 'tende_mezze': lambda n: finestra(n, .6, 1.2, 256, 512, 'mezza'), 'bottega': lambda n: bottega(n, 2.6, 2.05, 640, 512, 4), 'bottega_porta': lambda n: bottega(n, 1.05, 2.1, 256, 512, 9),
+# ---- negozi moderni, atrio, bar: stanze chiare viste dal vetro (Via Roma, Corso Gramsci)
+def omino(x, y, z, k, m, veste=None, r=None, giro_=0.):
+    """manichino liscio: palle fuse fra loro; veste = materiale dell'abito"""
+    mb = bpy.data.metaballs.new('q'); mb.resolution = .025; mb.render_resolution = .02; o = bpy.data.objects.new('q', mb); bpy.context.collection.objects.link(o); mb.materials.append(m); mb.threshold = .1; br = r.uniform(-.1, .25) if r else 0
+    def tubo_(a, b, ra, rb, n=9):
+        for i in range(n): t = i / (n - 1); e = mb.elements.new(); e.co = [(a[q] + (b[q] - a[q]) * t) for q in range(3)]; e.radius = (ra + (rb - ra) * t) * 1.18
+    for s_ in (-1, 1):
+        tubo_((s_ * .085, 0, .92), (s_ * .10, .01, .50), .085, .055); tubo_((s_ * .10, .01, .50), (s_ * .11, .03, .08), .055, .034); tubo_((s_ * .11, .03, .05), (s_ * .13, -.10, .03), .035, .026, 5)
+        tubo_((s_ * .185, 0, 1.40), (s_ * (.27 + br * .3), .02, 1.13), .045, .035); tubo_((s_ * (.27 + br * .3), .02, 1.13), (s_ * (.22 + br), -.12, .92), .034, .026)
+    tubo_((0, 0, .95), (0, 0, 1.12), .135, .10, 6); tubo_((0, 0, 1.12), (0, -.01, 1.33), .10, .135, 6); tubo_((-.12, 0, 1.40), (.12, 0, 1.40), .07, .07, 5); tubo_((0, 0, 1.42), (0, 0, 1.55), .045, .042, 4); tubo_((0, -.01, 1.64), (0, 0, 1.70), .075, .08, 4)
+    T = Matrix.Translation((x, y, z)) @ Matrix.Rotation(giro_, 4, 'Z') @ Matrix.Scale(k, 4); o.matrix_world = T
+    if veste:
+        n = 40; P = [(.205, .62), (.185, .75), (.165, .92), (.135, 1.12), (.165, 1.32), (.155, 1.42), (.09, 1.48)] if (r and r.random() < .6) else [(.16, .90), (.135, 1.08), (.16, 1.30), (.17, 1.42), (.08, 1.48)]
+        v = [T @ Vector(((q * (1.08 + (.09 * math.sin(i * 1.3) if j < 3 else 0))) * math.cos(2 * math.pi * i / n) * 1.12, q * (1.02 if j < 3 else 1.12) * math.sin(2 * math.pi * i / n) - .015, h)) for j, (q, h) in enumerate(P) for i in range(n)]; maglia(v, [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(len(P) - 1) for i in range(n)], veste, True)
+def guscio(X, P, H, muro, pav, soff):
+    m = mat('muro', muro, .8); scatola(-X, X, P, P + .1, 0, H, m); scatola(-X - .1, -X, 0, P, 0, H, m); scatola(X, X + .1, 0, P, 0, H, m); scatola(-X, X, 0, P, H, H + .05, mat('soff', soff, .9)); scatola(-X, X, 0, P, -.1, 0, mat('pav', pav, .22))
+def faretti(s, X, y, H, n, forza):
+    for i in range(n): x = -X + 2 * X * (i + .5) / n; giro([(0, H - .015), (.05, H - .015), (.055, H)], 14, mat('faro', (1, .93, .82), .5, 7), (x, y, 0)); luce(s, (x, y, H - .1), .12, forza, (1, .92, .8), 'POINT')
+def moda(n, w, h):  # vetrina di abbigliamento: manichini bianchi, abiti colorati, tende celesti ai lati
+    s = pulisci(); r = random.Random(12); fondo(s, (.8, .9, 1), .5); W, H = 3., 2.6; X = 1.62; guscio(X, 2.6, 2.75, (.62, .60, .56), (.40, .36, .31), (.7, .7, .68)); scatola(-X, X, 0, 1.0, 0, .14, mat('pedana', (.72, .71, .68), .35))
+    c = mat('celeste', (.30, .52, .62), .8, 0, .3); tenda(-1.56, -1.18, .1, 2.8, .16, 5, .022, c, 0, 3); tenda(1.2, 1.56, .1, 2.8, .16, 5, .022, c, 0, 4); b = mat('gesso', (.80, .79, .76), .35); V = [mat(f'v{i}', q, .8) for i, q in enumerate([(.55, .16, .05), (.62, .56, .46), (.06, .10, .20), (.60, .36, .06), (.32, .06, .10)])]
+    for i, x in enumerate((-.92, -.5, .12, .55, .98)): omino(x + r.uniform(-.04, .04), .55 + .22 * (i % 2), .14, 1.08, b, V[i] if i != 2 else None, r, r.uniform(-.5, .5))
+    for i, (x, z, q) in enumerate([(-.85, 1.75, .30), (-.2, 1.95, .24), (.35, 1.7, .33), (.95, 1.95, .25), (-1.2, 1.2, .2), (.75, 1.25, .22)]): m = mat(f'pan{i}', [(.70, .26, .05), (.62, .46, .10), (.20, .42, .48), (.60, .14, .08), (.66, .56, .30), (.28, .44, .20)][i], .7); maglia([(q * math.cos(k * .21), q * math.sin(k * .21), 0) for k in range(30)], [tuple(range(30))], m).matrix_world = Matrix.Translation((x, 2.5, z)) @ Matrix.Rotation(math.pi / 2, 4, 'X')
+    scatola(-1.5, 1.5, 2.2, 2.55, 0, .9, mat('banco', (.5, .42, .33), .4)); faretti(s, 1.4, .35, 2.75, 4, 15); faretti(s, 1.4, 1.9, 2.75, 3, 7); scatta(s, n, w, h, (0, -5, 1.45), (0, 0, H / 2), W)
+def moderna(n, w, h):  # negozio qualunque: scaffali chiari, banco, luci dritte sul soffitto
+    s = pulisci(); r = random.Random(5); fondo(s, (.8, .9, 1), .4); W, H = 2.6, 2.4; X = 2.1; P = 4.; guscio(X, P, 2.8, (.60, .59, .56), (.34, .32, .29), (.72, .72, .70)); bi = mat('ripiano', (.66, .65, .62), .4); K = [mat(f'c{i}', q, .5) for i, q in enumerate([(.55, .10, .06), (.07, .20, .38), (.60, .55, .45), (.10, .28, .14), (.62, .42, .10), (.70, .69, .66), (.16, .15, .15), (.34, .20, .11)])]
+    def scaffale(x0, x1, y0, y1, lato=False):
+        for k in range(5):
+            z = .25 + k * .42; scatola(x0, x1, y0, y1, z - .03, z, bi); a, b = (y0, y1) if lato else (x0, x1); t = a + .04
+            while t < b - .12:
+                l = r.uniform(.07, .2); q = r.uniform(.12, .32); m = r.choice(K); u = r.randint(1, 3)
+                for i in range(u):
+                    if t + l < b: scatola(*((x0 + .06, x1 - .04, t, t + l) if lato else (t, t + l, y0 + .05, y1 - .05)), z, z + q, m)
+                    t += l + .012
+                t += r.uniform(.0, .06)
+    scaffale(-X + .1, X - .1, P - .42, P); scaffale(-X, -X + .38, 1.0, P - .5, True); scaffale(X - .38, X, 1.0, P - .5, True)
+    scatola(-.95, .75, 2.1, 2.65, 0, .98, mat('banco', (.48, .40, .30), .45)); scatola(-1.0, .8, 2.05, 2.7, .98, 1.02, bi); scatola(.25, .55, 2.25, 2.45, 1.02, 1.32, K[6]); scatola(-1.15, -.55, .55, .95, 0, .62, bi); scatola(-1.05, -.8, .62, .85, .62, .84, K[0]); scatola(-.78, -.62, .62, .85, .62, .95, K[4])
+    for x in (-1.0, 0, 1.0): scatola(x - .06, x + .06, .6, 3.4, 2.77, 2.795, mat('neon', (1, .97, .92), .5, 5)); luce(s, (x, 2, 2.6), 1.2, 38, (1, .97, .92), a=(x, 2, 0))
+    scatta(s, n, w, h, (0, -5, 1.5), (0, 0, H / 2), W)
+def atrio(n, w, h):  # ingresso di palazzo in penombra: scala, zoccolo di marmo, porta in fondo
+    s = pulisci(); fondo(s, (.75, .85, 1), .6); W, H = 1.2, 2.4; X = 1.05; guscio(X, 4.6, 2.9, (.50, .47, .41), (.30, .27, .23), (.55, .54, .51)); M = mat('marmo', (.50, .46, .40), .25)
+    for q in ((-X, -X + .03, 0, 4.6), (X - .03, X, 0, 4.6)): scatola(*q, 0, 1.1, M)
+    for i in range(9): scatola(-.02, X, 2.2 + i * .28, 4.6, i * .17, (i + 1) * .17, M)
+    scatola(-.85, -.18, 4.52, 4.6, 0, 2.1, mat('legno', (.16, .08, .04), .4)); f = mat('ferro', (.05, .05, .05), .5); [scatola(-.03, -.01, 2.3 + i * .28, 2.32 + i * .28, (i + 1) * .17, (i + 1) * .17 + .9, f) for i in range(8)]
+    luce(s, (0, 2.6, 2.7), .25, 26, (1, .82, .6), 'POINT'); scatta(s, n, w, h, (0, -4, 1.5), (0, 0, H / 2), W)
+def bar(n, w, h):  # dehors del bar: tavolini, sedie bianche, bancone in fondo
+    s = pulisci(); r = random.Random(3); fondo(s, (.85, .92, 1), .9); W, H = 1.7, 2.3; X = 1.5; guscio(X, 4., 2.7, (.44, .36, .26), (.36, .33, .29), (.62, .61, .58)); b = mat('plastica', (.74, .73, .70), .4); L = mat('legno', (.20, .11, .055), .45); f = mat('ferro', (.10, .10, .10), .4)
+    scatola(-X, X, 3.94, 4, 0, 1.0, L); scatola(-X, X, 3.92, 4, 1.0, 1.04, f)
+    def sedia(x, y, a):
+        T = Matrix.Translation((x, y, 0)) @ Matrix.Rotation(a, 4, 'Z')
+        for q in ((-.21, .21, -.21, .21, .44, .47), (-.21, .21, .18, .21, .47, .84), (-.21, -.18, -.21, -.18, 0, .44), (.18, .21, -.21, -.18, 0, .44), (-.21, -.18, .18, .21, 0, .44), (.18, .21, .18, .21, 0, .44)): scatola(*q, b).matrix_world = T
+    for x, y in ((-.42, .75), (.5, 1.55), (-.5, 2.2)): giro([(0, .72), (.33, .72), (.34, .74), (0, .745)], 26, L, (x, y, 0)); giro([(.03, 0), (.03, .72)], 10, f, (x, y, 0)); giro([(0, 0), (.2, .0), (.19, .02), (0, .03)], 16, f, (x, y, 0)); sedia(x - .52, y, 1.3); sedia(x + .5, y + .05, -1.7)
+    faretti(s, 1.1, 1.6, 2.7, 2, 20); luce(s, (0, 3.2, 2.5), .5, 16, (1, .8, .55), a=(0, 3.3, 0)); scatta(s, n, w, h, (0, -4, 1.5), (0, 0, H / 2), W)
+tutto = {'moda': lambda n: moda(n, 640, 512), 'moderna': lambda n: moderna(n, 640, 512), 'atrio': lambda n: atrio(n, 384, 512), 'bar': lambda n: bar(n, 384, 512), 'tende_chiuse': lambda n: finestra(n, .9, 1.3, 384, 512, 'chiusa'), 'tende_aperte': lambda n: finestra(n, .9, 1.3, 384, 512, 'aperta'), 'tende_mezze': lambda n: finestra(n, .6, 1.2, 256, 512, 'mezza'), 'bottega': lambda n: bottega(n, 2.6, 2.05, 640, 512, 4), 'bottega_porta': lambda n: bottega(n, 1.05, 2.1, 256, 512, 9),
   'geranio': lambda n: pianta(n, 256, 256, 'geranio', 2), 'cascata': lambda n: pianta(n, 256, 288, 'cascata', 3), 'palma': lambda n: pianta(n, 256, 320, 'palma', 5), 'cespo': lambda n: pianta(n, 256, 320, 'cespo', 6)}
 for n in QUALI or tutto: tutto[n](n)
