@@ -1,0 +1,91 @@
+// Le case "vere": quelle descritte nelle schede di app/mondo/veri/ guardando le foto dell'utente.
+// Qui si leggono le schede (fori, balconi, fasce, pezzi di ogni muro) e si disegnano le parti che il kit non ha: solai, parapetti pieni, angoli tondi, cornici, vani, tratti di muro d'altro colore.
+// Il formato e' spiegato in PROGETTO.md, "Schede del paese vero". x = metri dal bordo sinistro del muro visto dalla strada, y = metri dal pavimento del piano terra (u.y).
+import * as THREE from 'three';
+import { S as ST } from './strati.js';
+const UNO = [1, 1, 1], NEUTRO = [1.04, 1.02, .98], PIETRA = [1.06, 1.02, .95], memoria = new Map();
+/** '#rrggbb' (o [r,g,b] lineare) -> colore lineare; niente = d */
+export function tinta(h, d = UNO) { if (h === undefined || h === null || h === true || h === 0) return d; if (Array.isArray(h)) return h; let c = memoria.get(h); if (!c) { const q = new THREE.Color(h); memoria.set(h, c = [q.r, q.g, q.b]); } return c; }
+const lista = a => Array.isArray(a) ? a : [a];
+/** nomi dei materiali dei muri nelle schede */
+export const MURI = { intonaco: 'intonaco', scrostato: 'intonaco_scrostato', tufo: 'tufo', conci: 'conci', mattoni: 'mattoni', piastre: 'piastre', pietra: 'pietra_liscia', secco: 'pietra_secco', cemento: 'cemento', lamiera: 'lamiera', lastre: 'pietra_liscia' };
+const strato = m => ST[MURI[m]] ?? (m === 'conci' || m === 'piastre' || m === 'mattoni' ? ST.pietra_liscia : ST.intonaco), nudo = m => m && m !== 'intonaco' && m !== 'scrostato';
+/** materiale, colore e sporco di un muro (o di un suo tratto): quel che manca si eredita da b = {s, col, sporco} */
+export function abito(D, b) { return { s: D.muro ? strato(D.muro) : b.s, col: D.tinta ? tinta(D.tinta) : nudo(D.muro) ? NEUTRO : b.col, sporco: D.sporco ?? b.sporco ?? 0 }; }
+
+/* --- cartelli: quelli generici di sempre piu' quelli scritti nelle schede; citta.js li dipinge tutti in una tela sola */
+export const INSEGNE = ['ALIMENTARI', 'PANIFICIO', 'MERCERIA', 'FERRAMENTA', 'BARBIERE', 'TABACCHI', 'FRUTTA E VERDURA', 'MACELLERIA', 'CARTOLERIA', 'FIORI', 'LAVANDERIA', 'ELETTRICITÀ', 'CALZATURE', 'PIZZERIA', 'ACCONCIATURE', 'APERTO'];
+const FONDI = [['#efe6d2', '#33231a'], ['#5c1f18', '#f0dcae'], ['#23382c', '#ecd9a8'], ['#f3efe4', '#23406b'], ['#2b2a28', '#e9dcc0']];
+export const CELLE = 256, POSTI = 48, NUMERI = 128, APERTO = 15; /** celle della tela: 48 cartelli da 512x128 e poi 128 numeri civici da 64x64 */
+export const SCRITTE = INSEGNE.map((t, i) => { const [f, k] = i === APERTO ? FONDI[0] : FONDI[i % 5]; return { t, f, k, c: 'grazie' }; });
+/** indice del cartello con quel testo e quei colori (c: 'grazie' | 'dritto' | 'corsivo') */
+export function scritta(t, f, k, c) { const b = SCRITTE.findIndex(s => s.t === t && (!f || s.f === f) && (!k || s.k === k) && (!c || s.c === c)); if (b >= 0) return b; if (SCRITTE.length >= POSTI) { console.warn('troppi cartelli: ' + t); return APERTO; } const [F, K] = FONDI[(t.length * 7 + t.charCodeAt(0)) % 5]; return SCRITTE.push({ t, f: f || F, k: k || K, c: c || 'dritto' }) - 1; }
+/** colore d'istanza che lo shader delle scritte legge come numero di cella */
+export const cella = i => [(i + .5) / CELLE, 0, 0], civico = n => cella(POSTI + (n - 1) % NUMERI);
+
+/* --- moduli del kit: se uno nuovo manca se ne usa uno simile; quali colori prendono; quali vogliono la cornice disegnata */
+const RISERVA = { fin_persiane: 'finestra_persiane_chiuse', fin_persiane_aperte: 'finestra_persiane_aperte', fin_vetro: 'finestra', fin_arco: 'finestra_persiane_chiuse', fin_nastro: 'finestra', grata_lunetta: 'finestrino', pf_persiane: 'portafinestra_persiane_chiuse', pf_persiane_aperte: 'portafinestra_persiane', pf_avvolgibile: 'portafinestra', pf_vetro: 'portafinestra', porta_vetri: 'porta_vetro', porta_pannelli: 'portone_legno', porta_arco_vetri: 'portone_arco', portone_ferro: 'garage', bottega_arco: 'vetrina_porta', vetrina_nera: 'vetrina', vetrina_alluminio: 'vetrina', insegna_piatta: 'insegna' };
+const manca = new Set(), modulo = (M, m) => { if (M[m]) return m; if (!manca.has(m)) { manca.add(m); console.warn('modulo di facciata mancante: ' + m); } return M[RISERVA[m]] ? RISERVA[m] : null; };
+const chiave = m => /avvolgibile|tapparella/.test(m) ? 'tapp' : /garage|saracinesca|portone_ferro/.test(m) ? 'serranda' : /^port/.test(m) && !/^(portafinestra|porta_vetri)/.test(m) ? 'porta' : /vetr|nastro|veranda|bottega/.test(m) ? 'infissi' : /^ring/.test(m) ? 'ringhiera' : /^tenda/.test(m) ? 'tenda' : 'persiana';
+const PRIMA = { tapp: '#d6d1c4', serranda: '#8b8f8c', porta: '#5a3a26', infissi: '#e4e2dc', ringhiera: '#33342f', tenda: '#c9a45c', persiana: '#4b3527' };
+const PORTA = /^(port(?!afin)|bottega|vetrina_porta|vetrina_alluminio)/, VETRINA = /^(vetrina|bottega)/, NUDI = /^(fin_(?!arco)|pf_|porta_vetri|porta_pannelli|portone_ferro|vetrina_nera|vetrina_alluminio|vano)/;
+/** colore di un modulo: quello scritto nella scheda, poi quello del muro, poi quello della casa, poi uno normale */
+const colore = (m, o, D, V, tinte) => { const k = chiave(m); return tinta(o.tinta ?? D[k] ?? V[k], tinte[k] || tinta(PRIMA[k])); };
+
+/** Legge la scheda di un muro: riempie w.fori, w.balconi, w.fasce, w.tratti, w.pluviali e i pezzi della casa.
+ *  a = { u, V, M, casa, pezzi, base(w,x,stradale), quota(w,x) } */
+export function descrivi(w, a) {
+  const { u, V, M, casa, pezzi, base } = a, D = w.D, H = p => u.y + (p > 0 ? u.pt + (p - 1) * u.pi : 0), top = casa.alto; w.k = Math.max(w.k, 3); w.balconi = []; w.fasce = []; w.pluviali = (D.pluviali || []).map(q => { const [x, c] = lista(q); return { x, col: tinta(c, [.32, .27, .24]) }; });
+  const A = abito(D, { s: casa.strato, col: casa.col, sporco: casa.sporco }); w.s = A.s; w.col = A.col; w.sporco = A.sporco;
+  w.tratti = (D.tratti || []).map(q => { const x0 = Math.max(0, q.da ?? 0), x1 = Math.min(w.L, q.a ?? w.L), y0 = q.y0 === undefined ? w.y0 : u.y + q.y0, y1 = q.y1 === undefined ? top : u.y + q.y1; return { ...abito(q, A), x: (x0 + x1) / 2, l: x1 - x0, y: y0, h: y1 - y0, zoccolo: q.zoccolo }; }).filter(q => q.l > .02 && q.h > .02);
+  const chiuso = (x, y, l, h) => w.fori.some(f => f.locale && Math.abs(f.x - x) < (f.l + l) / 2 - .02 && y < f.y + f.h - .02 && y + h > f.y + .02); // sul negozio di un cliente non si apre altro
+  const metti = (m, x, y, z, t, o = {}) => pezzi.push({ m, w, x, y, z, t, ...o });
+  // --- aperture
+  for (const [m0, xs, ps = 0, o = {}] of D.fori || []) {
+    const vano = m0 === 'vano', m = vano ? m0 : modulo(M, m0); if (!m) continue; const F = vano ? [2, 2.4, 0] : M[m].foro; if (!F) { console.warn('non e\' un\'apertura: ' + m0 + ', casa ' + u.id); continue; } const l = o.l ?? F[0], h = o.h ?? F[1];
+    for (const p of lista(ps)) for (const x of lista(xs)) {
+      const y = !p && !F[2] && o.dy === undefined ? base(w, x, 1) : H(p) + (o.dy ?? F[2]) + (!F[2] && p > 0 ? .02 : 0); if (chiuso(x, y, l, h)) continue;
+      const c = o.cornice ?? D.cornici ?? V.cornici, f = { x, y, l, h, sotto: !!F[2], bordo: NUDI.test(m0) ? 0 : .16 }; if (c && (NUDI.test(m0) || o.cornice)) f.c = { col: tinta(c, PIETRA), l: o.lc ?? .13, sp: .03 }; if (vano) f.vano = { prof: Math.min(o.prof ?? .5, 3), col: tinta(o.tinta, A.col) }; w.fori.push(f); if (vano) continue;
+      const neg = VETRINA.test(m0), q = { foro: true, sx: l / F[0], sy: h / F[1] }; if (neg) q.ins = 1; else if (p > 0 || F[2]) q.luce = 1; if (o.testo) q.k = scritta(o.testo, o.f, o.k, o.c); metti(m, x, y, 0, colore(m0, o, D, V, casa.tinte), q);
+      if (!p && w.k === 3 && PORTA.test(m0) && !casa.porta) casa.porta = { x: w.x + w.dx * x + w.nx * .5, z: w.z + w.dz * x + w.nz * .5, y, r: Math.atan2(w.nx, w.nz) }; if (o.testo && !casa.negozio) casa.negozio = o.testo;
+    }
+  }
+  // --- balconi: solaio + parapetto (ringhiera a moduli da un metro, muretto pieno, veranda); gli angoli tondi si disegnano a barre
+  for (const [[x0, x1], ps = 1, o = {}] of D.balconi || []) for (const p of lista(ps)) {
+    const y = H(p) + (o.dy ?? 0), d = o.d ?? .95, sp = o.sp ?? .15, R = Math.min(o.tondo || 0, d - .05, (x1 - x0) / 2), sx = o.aperto !== 'sx' && o.aperto !== 'tutto', dx = o.aperto !== 'dx' && o.aperto !== 'tutto', soprano = p + 1 < u.piani ? H(p + 1) - y : u.pi, pieno = o.pieno ? { h: .95, ...(typeof o.pieno === 'object' ? o.pieno : { tinta: o.pieno }) } : null, ring = o.ring === 0 || (pieno && !o.ring) ? null : 'ring_' + (o.ring || 'dritta'), cr = tinta(o.tinta ?? D.ringhiera ?? V.ringhiera, tinta(PRIMA.ringhiera));
+    const b = { x0, x1, y, d, sp, R, sx, dx, col: tinta(o.soletta ?? D.soletta ?? V.soletta, [.8, .77, .7]), pieno: pieno && { h: pieno.h, col: tinta(pieno.tinta, A.col), s: pieno.muro ? strato(pieno.muro) : ST.intonaco }, barre: ring && R > .05 ? { col: cr, da: pieno ? pieno.h : 0, h: .98 } : null }; w.balconi.push(b);
+    const da = pieno && ring ? pieno.h : 0, tratto = (m, xa, za, xb, zb, yy, sy, t) => { const L = Math.hypot(xb - xa, zb - za), n = Math.max(1, Math.round(L)), a = Math.atan2(-(zb - za), xb - xa); if (L > .12) for (let i = 0; i < n; i++) { const k = (i + .5) / n; metti(m, xa + (xb - xa) * k, yy, za + (zb - za) * k, t, { a, sx: L / n, sy, bal: 1 }); } }, e = .05;
+    const giro = (m, yy, sy, t) => { const q = modulo(M, m); if (!q) return; tratto(q, x0 + (sx ? R || e : 0), d - e, x1 - (dx ? R || e : 0), d - e, yy, sy, t); if (sx) tratto(q, x0 + e, 0, x0 + e, d - (R || e), yy, sy, t); if (dx) tratto(q, x1 - e, d - (R || e), x1 - e, 0, yy, sy, t); };
+    if (ring) { giro(ring, y + da, (1 - da) / .98, cr); if (M.ring_palo && R <= .05) for (const [si, x] of [[sx, x0 + e], [dx, x1 - e]]) if (si) metti('ring_palo', x, y + da, d - e, cr, { sy: (1 - da) / .985, bal: 1 }); } if (o.veranda) giro('veranda', y + (pieno ? pieno.h : 0), (soprano - sp - (pieno ? pieno.h : 0)) / 2.6, tinta(o.veranda, tinta(PRIMA.infissi)));
+    if (o.mensole && M.mensola) { const n = Math.max(2, Math.round((x1 - x0) / 1.25) + 1); for (let i = 0; i < n; i++) metti('mensola', x0 + .18 + (x1 - x0 - .36) * i / (n - 1), y - sp - (M.mensola.limiti[1][1] || 0), 0, tinta(o.mensole, PIETRA)); }
+    if (o.tenda) { const m = M.tenda_balcone ? 'tenda_balcone' : null, n = Math.max(1, Math.round((x1 - x0) / 2.9)); if (m) for (let i = 0; i < n; i++) metti(m, x0 + (x1 - x0) * (i + .5) / n, y + soprano - sp - M[m].limiti[1][1], d - .02, tinta(o.tenda), { sx: Math.min(1.25, (x1 - x0) / n / 2.45), bal: 1 }); }
+  }
+  // --- fasce in rilievo (marcapiani, lesene, pensiline, pilastri)
+  for (const [x0, x1, y0, y1, o = {}] of D.fasce || []) w.fasce.push({ x0, x1, y0: y0 === 'terra' ? Math.min(w.ga, w.gb) - .1 : u.y + y0, y1: u.y + y1, sp: o.sp ?? .05, s: o.mat ? strato(o.mat) : ST.intonaco, col: tinta(o.tinta, nudo(o.mat) ? NEUTRO : A.col) });
+  // --- pezzi appoggiati: insegne, tende, condizionatori, lampioni, numeri
+  for (const [m0, xs, y0 = 'terra', o = {}] of D.pezzi || []) { const m = modulo(M, m0); if (!m) continue; const [a, b] = M[m].limiti, sx = o.l ? o.l / (b[0] - a[0]) : 1, sy = o.h ? o.h / (b[1] - a[1]) : o.l && /insegna/.test(m) ? Math.min(1.5, Math.max(.7, sx)) : 1;
+    for (const x of lista(xs)) { const y = y0 === 'terra' ? base(w, x, 1) : typeof y0 === 'object' ? H(y0.p) + (y0.dy || 0) : u.y + y0, q = { sx, sy, a: o.r || 0 }; if (o.testo) { q.k = scritta(o.testo, o.f, o.k, o.c); if (!casa.negozio) casa.negozio = o.testo; } if (o.n) q.n = o.n; if (/insegna|croce/.test(m)) q.ins = 1; const L = M[m].luce; if (L && !/insegna/.test(m)) q.lume = 1; metti(m, x, y, o.z ?? (/^vaso/.test(m) ? .5 : 0), colore(m0, o, D, V, casa.tinte), q); } }
+}
+
+/* --- disegno delle parti che il kit non ha. P = funzione che da x,y,z del muro fa il punto del mondo */
+const punto = (t, w, ox, oz, s, col, w0, w1) => (x, y, z, nx, ny, nz, u, v) => t.punto(w.x + w.dx * x + w.nx * z - ox, y, w.z + w.dz * x + w.nz * z - oz, w.dx * nx + w.nx * nz, ny, w.dz * nx + w.nz * nz, u, v, s, col, w0, w1);
+/** contorno del balcone visto dall'alto, da sinistra (muro) a destra (muro): [x, z] */
+function contorno(b, r = 0, n = 5) { const p = [], { x0, x1, d } = b, R = Math.max(0, b.R - r), a = x0 + r, c = x1 - r, e = d - r; if (b.R > .05) { p.push([a, 0]); for (let i = 0; i <= n; i++) { const k = i / n * Math.PI / 2; p.push([a + R - Math.cos(k) * R, e - R + Math.sin(k) * R]); } for (let i = 0; i <= n; i++) { const k = i / n * Math.PI / 2; p.push([c - R + Math.sin(k) * R, e - R + Math.cos(k) * R]); } p.push([c, 0]); } else p.push([a, 0], [a, e], [c, e], [c, 0]); return p; }
+/** muretto lungo una linea [x,z] dal piano ya a yb, spesso sp verso l'interno: faccia fuori, dentro e sopra */
+function cordone(P, fuori, dentro, ya, yb, salta) { let l = 0; for (let i = 1; i < fuori.length; i++) { const [ax, az] = fuori[i - 1], [bx, bz] = fuori[i], [cx, cz] = dentro[i - 1], [ex, ez] = dentro[i], L = Math.hypot(bx - ax, bz - az); if (L < .005) continue; const nx = -(bz - az) / L, nz = (bx - ax) / L, m = l + L; if (!salta?.(i)) { P.t.quad(P(ax, ya, az, nx, 0, nz, l, -ya), P(bx, ya, bz, nx, 0, nz, m, -ya), P(bx, yb, bz, nx, 0, nz, m, -yb), P(ax, yb, az, nx, 0, nz, l, -yb)); P.t.quad(P(ex, ya, ez, -nx, 0, -nz, m, -ya), P(cx, ya, cz, -nx, 0, -nz, l, -ya), P(cx, yb, cz, -nx, 0, -nz, l, -yb), P(ex, yb, ez, -nx, 0, -nz, m, -yb)); P.t.quad(P(ax, yb, az, 0, 1, 0, l, 0), P(bx, yb, bz, 0, 1, 0, m, 0), P(ex, yb, ez, 0, 1, 0, m, .1), P(cx, yb, cz, 0, 1, 0, l, .1)); } l = m; } }
+/** solaio, parapetto pieno e barre degli angoli tondi di un balcone */
+export function balcone(t, w, b, ox, oz, vicino) {
+  const P = punto(t, w, ox, oz, ST.intonaco, b.col, 200, 60), C = contorno(b, 0, vicino ? 5 : 2), y1 = b.y, y0 = b.y - b.sp; let l = 0; for (let i = 1; i < C.length; i++) { const [ax, az] = C[i - 1], [bx, bz] = C[i], L = Math.hypot(bx - ax, bz - az); if (L < .005) continue; const nx = -(bz - az) / L, nz = (bx - ax) / L; t.quad(P(ax, y0, az, nx, 0, nz, l, .3), P(bx, y0, bz, nx, 0, nz, l + L, .3), P(bx, y1, bz, nx, 0, nz, l + L, .1), P(ax, y1, az, nx, 0, nz, l, .1)); l += L; }
+  const so = C.map(([x, z]) => P(x, y1, z, 0, 1, 0, x, z)), si = C.map(([x, z]) => P(x, y0, z, 0, -1, 0, x, z)); for (let i = 1; i < C.length - 1; i++) { t.tri(so[0], so[i], so[i + 1]); t.tri(si[0], si[i + 1], si[i]); }
+  if (b.pieno) { const Q = punto(t, w, ox, oz, b.pieno.s, b.pieno.col, 200, 40); Q.t = t; const n = vicino ? 5 : 2, F = contorno(b, 0, n), D = contorno(b, .1, n); cordone(Q, F, D, b.y - .01, b.y + b.pieno.h, i => (!b.sx && i === 1) || (!b.dx && i === F.length - 1)); }
+  if (b.barre && vicino) { const Q = punto(t, w, ox, oz, ST.lamiera, b.barre.col, 230, 0), C2 = contorno(b, .05, 6), ya = b.y + b.barre.da + .06, yb = b.y + b.barre.h, asta = (x, z, a, y0, y1) => { for (const [px, pz, nx, nz] of [[a, 0, 1, 0], [0, a, 0, 1], [-a, 0, -1, 0], [0, -a, 0, -1]]) { const qx = -nz * a, qz = nx * a; t.quad(Q(x + px + qx, y0, z + pz + qz, nx, 0, nz, 0, 0), Q(x + px - qx, y0, z + pz - qz, nx, 0, nz, .02, 0), Q(x + px - qx, y1, z + pz - qz, nx, 0, nz, .02, 1), Q(x + px + qx, y1, z + pz + qz, nx, 0, nz, 0, 1)); } };
+    const arco = l => { for (let i = 1; i < l.length; i++) { const [ax, az] = l[i - 1], [bx, bz] = l[i], L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / .11)); for (let k = 0; k < n; k++) asta(ax + (bx - ax) * k / n, az + (bz - az) * k / n, .008, ya, yb); const nx = -(bz - az) / L, nz = (bx - ax) / L; for (const y of [ya, yb]) for (const s of [1, -1]) { const e = .02 * s; t.quad(Q(s > 0 ? ax + nx * e : bx + nx * e, y - .02, s > 0 ? az + nz * e : bz + nz * e, nx * s, 0, nz * s, 0, 0), Q(s > 0 ? bx + nx * e : ax + nx * e, y - .02, s > 0 ? bz + nz * e : az + nz * e, nx * s, 0, nz * s, L, 0), Q(s > 0 ? bx + nx * e : ax + nx * e, y + .02, s > 0 ? bz + nz * e : az + nz * e, nx * s, 0, nz * s, L, .04), Q(s > 0 ? ax + nx * e : bx + nx * e, y + .02, s > 0 ? az + nz * e : bz + nz * e, nx * s, 0, nz * s, 0, .04)); } } };
+    const m = (C2.length - 2) / 2; if (b.sx) arco(C2.slice(1, 1 + m)); if (b.dx) arco(C2.slice(1 + m, 1 + 2 * m)); }
+}
+/** cornice attorno a un'apertura: due spallette, architrave e davanzale. fascia = quella di case.js */
+export function cornice(t, c, w, f, ox, oz, fascia) { const { l, sp, col } = f.c, a = f.x - f.l / 2, b = f.x + f.l / 2, y1 = f.y + f.h, y0 = f.sotto ? f.y - .07 : f.y; fascia(t, c, w, a - l, a, y0 + (f.sotto ? .07 : 0), y1 + l, sp, ox, oz, ST.intonaco, col); fascia(t, c, w, b, b + l, y0 + (f.sotto ? .07 : 0), y1 + l, sp, ox, oz, ST.intonaco, col); fascia(t, c, w, a, b, y1, y1 + l, sp, ox, oz, ST.intonaco, col, false); if (f.sotto) fascia(t, c, w, a - l - .03, b + l + .03, y0, y0 + .07, sp + .05, ox, oz, ST.pietra_liscia, PIETRA); }
+/** vano aperto (loggia, androne, posto auto): spallette, soffitto, pavimento e fondo */
+export function vano(t, w, f, ox, oz) { const P = punto(t, w, ox, oz, ST.intonaco, f.vano.col, 200, 30), S = punto(t, w, ox, oz, ST.intonaco, f.vano.col.map(v => v * .62), 200, 30), G = punto(t, w, ox, oz, ST.cotto, [.9, .88, .84], 200, 0), a = f.x - f.l / 2, b = f.x + f.l / 2, y0 = f.y, y1 = f.y + f.h, d = -f.vano.prof;
+  t.quad(S(a, y0, d, 0, 0, 1, a, -y0), S(b, y0, d, 0, 0, 1, b, -y0), S(b, y1, d, 0, 0, 1, b, -y1), S(a, y1, d, 0, 0, 1, a, -y1)); t.quad(P(a, y0, 0, 1, 0, 0, 0, -y0), P(a, y0, d, 1, 0, 0, d, -y0), P(a, y1, d, 1, 0, 0, d, -y1), P(a, y1, 0, 1, 0, 0, 0, -y1)); t.quad(P(b, y0, d, -1, 0, 0, d, -y0), P(b, y0, 0, -1, 0, 0, 0, -y0), P(b, y1, 0, -1, 0, 0, 0, -y1), P(b, y1, d, -1, 0, 0, d, -y1)); t.quad(S(a, y1, d, 0, -1, 0, a, d), S(b, y1, d, 0, -1, 0, b, d), S(b, y1, 0, 0, -1, 0, b, 0), S(a, y1, 0, 0, -1, 0, a, 0)); t.quad(G(a, y0, 0, 0, 1, 0, a, 0), G(b, y0, 0, 0, 1, 0, b, 0), G(b, y0, d, 0, 1, 0, b, d), G(a, y0, d, 0, 1, 0, a, d)); }
+/** rettangolo piatto appena staccato dal muro: serve da lontano al posto di cornici e fasce */
+export function piatta(t, w, x0, x1, y0, y1, z, s, col, ox, oz) { const P = punto(t, w, ox, oz, s, col, 200, 0); t.quad(P(x0, y0, z, 0, 0, 1, x0, -y0), P(x1, y0, z, 0, 0, 1, x1, -y0), P(x1, y1, z, 0, 0, 1, x1, -y1), P(x0, y1, z, 0, 0, 1, x0, -y1)); }

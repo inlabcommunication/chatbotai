@@ -1,0 +1,50 @@
+[
+ {
+  "nome": "wood_peeling_paint_weathered (Poly Haven)",
+  "autore": "Rob Tuytel, Dimitrios Savva",
+  "licenza": "CC0",
+  "url": "https://polyhaven.com/a/wood_peeling_paint_weathered",
+  "modifiche": "girata, schiarita e resa neutra: legno dipinto tingibile",
+  "file": "risorse/kit/facciate.json"
+ },
+ {
+  "nome": "grey_plaster_03 (Poly Haven)",
+  "autore": "Rob Tuytel",
+  "licenza": "CC0",
+  "url": "https://polyhaven.com/a/grey_plaster_03",
+  "modifiche": "ricolorata: pietra calcarea, terracotta, intonaco dei balconi",
+  "file": "risorse/kit/facciate.json"
+ },
+ {
+  "nome": "white_plaster_02 (Poly Haven)",
+  "autore": "Rob Tuytel",
+  "licenza": "CC0",
+  "url": "https://polyhaven.com/a/white_plaster_02",
+  "modifiche": "usata come macchie sulla pietra e sull'intonaco",
+  "file": "risorse/kit/facciate.json"
+ },
+ {
+  "nome": "wood_table_worn (Poly Haven)",
+  "autore": "Dimitrios Savva, Rico Cilliers",
+  "licenza": "CC0",
+  "url": "https://polyhaven.com/a/wood_table_worn",
+  "modifiche": "scurita: infissi di legno",
+  "file": "risorse/kit/facciate.json"
+ },
+ {
+  "nome": "rusty_metal_02 (Poly Haven)",
+  "autore": "Rob Tuytel",
+  "licenza": "CC0",
+  "url": "https://polyhaven.com/a/rusty_metal_02",
+  "modifiche": "resa neutra: ferro battuto",
+  "file": "risorse/kit/facciate.json"
+ },
+ {
+  "nome": "Moduli delle facciate (finestre, porte, archi, ringhiere, tende, insegne), interni dei negozi e degli atrii dietro i vetri, gerani e piante, patina dei muri, viste di lontananza",
+  "autore": "Fatto per questo gioco",
+  "licenza": "nostro",
+  "url": "",
+  "modifiche": "modellati e dipinti con gli script strumenti/blender/facciate_*",
+  "file": "risorse/kit/facciate.json, lontano_c/n/m.webp, patina.webp"
+ }
+]

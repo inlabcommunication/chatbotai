@@ -1,0 +1,90 @@
+[
+ {
+  "nome": "LeafSet001",
+  "autore": "ambientCG",
+  "licenza": "CC0",
+  "url": "https://ambientcg.com/a/LeafSet001",
+  "modifiche": "foglie ritagliate, ricolorate e ricomposte in rametti",
+  "file": "risorse/verde/alberi.json"
+ },
+ {
+  "nome": "LeafSet004",
+  "autore": "ambientCG",
+  "licenza": "CC0",
+  "url": "https://ambientcg.com/a/LeafSet004",
+  "modifiche": "foglie ritagliate, ricolorate e ricomposte in rametti",
+  "file": "risorse/verde/alberi.json"
+ },
+ {
+  "nome": "LeafSet010",
+  "autore": "ambientCG",
+  "licenza": "CC0",
+  "url": "https://ambientcg.com/a/LeafSet010",
+  "modifiche": "foglie ritagliate, ricolorate e ricomposte in rametti",
+  "file": "risorse/verde/alberi.json"
+ },
+ {
+  "nome": "LeafSet015",
+  "autore": "ambientCG",
+  "licenza": "CC0",
+  "url": "https://ambientcg.com/a/LeafSet015",
+  "modifiche": "foglie ritagliate, ricolorate e ricomposte in rametti",
+  "file": "risorse/verde/alberi.json"
+ },
+ {
+  "nome": "LeafSet022",
+  "autore": "ambientCG",
+  "licenza": "CC0",
+  "url": "https://ambientcg.com/a/LeafSet022",
+  "modifiche": "foglie ritagliate, ricolorate e ricomposte in rametti",
+  "file": "risorse/verde/alberi.json"
+ },
+ {
+  "nome": "LeafSet024",
+  "autore": "ambientCG",
+  "licenza": "CC0",
+  "url": "https://ambientcg.com/a/LeafSet024",
+  "modifiche": "foglie ritagliate, ricolorate e ricomposte in rametti",
+  "file": "risorse/verde/alberi.json"
+ },
+ {
+  "nome": "bark_willow_02",
+  "autore": "Poly Haven",
+  "licenza": "CC0",
+  "url": "https://polyhaven.com/a/bark_willow_02",
+  "modifiche": "ridotta, ricolorata, in atlante",
+  "file": "risorse/verde/alberi.json"
+ },
+ {
+  "nome": "pine_bark",
+  "autore": "Poly Haven",
+  "licenza": "CC0",
+  "url": "https://polyhaven.com/a/pine_bark",
+  "modifiche": "ridotta, ricolorata, in atlante",
+  "file": "risorse/verde/alberi.json"
+ },
+ {
+  "nome": "bark_brown_02",
+  "autore": "Poly Haven",
+  "licenza": "CC0",
+  "url": "https://polyhaven.com/a/bark_brown_02",
+  "modifiche": "ridotta, ricolorata, in atlante",
+  "file": "risorse/verde/alberi.json"
+ },
+ {
+  "nome": "palm_bark",
+  "autore": "Poly Haven",
+  "licenza": "CC0",
+  "url": "https://polyhaven.com/a/palm_bark",
+  "modifiche": "ridotta, ricolorata, in atlante",
+  "file": "risorse/verde/alberi.json"
+ },
+ {
+  "nome": "forme degli alberi, aghi, cipresso, fronde, erbe, canne, fiori, pale, conifere, aghi d Aleppo, salice, banano, yucca",
+  "autore": "fatti da noi",
+  "licenza": "CC0",
+  "url": "",
+  "modifiche": "",
+  "file": "strumenti/blender/verde_alberi.mjs"
+ }
+]

@@ -1,0 +1,10 @@
+// Asse della ferrovia a doppio binario dai dati OpenStreetMap: risorse/mondo/ferrovia.json {asse:[[x,z,ponte]...]}
+import fs from 'node:fs';
+const R = JSON.parse(fs.readFileSync('/tmp/gta/rails.json')).filter(([, p]) => true).map(([b, p]) => ({ b, p: p[0][0] < p.at(-1)[0] ? p : [...p].reverse() }));
+const vicino = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < .8; const usati = new Set();
+function catena(inizio) { const o = []; let c = inizio; while (c) { usati.add(c); for (const q of c.p) if (!o.length || !vicino(o.at(-1), q)) o.push([q[0], q[1], c.b === 'viaduct' ? 1 : 0]); c = R.find(r => !usati.has(r) && vicino(r.p[0], o.at(-1))); } return o; }
+const v = R.filter(r => r.b === 'viaduct').sort((a, b) => a.p[0][1] - b.p[0][1]), A = catena(v[0]), B = catena(v[1]); console.log(A.length, B.length, A.at(-1), B.at(-1));
+const s = p => { const o = [0]; for (let i = 1; i < p.length; i++) o.push(o[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); return o; };
+const sul = (P, x, z) => { let m = 1e9, r; for (let i = 1; i < P.length; i++) { const [ax, az] = P[i - 1], [bx, bz] = P[i], L2 = (bx - ax) ** 2 + (bz - az) ** 2, t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / L2)), X = ax + (bx - ax) * t, Z = az + (bz - az) * t, d = Math.hypot(X - x, Z - z); if (d < m) { m = d; r = [X, Z]; } } return [r, m]; };
+const sa = s(A), L = sa.at(-1), out = []; let dmax = 0, dm = 0; for (let d = 0, i = 1; d <= L; d += 15) { while (sa[i] < d) i++; const t = (d - sa[i - 1]) / (sa[i] - sa[i - 1]), x = A[i - 1][0] + (A[i][0] - A[i - 1][0]) * t, z = A[i - 1][1] + (A[i][1] - A[i - 1][1]) * t, [q, m] = sul(B, x, z); dmax = Math.max(dmax, m); dm += m; const cx = (x + q[0]) / 2, cz = (z + q[1]) / 2; if (cx < -1296 || cx > 1496) continue; out.push([+cx.toFixed(1), +cz.toFixed(1), cx < 351 ? 1 : 0]); }
+console.log('punti', out.length, 'distanza binari media', (dm / (L / 15)).toFixed(2), 'max', dmax.toFixed(2)); fs.writeFileSync(new URL('../../risorse/mondo/ferrovia.json', import.meta.url).pathname, JSON.stringify({ tipo: 'dati', nome: 'mondo/ferrovia', asse: out, interasse: 4.2 }));

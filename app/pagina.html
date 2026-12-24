@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>__NOME__</title>
+<meta name="claude:search" content="Gioco 3D a mondo aperto nel browser, da telefono e da PC, ambientato a Palagianello (Taranto) ricostruito dalla mappa vera: si cammina, si guida, si lotta, si fanno missioni e giochi nei negozi del paese.">
+<meta name="theme-color" content="#0b0d10">
+<style>
+@font-face{font-family:Titoli;src:url(__TITOLI__) format('woff2');font-display:swap}
+@font-face{font-family:'Barlow C';font-weight:600;src:url(__TESTI__) format('woff2');font-display:swap}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b0d10;color:#fff;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+#tela{position:fixed;inset:0;display:block;outline:none;touch-action:none}#ui{position:fixed;inset:0;pointer-events:none}
+#carica{position:fixed;inset:0;z-index:50;overflow:hidden;background:#0b0d10;font:600 clamp(13px,1.05vw + 8px,20px)/1.35 'Barlow C','Arial Narrow',system-ui,sans-serif;transition:opacity .9s}
+#carica.via{opacity:0;pointer-events:none}
+#carica .f{position:absolute;inset:-3%;background-size:cover;background-position:50% 50%;opacity:0;transition:opacity 1.4s}
+#carica .f.si{opacity:1;animation:scorre 14s linear both}#carica .f:nth-child(even).si{animation-name:scorre2}
+@keyframes scorre{from{transform:scale(1.02) translateX(-1.2%)}to{transform:scale(1.1) translateX(1.2%)}}@keyframes scorre2{from{transform:scale(1.1) translateX(1.4%)}to{transform:scale(1.03) translateX(-1%)}}
+#carica .v{position:absolute;inset:0;background:linear-gradient(0deg,rgba(6,8,10,.94),rgba(6,8,10,.5) 32%,rgba(6,8,10,0) 62%)}
+#carica .t{position:absolute;left:calc(clamp(18px,4.4vw,72px) + env(safe-area-inset-left,0px));right:calc(clamp(18px,4.4vw,72px) + env(safe-area-inset-right,0px));bottom:calc(clamp(18px,5vh,56px) + env(safe-area-inset-bottom,0px))}
+#carica h1{margin:0;font:400 clamp(40px,10.5vmin + 1.2vw,132px)/.92 Titoli,'Arial Narrow',Impact,sans-serif;letter-spacing:.012em;text-transform:uppercase;text-shadow:0 .03em .2em rgba(0,0,0,.6)}#carica h1 em{font-style:normal;color:#ffc53d}
+#carica .c{min-height:2.7em;margin:.7em 0 .6em;max-width:44em;text-shadow:0 1px 4px #000;transition:opacity .35s}
+#carica .b{height:5px;border-radius:3px;background:rgba(255,255,255,.2);overflow:hidden}#carica .b i{display:block;height:100%;width:100%;background:#ffc53d;transform:scaleX(0);transform-origin:0 0;transition:transform .35s ease-out}
+#carica .p{display:flex;justify-content:space-between;gap:1em;margin-top:.6em;font-size:.86em;color:rgba(255,255,255,.72)}
+#carica .e{display:none;margin:.9em 0 0;padding:1em 1.2em;border-radius:.5em;background:rgba(150,26,20,.92);max-width:44em}#carica.male .e{display:block}#carica.male .c{display:none}
+#carica button{all:unset;cursor:pointer;margin-top:.7em;padding:.5em 1.1em;border-radius:.4em;background:#ffc53d;color:#17130a;font-weight:600}#carica button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){#carica .f.si{animation:none}}
+</style></head>
+<body><canvas id="tela" tabindex="-1" aria-label="__NOME__"></canvas><div id="ui"></div>
+<div id="carica" role="status"><div class="fs"></div><div class="v"></div><div class="t"><h1>__TITOLO__</h1><div class="c"></div><div class="e"></div><div class="b"><i></i></div><div class="p"><span class="q">Carico il gioco</span><span class="n">0%</span></div></div></div>
+__PACCHI__<script src="gioco.js"></script></body></html>

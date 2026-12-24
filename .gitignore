@@ -1,6 +1,8 @@
 node_modules
 dist
-.env
-.env.*
-!.env.example
+foto_utente
+/officina
+strumenti/mondo/dati
+__pycache__
 .vercel
+risorse/prova/

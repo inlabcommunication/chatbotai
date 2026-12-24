@@ -1,0 +1,2 @@
+#!/bin/bash
+cd /home/user/chatbotai/game; n=$1; strumenti/blender.sh strumenti/blender/luoghi_$n.py | grep -vE "INFO|quit" | tail -9 | cut -c1-600; python3 /opt/lavoro/luoghi/soglia.py /opt/lavoro/luoghi/glb/$n.glb; node strumenti/impacca.mjs /opt/lavoro/luoghi/glb/$n.glb risorse/luoghi/$n.json --tex ${TX:-1024} --q ${QU:-74} --meta /opt/lavoro/luoghi/glb/$n.meta.json 2>&1 | grep triangoli | cut -c1-200; ls -la risorse/luoghi/$n.json

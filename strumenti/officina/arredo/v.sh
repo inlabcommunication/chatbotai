@@ -1,0 +1,3 @@
+#!/bin/bash
+# v.sh uscita "opzioni" nome...
+cd /home/user/chatbotai/game; u=$1; o=$2; shift 2; timeout 115 node strumenti/vedi.mjs $u $(printf 'arredo/citta#%s ' "$@") $o 2>&1 | tail -2 | cut -c1-300

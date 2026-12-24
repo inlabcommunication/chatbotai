@@ -1,0 +1,110 @@
+{
+ "asfalto": {
+  "lato": 4
+ },
+ "asfalto_rattoppato": {
+  "lato": 4
+ },
+ "basole": {
+  "lato": 2.4
+ },
+ "cemento": {
+  "lato": 2
+ },
+ "marciapiede": {
+  "lato": 1.8
+ },
+ "cordolo": {
+  "lato": 2
+ },
+ "intonaco": {
+  "lato": 2
+ },
+ "intonaco_scrostato": {
+  "lato": 2
+ },
+ "tufo": {
+  "lato": 2
+ },
+ "pietra_secco": {
+  "lato": 2
+ },
+ "pietra_liscia": {
+  "lato": 2
+ },
+ "coppi": {
+  "lato": 2.5
+ },
+ "guaina": {
+  "lato": 3
+ },
+ "cotto": {
+  "lato": 2.15
+ },
+ "terra": {
+  "lato": 2
+ },
+ "terra_rossa": {
+  "lato": 1.5
+ },
+ "erba": {
+  "lato": 2
+ },
+ "erba_secca": {
+  "lato": 2
+ },
+ "ghiaia": {
+  "lato": 2
+ },
+ "campo_arato": {
+  "lato": 4
+ },
+ "roccia": {
+  "lato": 2.5
+ },
+ "legno": {
+  "lato": 1.8
+ },
+ "ferro": {
+  "lato": 1
+ },
+ "lamiera": {
+  "lato": 1.12
+ },
+ "cementine": {
+  "lato": 0.8
+ },
+ "marmo": {
+  "lato": 2
+ },
+ "padel_blu": {
+  "lato": 1
+ },
+ "acqua": {
+  "lato": 3,
+  "mappe": [
+   "n"
+  ]
+ },
+ "lastre": {
+  "lato": 3.2
+ },
+ "masselli": {
+  "lato": 2
+ },
+ "mattoncini": {
+  "lato": 2
+ },
+ "cubetti": {
+  "lato": 1.7
+ },
+ "conci": {
+  "lato": 2.2
+ },
+ "mattoni": {
+  "lato": 1.8
+ },
+ "piastre": {
+  "lato": 2.6
+ }
+}

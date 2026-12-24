@@ -1,0 +1,5 @@
+// Scosta i percorsi dei pedoni da muri, pali, panchine ed edicole e riscrive risorse/mondo/rete.json: node strumenti/libera_pedoni.mjs
+import { readFileSync, writeFileSync } from 'node:fs'; import { pagina } from './prove/pagina.mjs'; const F = 'risorse/mondo/rete.json', R = JSON.parse(readFileSync(F, 'utf8')), p = await pagina('app/prova-urti.js'); await p.P.evaluate(() => window.avvia());
+let nn = 0, nt = 0; const visti = new Set(), nodi = new Set(); for (let x = -900; x <= 700; x += 130) for (let z = -900; z <= 500; z += 130) { let c = 0; for (let i = 0; i < R.pn.length; i += 2) if (Math.hypot(R.pn[i] - x, R.pn[i + 1] - z) < 95) c++; if (c < 4) continue; const r = await p.P.evaluate(([x, z]) => window.scosta(x, z, 95), [x, z]);
+  for (const k in r.nodi) if (!nodi.has(k)) { nodi.add(k); R.pn[k * 2] = r.nodi[k][0]; R.pn[k * 2 + 1] = r.nodi[k][1]; nn++; } for (const k in r.tratti) if (!visti.has(k)) { visti.add(k); R.pe[k][2] = r.tratti[k]; nt++; } }
+console.log('nodi spostati', nn, 'tratti rifatti', nt, 'su', R.pe.length); writeFileSync(F, JSON.stringify(R)); await p.chiudi(); process.exit(0);

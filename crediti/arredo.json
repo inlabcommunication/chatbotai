@@ -1,0 +1,13 @@
+[
+ {"nome":"Oak Veneer 01","autore":"Poly Haven","licenza":"CC0","url":"https://polyhaven.com/a/oak_veneer_01","modifiche":"colore corretto, ridotta nell'atlante","file":"risorse/arredo/citta.json, mano.json"},
+ {"nome":"Painted Plaster Wall","autore":"Poly Haven","licenza":"CC0","url":"https://polyhaven.com/a/painted_plaster_wall","modifiche":"colore corretto, ridotta nell'atlante","file":"risorse/arredo/citta.json"},
+ {"nome":"Rock Boulder Dry","autore":"Poly Haven","licenza":"CC0","url":"https://polyhaven.com/a/rock_boulder_dry","modifiche":"contrasto ridotto, ridotta nell'atlante","file":"risorse/arredo/citta.json"},
+ {"nome":"Concrete Floor 02","autore":"Poly Haven","licenza":"CC0","url":"https://polyhaven.com/a/concrete_floor_02","modifiche":"colore corretto, ridotta nell'atlante","file":"risorse/arredo/citta.json"},
+ {"nome":"Rusty Metal 02","autore":"Poly Haven","licenza":"CC0","url":"https://polyhaven.com/a/rusty_metal_02","modifiche":"ridotta nell'atlante","file":"risorse/arredo/citta.json"},
+ {"nome":"LeafSet024","autore":"ambientCG","licenza":"CC0","url":"https://ambientcg.com/a/LeafSet024","modifiche":"foglie ritagliate e composte in cespugli; fiori disegnati da noi","file":"risorse/arredo/citta.json"},
+ {"nome":"Forme, cartelli, scritte e altre texture dell'arredo","autore":"fatti da noi","licenza":"CC0","url":"","modifiche":"generati da strumenti/blender/arredo_genera.mjs; caratteri DejaVu (licenza libera)","file":"risorse/arredo/citta.json, mano.json"},
+ {"nome":"Stone Wall","autore":"Poly Haven","licenza":"CC0","url":"https://polyhaven.com/a/stone_wall","modifiche":"schiarita, contrasto ridotto, ridotta nell'atlante","file":"risorse/arredo/citta.json"},
+ {"nome":"Red Dirt Mud 01","autore":"Poly Haven","licenza":"CC0","url":"https://polyhaven.com/a/red_dirt_mud_01","modifiche":"schiarita, ridotta nell'atlante","file":"risorse/arredo/citta.json"},
+ {"nome":"Worn Rock Natural 01","autore":"Poly Haven","licenza":"CC0","url":"https://polyhaven.com/a/worn_rock_natural_01","modifiche":"schiarita, contrasto ridotto, ridotta nell'atlante","file":"risorse/arredo/citta.json"},
+ {"nome":"Concrete034","autore":"ambientCG","licenza":"CC0","url":"https://ambientcg.com/a/Concrete034","modifiche":"schiarita, ridotta nell'atlante","file":"risorse/arredo/citta.json"}
+]

@@ -1,0 +1,7 @@
+import { pagina } from '/home/user/chatbotai/game/strumenti/prove/pagina.mjs';
+const p = await pagina('app/prova-gioco.js', { w: 640, h: 400, attesa: 110000 }), P = p.P;
+await P.evaluate(() => window.avvia({ q: 'media', moduli: [], stato: { ora: 15, giorno: 1 } }));
+const r = await P.evaluate(() => { const T = G.T, f = (x0, x1, z0, z1, s) => { const R = []; for (let z = z0; z <= z1; z += s) { let q = String(z).padStart(5) + ' '; for (let x = x0; x <= x1; x += s) { const t = T.tipo(x, z) || '-'; q += ({ asfalto: '#', marciapiede: 'm', cordolo: 'c', basole: 'b', piazza: 'p', natura: '.', prato: ',', cemento: 'C', campo: 'F', sterrato: 's', vialetto: 'v', orto: 'o', bordo: '|' })[t] || t[0]; } R.push(q); } return R.join('\n'); };
+ const F = G.citta.ponti?.ferrovia, o = []; if (F) for (let s = 0; s < F.l; s += 10) { const q = F.punto(s, {}); if (q.x > 600 && q.x < 780) o.push([q.x, q.y, q.z, q.dx, q.dz, T.quota(q.x, q.z)].map(v => +v.toFixed(2))); }
+ return { a: f(-126, -86, -470, -416, 1), b: f(296, 426, -48, 144, 3), c: f(615, 760, 172, 292, 3), d: f(86, 180, -20, 96, 2), o, chiavi: Object.keys(G.citta), q: [[-112, -431], [-112, -450], [-112, -462], [315, 48], [390, -18], [678, 230], [130, 68], [130, 18]].map(v => [...v, T.quota(...v), T.suolo(...v)]) }; });
+for (const k of 'abcd') console.log(r[k] + '\n'); console.log(JSON.stringify(r.o), r.chiavi.join(' '), JSON.stringify(r.q)); await p.chiudi(); process.exit(0);
