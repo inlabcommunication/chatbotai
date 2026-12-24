@@ -1,8 +1,8 @@
 // Disegno: qualita, telecamera, ombre, risoluzione che si adatta da sola, effetti (solo in alta).
 import * as THREE from 'three';
 export const QUALITA = {
-  bassa: { nome: 'bassa', texture: 256, aniso: 2, dettaglio: false, suolo: 200, case: 62, solidi: 90, alberi: 150, lontano: 700, moduli: 14000, piante: 9000, oggetti: 2500, ombre: 1024, raggioOmbre: 32, ombreMedie: false, pixel: 1, pedoni: 12, auto: 8, luci: 2, effetti: false },
-  media: { nome: 'media', texture: 512, aniso: 4, dettaglio: false, suolo: 320, case: 95, solidi: 110, alberi: 280, lontano: 1100, moduli: 26000, piante: 20000, oggetti: 4000, ombre: 2048, raggioOmbre: 46, ombreMedie: false, pixel: 1.35, pedoni: 22, auto: 14, luci: 4, effetti: false },
+  bassa: { nome: 'bassa', texture: 256, aniso: 2, dettaglio: false, suolo: 200, case: 62, solidi: 90, alberi: 150, lontano: 700, moduli: 14000, piante: 9000, oggetti: 2500, ombre: 1024, raggioOmbre: 32, ombreMedie: false, pixel: 1, pixelMax: 1.5, pedoni: 12, auto: 8, luci: 2, effetti: false },
+  media: { nome: 'media', texture: 512, aniso: 4, dettaglio: false, suolo: 320, case: 95, solidi: 110, alberi: 280, lontano: 1100, moduli: 26000, piante: 20000, oggetti: 4000, ombre: 2048, raggioOmbre: 46, ombreMedie: false, pixel: 1.35, pixelMax: 2, pedoni: 22, auto: 14, luci: 4, effetti: false },
   alta: { nome: 'alta', texture: 1024, aniso: 8, dettaglio: true, suolo: 440, case: 135, solidi: 130, alberi: 480, lontano: 1800, moduli: 40000, piante: 40000, oggetti: 6000, ombre: 4096, raggioOmbre: 72, ombreMedie: true, pixel: 2, pedoni: 45, auto: 26, luci: 6, effetti: true }
 };
 export function qualitaConsigliata() {

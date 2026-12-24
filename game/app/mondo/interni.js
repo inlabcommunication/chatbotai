@@ -2,13 +2,19 @@
 // La stanza sta fuori dalla carta (stessi urti, stessa telecamera) ed e' disegnata su uno strato suo: da dentro il paese non costa niente al disegno, ma resta vivo.
 import * as THREE from 'three';
 import { Stanza, DENTRO } from './stanze.js'; import { STANZE, caratteriInsegne } from './stanze-locali.js'; import { LOCALI } from './locali.js';
-import { inviti } from '../gioco/inviti.js'; import { buio, parla, scegli } from '../gioco/aiuti.js'; import { puntoLibero } from '../gioco/luoghi.js'; import { Persona } from '../attori/persona.js'; import { AutoVista } from '../attori/auto.js';
+import { inviti } from '../gioco/inviti.js'; import { buio, parla, scegli } from '../gioco/aiuti.js'; import { puntoLibero } from '../gioco/luoghi.js'; import { Persona } from '../attori/persona.js'; import { AutoVista } from '../attori/auto.js'; import { modello, immagine } from '../motore/caricatore.js';
 const PI = Math.PI, attesa = ms => new Promise(r => setTimeout(r, ms)), V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const NOMI = { casa: 'casa', ristorante: 'ristorante della Masseria Sacramento' }, FRASI = { mixo: 'Benvenuto da Mixò! Mettiti comodo, il bancone è tutto tuo.', capone: 'Benvenuto! Guarda pure con calma, gli occhiali sono tutti lì sulle pareti.', arteoro: 'Prego, entra. Il banco da lavoro è là in fondo, le cose belle sono in vetrina.', sublime: 'Ciao! La vetrina è fresca di oggi, fatti tentare.', diram: 'Dimmi tutto: che ti serve per la macchina?', paresteta: 'Ciao! Se cerchi qualcosa per i capelli sei nel posto giusto.', ristorante: 'Buonasera! Qui si cucina a vista: scegli il tavolo che ti piace.' };
 const SEDUTI = /^(siedi|seduto|mangia_sed|beve_sed)/, SEDE = .67; // i movimenti da seduti hanno il bacino nell'origine: si alza la persona all'altezza della sedia
 export async function creaInterni(G) {
   const T = G.T, U = G.citta.urti, inv = inviti(G), CX = T.X0 + T.NX * T.S + 500, CZ = T.Z0 + T.NZ * T.S + 500, CY = T.quota(CX, CZ), FUORI = CX - 200, posti = {}, P = () => G.giocatore; let S = null, occupato = false, luci = [], ombra = null, amb = null, env = null, vista = null, gente = [], via = [], auto = null, tGiro = 0, dorme = false, conta = 0; const pf = new THREE.Vector3();
   const nome = id => LOCALI[id]?.nome || NOMI[id] || id, chi = id => LOCALI[id]?.titolare || (LOCALI[id] ? 'Lo staff di ' + LOCALI[id].nome : 'Lo staff del ristorante');
+  // ---------- la stanza vicina si prepara mentre ci si avvicina: una cosa alla volta, prima le persone e poi le immagini dei materiali
+  const pronte = new Set(), MATERIE = ['legno', 'marmo', 'cotto', 'intonaco', 'tufo', 'pietra_secco', 'pietra_liscia', 'cementine', 'cemento', 'ferro', 'basole', 'lamiera', 'intonaco_scrostato'], COMUNI = ['legno', 'marmo', 'cotto', 'intonaco']; let coda = Promise.resolve(), tP = 1;
+  function prepara(id) {
+    if (pronte.has(id)) return coda; pronte.add(id); const d = STANZE[id], t = String(d.fa), fai = f => { coda = coda.then(f).then(() => attesa(60)).catch(() => { }); }; fai(caratteriInsegne); for (const n of new Set(d.gente.map(g => g[1]))) fai(() => modello('persone/' + n)); if (d.auto) fai(() => modello('auto/' + d.auto.nome));
+    for (const n of MATERIE) if (COMUNI.includes(n) || new RegExp('[\'"`]' + n + '[\'"`]').test(t)) fai(() => { for (const s of ['c', 'n', 'a']) immagine(`materiali/${n}_${s}.webp`, { colore: s === 'c', aniso: 8 }); }); return coda;
+  }
   // ---------- porte in strada
   for (const id in STANZE) { const L = G.citta.locali?.[id]; if (L) { posti[id] = { x: L.x, z: L.z, y: L.y, r: L.r }; const [x, z] = L.W(STANZE[id].porta * L.l / (STANZE[id].l + 1), 0); Object.assign(posti[id], { px: x, pz: z }); } else if (id === 'casa' || id === 'ristorante') { const m = G.citta.posti.masseria, q = m?.porte?.find(a => a.nome === id); if (q) posti[id] = { x: q.x, z: q.z, y: q.y ?? T.altezza(q.x, q.z), r: q.r }; } }
   const davanti = (id, d = 1.3) => { const q = posti[id], x = q.x + Math.sin(q.r) * d, z = q.z + Math.cos(q.r) * d; return puntoLibero(G, x, z) || { x, z }; };
@@ -57,7 +63,7 @@ export async function creaInterni(G) {
   }
   const I = {
     dentro: null, casa: true, soffitto: 1e9, elenco: Object.keys(STANZE), nome, titolare: chi, porte: posti,
-    /** porta in strada: {x,z,y,r} con r verso la strada */
+    prepara, /** porta in strada: {x,z,y,r} con r verso la strada */
     posto: id => posti[id] || null,
     punti: id => { const d = STANZE[id]; if (!d) return null; const W = (x, z) => [CX + x, CZ + z], s = S; S = S || { W }; const o = {}; for (const k in d.punti) o[k] = mondo(d.punti[k]); S = s; o.gioco ||= o.banco; for (const k of ['cena', 'tavolo']) if (o[k]) o[k].sede = CY + SEDE; o.porta = { x: CX + d.porta, z: CZ + d.p / 2 - 1.6, y: CY, r: PI }; return o; },
     /** chi lavora qui adesso (il personaggio di G.gente) */ addetto: () => gente.find(p => p.titolare) || null, gente: () => gente,
@@ -71,6 +77,7 @@ export async function creaInterni(G) {
     },
     async esci(o = {}) { const id = I.dentro; if (!id || occupato) return false; occupato = true; const p = P(), era = p.bloccato; p.bloccato = true; const luce = o.svelto ? null : await buio(G, .3); try { p.libera?.(); pulisci(); const q = posti[id], v = davanti(id); p.metti(v.x, v.z, q.r); G.camera.dietro(q.r); G.bus.di('porta', { id, apre: false }); } finally { p.bloccato = era; occupato = false; } await luce?.(); return true; },
     aggiorna(dt) {
+      if (!I.dentro && !occupato && (tP -= dt) < 0) { tP = .8; const p = P(); if (p && !p.auto) { let m = 18, b = null; for (const id in posti) if (!pronte.has(id)) { const d = Math.hypot(posti[id].x - p.pos.x, posti[id].z - p.pos.z); if (d < m) { m = d; b = id; } } if (b) prepara(b); } }
       if (!S || !I.dentro) return; const p = P(); if (!occupato && Math.abs(p.pos.x - CX) + Math.abs(p.pos.z - CZ) > 60) { if (dorme) accanto(); else { pulisci(); return; } } // qualcuno ha spostato il giocatore altrove (arresto, missione)
       if ((tGiro -= dt) < 0) { tGiro = .25; strato(p.persona.g); for (const o of G.scena.children) if (!o.isLight && Math.abs(o.position.x - CX) < 30 && Math.abs(o.position.z - CZ) < 30) strato(o); }
       for (const g of gente) if (g.mia && g.persona) g.persona.aggiorna(dt, 3);

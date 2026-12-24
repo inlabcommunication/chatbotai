@@ -11,18 +11,20 @@ const num = (v, d) => (typeof v === 'number' && isFinite(v) ? v : d), cento = (v
 const VECCHIE = { [0x9aa3ab]: 'utilitaria', [0xb02a2a]: 'berlina', [0xf4c414]: 'sportiva' };
 /** porta un salvataggio di qualunque versione alla forma di oggi, senza perdere niente */
 export function migra(d) {
-  if (!d || typeof d !== 'object') return null; const s = { ...VUOTO(), ...d };
+  if (!d || typeof d !== 'object' || Array.isArray(d)) return null; const s = { ...VUOTO(), ...d };
   if (!(d.v >= 2)) { // prima versione: ora in minuti, giorni da 0, auto senza nome del modello
     s.ora = (num(d.ora, 540) / 60) % 24; s.giorno = num(d.giorno, 0) + 1; s.tappa = 0; s.memoria = {}; s.esperienza = num(d.missione, 0) * 100;
     s.auto = lista(d.auto).filter(a => a && isFinite(a.x) && isFinite(a.z)).map(a => ({ nome: a.mia ? 'utilitaria' : VECCHIE[a.t] || 'cittadina', x: a.x, z: a.z, r: num(a.r, 0), tinta: colore(a.mia ? d.tintaMia ?? a.t : a.t), mia: true, prima: !!a.mia, carburante: a.mia ? num(d.carburante, 60) * .45 : 25, danni: a.mia ? num(d.danni, 0) / 100 : 0, controlla: true }));
     if (s.missione > 2 && !s.auto.some(a => a.prima)) s.auto.push({ nome: 'utilitaria', x: 656, z: 2246, r: 0, tinta: colore(d.tintaMia) || '#0d3f8f', mia: true, prima: true, carburante: 25, danni: 0, controlla: true });
   }
   for (const k of ['energia', 'fame', 'igiene', 'divertimento', 'socialita', 'salute']) s[k] = cento(s[k], 80); s.salute = Math.max(30, s.salute); s.soldi = Math.max(0, num(s.soldi, 0)); s.missione = Math.max(0, Math.min(10, Math.floor(num(s.missione, 0)))); s.tappa = Math.max(0, Math.floor(num(s.tappa, 0))); s.ora = ((num(s.ora, 8) % 24) + 24) % 24; s.giorno = Math.max(1, Math.floor(num(s.giorno, 1)));
-  for (const k of ['album', 'raccolti', 'messaggi', 'acquisti', 'auto']) s[k] = lista(s[k]); for (const k of ['xp', 'record', 'relazioni', 'look', 'memoria']) s[k] = ogg(s[k]); for (const n in s.relazioni) { const r = s.relazioni[n]; s.relazioni[n] = typeof r === 'number' ? { punti: cento(r, 0), numero: false } : { punti: cento(r?.punti, 0), numero: !!r?.numero }; }
+  for (const k of ['album', 'raccolti', 'messaggi', 'acquisti', 'auto']) s[k] = lista(s[k]); s.messaggi = s.messaggi.filter(m => m && typeof m === 'object').map(m => ({ ...m, da: String(m.da ?? ''), testo: String(m.testo ?? '') })); s.nome = String(s.nome ?? '').trim().slice(0, 16); for (const k in s.xp) s.xp[k] = num(s.xp[k], 0); s.esperienza = num(s.esperienza, 0); s.soldi = Math.round(num(s.soldi, 0) * 100) / 100; for (const k of ['xp', 'record', 'relazioni', 'look', 'memoria']) s[k] = ogg(s[k]); for (const n in s.relazioni) { const r = s.relazioni[n]; s.relazioni[n] = typeof r === 'number' ? { punti: cento(r, 0), numero: false } : { punti: cento(r?.punti, 0), numero: !!r?.numero }; }
   s.auto = s.auto.filter(a => a && isFinite(a.x) && isFinite(a.z)).map(a => ({ ...a, tinta: colore(a.tinta ?? a.t) })); s.v = VERSIONE; delete s.ospite; return s;
 }
-/** la partita salvata, gia aggiornata, oppure null */
-export const leggi = () => migra(legge(CHIAVE));
+/** la partita salvata, gia aggiornata, oppure null (anche se e' rovinata: allora memoria() lo dice) */
+export const leggi = () => { try { return migra(legge(CHIAVE)); } catch (e) { console.warn('salvataggio illeggibile', e.message); return null; } };
+/** 'ok', 'bloccata' (il browser non lascia scrivere) o 'rovinata' (c'e' una partita ma non si apre) */
+export function memoria() { try { localStorage.setItem(CHIAVE + '-prova', '1'); localStorage.removeItem(CHIAVE + '-prova'); } catch { return 'bloccata'; } return localStorage.getItem(CHIAVE) && !leggi() ? 'rovinata' : 'ok'; }
 /** le auto da ritrovare: tutte le proprie, ovunque siano, e quelle lasciate alla Masseria anche se non sono nostre */
 export function autoDaSalvare(G) {
   const m = posto(G, 'masseria'), io = G.giocatore?.auto;
@@ -36,7 +38,7 @@ export function scrivi(G) {
 export const cancella = () => { try { localStorage.removeItem(CHIAVE); } catch { } };
 export const opzioni = () => ogg(legge(OPZIONI)); export const scriviOpzioni = o => scrive(OPZIONI, { ...opzioni(), ...o });
 /** da dove si riparte: chi ha salvato si sveglia davanti a casa, chi comincia arriva in piazza della locomotiva */
-export function partenza(G, s) { if (s?.ultimo || s?.missione > 0) { const m = posto(G, 'casa'); return { x: m.x, z: m.z, r: m.r }; } const p = posto(G, 'arrivo'); return { x: p.x, z: p.z, r: p.r }; }
+export function partenza(G, s) { if (s?.ultimo || s?.missione > 0) { const m = posto(G, 'casa'); return { x: m.x, z: m.z, r: m.r + Math.PI }; } const p = posto(G, 'arrivo'); return { x: p.x, z: p.z, r: p.r }; }
 /** rimette al loro posto le auto salvate, una volta sola. I punti dei salvataggi vecchi si controllano: se dentro un muro, si va nel parcheggio della Masseria */
 export function rimettiAuto(G) {
   const s = G.stato; if (!s || s.ospite || G.autoRimesse === s) return []; G.autoRimesse = s; const fatte = [], M = G.citta.posti.masseria, liberi = (M?.m.parcheggi || []).map(([x, z, r]) => { const [a, b] = M.W(x, z); return { x: a, z: b, r }; });

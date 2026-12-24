@@ -25,7 +25,7 @@ export async function avvia() {
   try { G = await creaMondo({ tela, ui: $('#ui'), q, avviso: di }); await accendi(G, null, (n, k) => porta(.82 + .16 * k, 'Sveglio il paese')); } catch (e) { console.error('avvio', e); return male(navigator.onLine === false ? 'Sembra che tu sia senza connessione. Controlla la rete e riprova.' : 'Qualcosa non si è caricato bene.'); }
   tela.addEventListener('webglcontextlost', e => { e.preventDefault(); fermo = true; clearInterval(giroF); male('La scheda grafica si è fermata: succede quando il dispositivo è sotto sforzo. Ricarica il gioco; se ricapita, abbassa la qualità nelle impostazioni.', 'Ricarica'); });
   G.menu?.mostra?.('inizio'); let prima = performance.now(), fermo = false, quadri = 0;
-  const giro = t => { if (fermo) return; requestAnimationFrame(giro); const ms = t - prima; prima = t; if (document.hidden || ms <= 0) return; G.passo(Math.min(ms / 1000, .1)); G.disegna(); if (++quadri > 30) G.misura(ms); };
+  const giro = t => { if (fermo) return; requestAnimationFrame(giro); if (!G.tocca(t, prima)) return; const ms = t - prima; prima = t; if (document.hidden || ms <= 0) return; G.passo(Math.min(ms / 1000, .1)); G.disegna(); if (++quadri > 30) G.misura(ms); };
   // il primo disegno prepara gli effetti grafici: resta nascosto dietro la schermata di caricamento
   G.passo(1 / 60); try { await G.renderer.compileAsync?.(G.scena, G.cam); } catch { } G.disegna(); porta(1, 'Pronto'); await attesa(60); requestAnimationFrame(t => { prima = t; giro(t); }); await attesa(250); car.classList.add('via'); clearInterval(giroF); clearInterval(giroC); setTimeout(() => { if (!car.classList.contains('male')) car.style.display = 'none'; }, 1000); globalThis.GIOCO_PRONTO = true; return G;
 }

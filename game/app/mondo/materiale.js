@@ -46,7 +46,7 @@ vec3 piega(vec3 N,vec3 p,vec2 uv,vec3 m){ vec3 q0=dFdx(p),q1=dFdy(p); vec2 a=dFd
   strato_(vStr,vM,dx,dy,c,n,1.); 
   if(vStr>${LONTANO - .5}){ acceso=vPes.y; }
   else if(vStr>${S.intonaco - .5} && vStr<${S.coppi - .5}){ // muri: sporco in basso, colature, scoloriture
-   float a=nuvola(vec2(vMondo.x+vMondo.z,vMondo.y*.35)*.16),b=nuvola(vec2(vM.x*.9,vM.y*.06)); vec2 u2=vec2(vM.x+floor(vTin.r*97.+vTin.g*53.)*1.37,vMondo.y)*.5; float h=max(0.,-vM.y+vPes.x*8.-4.); vec3 pa=texture(tP,u2*.29+.37).rgb,pb=texture(tP,u2*vec2(.55,.21)+.11).rgb; float sp=clamp(1.+(pa.r-.5)*.34+(pb.g-.5)*.26+(pb.b-.5)*.3,.72,1.08); c*=vTin.rgb*1.275*vec3(sp,pow(sp,1.1),pow(sp,1.28)); c*=1.-vec3(.30,.34,.40)*(1.-smoothstep(.0,.35+pa.r*.9,h)); }
+   float a=nuvola(vec2(vMondo.x+vMondo.z,vMondo.y*.35)*.16),b=nuvola(vec2(vM.x*.9,vM.y*.06)); vec2 u2=vec2(vM.x+floor(vTin.r*97.+vTin.g*53.)*1.37,vMondo.y)*.5; float h=max(0.,-vM.y+vPes.x*8.-4.); vec3 pa=texture(tP,u2*.29+.37).rgb,pb=texture(tP,u2*vec2(.55,.21)+.11).rgb; float sp=clamp(1.+(pa.r-.5)*.34+(pb.g-.5)*.12+(pb.b-.5)*.18,.76,1.1); c*=vTin.rgb*1.275*vec3(sp,pow(sp,1.1),pow(sp,1.28)); c*=1.-vec3(.30,.34,.40)*(1.-smoothstep(.0,.35+pa.r*.9,h)); }
   else { float a=nuvola(vMondo.xz*.031),b=nuvola(vMondo.zx*.0097+.4); c*=vTin.rgb*1.275*(.62+.42*a+.34*b); if(vStr<${S.asfalto_rattoppato + .5}) c*=1.16; }
   gN=n;
  }

@@ -6,6 +6,8 @@ export const LATO = 120; // lato di un pezzo di mondo
 const PX = .25, NR = LATO / PX; // mappa dei tipi di suolo: un punto ogni 25 cm
 // strato e tinta di ogni tipo di suolo
 const VESTE = { asfalto: [ST.asfalto, 1, 1, 1], basole: [ST.basole, 1.02, 1, .96], cordolo: [ST.cordolo, .8, .79, .75], marciapiede: [ST.marciapiede, 1.12, 1.1, 1.06], piazza: [ST.basole, 1.12, 1.1, 1.05], vialetto: [ST.cotto, .98, .95, .92], sterrato: [ST.terra, 1.1, 1.05, .98], campo: [ST.erba, 1, 1, 1], prato: [ST.erba, 1, 1, .95], cemento: [ST.cemento, 1.05, 1.02, .96], orto: [ST.terra, 1, 1, 1], bordo: [ST.cordolo, .62, .61, .58] };
+// avanzi di asfalto dentro il lastricato della piazza: si vestono come il resto [x0,z0,x1,z1]
+const TOPPE = [[-217.6, -226.3, -212.9, -215.7], [-212.1, -231, -210.1, -229.5], [-187, -232.1, -172.9, -230.4]], inToppa = (x, z) => TOPPE.some(t => x > t[0] && x < t[2] && z > t[1] && z < t[3]);
 export async function creaTerreno() {
   const [pt, ps] = await Promise.all([pacco('mondo/terreno'), pacco('mondo/suolo')]), [vt, vs] = await Promise.all([vettori(pt), vettori(ps)]);
   const { x0: X0, z0: Z0, passo: S, nx: NX, nz: NZ } = pt.meta, H = new Float32Array(NX * NZ);
@@ -44,11 +46,11 @@ export async function creaTerreno() {
     r = { x, z, y: vs.y.subarray(v0, v0 + nv), ix, fasce }; sciolti.set(id, r); if (sciolti.size > 60) sciolti.delete(sciolti.keys().next().value); return r;
   }
   function raster(id) {
-    const p = pezzo(id); if (!p) return null; const m = new Uint8Array(NR * NR), { x, z, ix } = p, BO = CL.indexOf('bordo'), NA = CL.indexOf('natura');
+    const p = pezzo(id); if (!p) return null; const m = new Uint8Array(NR * NR), { x, z, ix } = p, BO = CL.indexOf('bordo'), NA = CL.indexOf('natura'), AS = CL.indexOf('asfalto'), BA = CL.indexOf('basole'), [x0p, z0p] = T.origine(id);
     for (const [k, s, n] of p.fasce) { if (k === BO || k === NA) continue; for (let t = s; t < s + n; t += 3) {
       const a = ix[t], b = ix[t + 1], c = ix[t + 2], ax = x[a] / PX, az = z[a] / PX, bx = x[b] / PX, bz = z[b] / PX, cx = x[c] / PX, cz = z[c] / PX, x0 = Math.max(0, Math.floor(Math.min(ax, bx, cx))), x1 = Math.min(NR - 1, Math.ceil(Math.max(ax, bx, cx))), z0 = Math.max(0, Math.floor(Math.min(az, bz, cz))), z1 = Math.min(NR - 1, Math.ceil(Math.max(az, bz, cz)));
       const D = (bx - ax) * (cz - az) - (bz - az) * (cx - ax); if (Math.abs(D) < 1e-9) continue; const s1 = D > 0 ? 1 : -1;
-      for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) { const X = i + .5, Z = j + .5; if (s1 * ((bx - ax) * (Z - az) - (bz - az) * (X - ax)) >= -.01 && s1 * ((cx - bx) * (Z - bz) - (cz - bz) * (X - bx)) >= -.01 && s1 * ((ax - cx) * (Z - cz) - (az - cz) * (X - cx)) >= -.01) m[j * NR + i] = k + 1; }
+      for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) { const X = i + .5, Z = j + .5; if (s1 * ((bx - ax) * (Z - az) - (bz - az) * (X - ax)) >= -.01 && s1 * ((cx - bx) * (Z - bz) - (cz - bz) * (X - bx)) >= -.01 && s1 * ((ax - cx) * (Z - cz) - (az - cz) * (X - cx)) >= -.01) m[j * NR + i] = (k === AS && inToppa(x0p + i * PX, z0p + j * PX) ? BA : k) + 1; }
     } } return m;
   }
   // pesi della terra di campagna in ogni nodo della maglia: [terra rossa, roccia, erba, terra chiara/ghiaia]; il resto e' erba secca
@@ -73,7 +75,7 @@ export async function creaTerreno() {
         const nome = CL[k], V = VESTE[nome];
         if (nome === 'bordo') { for (let t = s; t < s + cnt; t += 6) { const a = p.ix[t], b = p.ix[t + 1], c = p.ix[t + 2], d = p.ix[t + 5], dx = p.x[b] - p.x[a], dz = p.z[b] - p.z[a], l = Math.hypot(dx, dz) || 1; let e = 0; for (const v of [a, b, c, d]) { metti(v, ox + p.x[v], oz + p.z[v], p.y[v] / 100); nor[v * 4] = dz / l * 127; nor[v * 4 + 2] = -dx / l * 127; uv[v * 2] = (Math.abs(dx) > Math.abs(dz) ? p.x[v] : p.z[v]); uv[v * 2 + 1] = p.y[v] / 100; str[v] = V[0]; tin[v * 4] = V[1] * 200 * (e < 2 ? .72 : 1); tin[v * 4 + 1] = V[2] * 200 * (e < 2 ? .72 : 1); tin[v * 4 + 2] = V[3] * 200 * (e < 2 ? .72 : 1); e++; } for (const w of [t, t + 3]) { const v = ix[w + 1]; ix[w + 1] = ix[w + 2]; ix[w + 2] = v; } } /* faccia verso la strada */ continue; }
         for (let t = s; t < s + cnt; t++) { const v = p.ix[t]; if (nor[v * 4 + 1]) continue; const x = ox + p.x[v], z = oz + p.z[v]; metti(v, x, z, p.y[v] / 100); T.normale(x, z, nV); nor[v * 4] = nV.x * 127; nor[v * 4 + 1] = nV.y * 127; nor[v * 4 + 2] = nV.z * 127;
-          if (nome === 'natura' || nome === 'orto') { str[v] = -1; tin[v * 4] = tin[v * 4 + 1] = tin[v * 4 + 2] = 200; pesi(x, z, pw, 0); for (let c = 0; c < 4; c++) pes[v * 4 + c] = pw[c] * 255; } else { str[v] = V[0]; for (let c = 0; c < 3; c++) tin[v * 4 + c] = Math.min(255, V[1 + c] * 200); } }
+          if (nome === 'natura' || nome === 'orto') { str[v] = -1; tin[v * 4] = tin[v * 4 + 1] = tin[v * 4 + 2] = 200; pesi(x, z, pw, 0); for (let c = 0; c < 4; c++) pes[v * 4 + c] = pw[c] * 255; } else { const W = nome === 'asfalto' && inToppa(x, z) ? VESTE.basole : V; str[v] = W[0]; for (let c = 0; c < 3; c++) tin[v * 4 + c] = Math.min(255, W[1 + c] * 200); } }
       }
     }
     for (const [k, v0] of nodi) { const v = n1 + v0, i = k % NX, j = k / NX | 0, x = X0 + i * S, z = Z0 + j * S; metti(v, x, z, 0); T.normale(x, z, nV, 5); nor[v * 4] = nV.x * 127; nor[v * 4 + 1] = nV.y * 127; nor[v * 4 + 2] = nV.z * 127; str[v] = -1; tin[v * 4] = tin[v * 4 + 1] = tin[v * 4 + 2] = 200; pesi(x, z, pw, 0); for (let c = 0; c < 4; c++) pes[v * 4 + c] = pw[c] * 255; }

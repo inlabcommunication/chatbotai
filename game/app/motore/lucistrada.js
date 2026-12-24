@@ -8,8 +8,11 @@ export const applica = s => { s.uniforms.uLuceT = u.uLuceT; s.uniforms.uLuceO = 
 const K = THREE.ShaderChunk; if (!K.lights_pars_begin.includes('uLuceT')) {
   K.lights_pars_begin = 'uniform sampler2D uLuceT; uniform vec4 uLuceO;\n' + K.lights_pars_begin;
   K.lights_fragment_end += `
+#ifndef LUCE_K
+#define LUCE_K 1.
+#endif
 #ifndef FLAT_LUCE
-if(uLuceO.w>0.){ vec3 lW=(-vViewPosition)*mat3(viewMatrix)+cameraPosition; vec2 lU=(lW.xz-uLuceO.xy)*uLuceO.z, lE=min(lU,1.-lU); float lB=smoothstep(0.,.07,min(lE.x,lE.y)); if(lB>0.){ vec4 lZ=texture2D(uLuceT,lU); vec3 lN=normal*mat3(viewMatrix); float lH=lW.y-(lZ.g*200.-60.), lA=lW.y-(lZ.a*200.-60.); reflectedLight.indirectDiffuse+=diffuseColor.rgb*uLuceO.w*lB*(vec3(1.,.7,.4)*(lZ.r*lZ.r*1.05*smoothstep(1.5,-1.4,lH)*(.6+.4*max(lN.y,0.)))+vec3(1.,.94,.82)*(lZ.b*lZ.b*2.6*smoothstep(2.6,.3,lA)*(.55+.45*max(lN.y,0.)))); } }
+if(uLuceO.w>0.){ vec3 lW=(-vViewPosition)*mat3(viewMatrix)+cameraPosition; vec2 lU=(lW.xz-uLuceO.xy)*uLuceO.z, lE=min(lU,1.-lU); float lB=smoothstep(0.,.07,min(lE.x,lE.y)); if(lB>0.){ vec4 lZ=texture2D(uLuceT,lU); vec3 lN=normal*mat3(viewMatrix); float lH=lW.y-(lZ.g*200.-60.), lA=lW.y-(lZ.a*200.-60.); reflectedLight.indirectDiffuse+=diffuseColor.rgb*uLuceO.w*lB*LUCE_K*(vec3(1.,.7,.4)*(lZ.r*lZ.r*1.05*smoothstep(1.5,-1.4,lH)*(.6+.4*max(lN.y,0.)))+vec3(1.,.94,.82)*(lZ.b*lZ.b*2.6*smoothstep(2.6,.3,lA)*(.55+.45*max(lN.y,0.)))); } }
 #endif`;
   THREE.Material.prototype.onBeforeCompile = function (s) { applica(s); };
 }

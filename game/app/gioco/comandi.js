@@ -18,7 +18,7 @@ export function creaComandi(tela, o = {}) {
   C.aggiorna = dt => {
     let x = (giu.has('dx') ? 1 : 0) - (giu.has('sx') ? 1 : 0), y = (giu.has('su') ? 1 : 0) - (giu.has('giu') ? 1 : 0); if (C.levetta.on) { x = C.levetta.x; y = -C.levetta.y; } const g = navigator.getGamepads ? [...navigator.getGamepads()].find(p => p && p.connected && p.mapping === 'standard') : null; C.gasPad = C.frenoPad = 0;
     if (g) { const z = v => Math.abs(v) < .16 ? 0 : (v - Math.sign(v) * .16) / .84, ax = z(g.axes[0]), ay = z(g.axes[1]); if (ax || ay) { x = ax; y = -ay; } const lx = z(g.axes[2]), ly = z(g.axes[3]); if (lx || ly) { C.look.x += lx * Math.abs(lx) * 3.4 * dt; C.look.y += ly * Math.abs(ly) * 2.4 * dt; C.ultimoLook = performance.now(); } C.gasPad = g.buttons[7]?.value || 0; C.frenoPad = g.buttons[6]?.value || 0; for (const [i, a] of PAD) { const p = g.buttons[i]?.pressed; if (p && !padGiu[i]) premi(a); if (!p && padGiu[i]) molla(a); padGiu[i] = p; } }
-    const l = Math.hypot(x, y); C.forza = Math.min(1, l); if (l > 1) { x /= l; y /= l; } C.mov.x = C.attivo ? x : 0; C.mov.y = C.attivo ? y : 0; if (!C.attivo) { C.forza = 0; C.look.x = C.look.y = 0; colpi.clear(); }
+    C.asse = C.attivo ? { x, y } : { x: 0, y: 0 }; /* tasti grezzi: in auto gas e sterzo insieme valgono pieni tutti e due */ const l = Math.hypot(x, y); C.forza = Math.min(1, l); if (l > 1) { x /= l; y /= l; } C.mov.x = C.attivo ? x : 0; C.mov.y = C.attivo ? y : 0; if (!C.attivo) { C.forza = 0; C.look.x = C.look.y = 0; colpi.clear(); }
   };
   C.fine = () => { colpi.clear(); C.look.x = C.look.y = 0; C.zoom = 0; }; return C;
 }
