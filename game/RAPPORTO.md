@@ -18,7 +18,9 @@
 - Non si risaliva sull'auto dopo averla lasciata: ora si sale sempre, dal lato libero.
 
 **Trovati nella revisione**
-- Persone: camminavano sollevate da terra di 8–28 cm; sui telefoni si muovevano a scatti; comparivano davanti agli occhi; petto sbagliato su tre uomini.
+- Persone: camminavano sollevate da terra di 8–28 cm; sui telefoni si muovevano a scatti; comparivano davanti agli occhi; petto sbagliato su tre uomini; Nico di profilo sembrava avere una gran pancia (era la felpa).
+- Moto: chi guidava stava piegato sul manubrio. Ora sulla Vespa si sta dritti, sulla Milwaukee Custom con braccia tese e piedi avanti; il cavalletto si alza quando si parte.
+- Telefono: i vigneti verso la Masseria caricavano fino a 24.000 piante. Ora si disegnano a pezzi di filare: circa cinque volte meno lavoro, stesso aspetto. Meno memoria occupata dalle immagini.
 - Botte: K.O. senza colpo, pugni che non arrivavano, telecamera dentro i muri.
 - Carabinieri: gazzelle incastrate o che non arrivavano.
 - Storia: sette punti in cui ci si bloccava (consegna al Comune, gara, arrivo alla Masseria, padel, tasto per salire sull'auto giusta, ripresa dopo una sconfitta, auto della missione ammucchiate).

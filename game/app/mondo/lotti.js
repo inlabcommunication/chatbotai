@@ -11,7 +11,10 @@ function sgrana(nodo, attr) {
     g.attributes.position.applyMatrix4(m); g.attributes.normal.applyNormalMatrix(new THREE.Matrix3().getNormalMatrix(m));
     let ix = o.geometry.index ? Uint32Array.from(o.geometry.index.array) : Uint32Array.from({ length: n }, (_, i) => i); if (m.determinant() < 0) for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t; }
     g.setIndex(new THREE.BufferAttribute(ix, 1)); r.push({ mat: o.material, geo: g });
-  }); return r;
+  });
+  // piu' pezzi con lo stesso materiale (un filare di viti) diventano una geometria sola: un disegno invece di tanti
+  const per = new Map(); for (const e of r) per.has(e.mat) ? per.get(e.mat).push(e.geo) : per.set(e.mat, [e.geo]); if (per.size === r.length) return r;
+  return [...per].map(([mat, l]) => { if (l.length === 1) return { mat, geo: l[0] }; const g = new THREE.BufferGeometry(), I = new Uint32Array(l.reduce((n, q) => n + q.index.count, 0)); for (const k of attr) { const w = l[0].attributes[k].itemSize, a = new Float32Array(l.reduce((n, q) => n + q.attributes[k].array.length, 0)); let p = 0; for (const q of l) { a.set(q.attributes[k].array, p); p += q.attributes[k].array.length; } g.setAttribute(k, new THREE.BufferAttribute(a, w)); } let p = 0, v = 0; for (const q of l) { for (let i = 0; i < q.index.count; i++) I[p++] = v + q.index.getX(i); v += q.attributes.position.count; q.dispose(); } g.setIndex(new THREE.BufferAttribute(I, 1)); return { mat, geo: g }; });
 }
 export class Lotti {
   /** scena three, radice del pacco (m.scena), nomi: {nome:[nodoVicino, nodoMedio?, nodoLontano?]}, o: {capienza, distanze:[..], colore:bool, ombre:[bool,bool], materiali:f(mat)->mat} */
