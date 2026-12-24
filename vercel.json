@@ -3,5 +3,15 @@
   "framework": null,
   "installCommand": "npm install",
   "buildCommand": "node build.mjs",
-  "outputDirectory": "dist/sito"
+  "outputDirectory": "dist/sito",
+  "headers": [
+    {
+      "source": "/risorse/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800, stale-while-revalidate=86400" }]
+    },
+    {
+      "source": "/crediti/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }]
+    }
+  ]
 }
