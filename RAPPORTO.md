@@ -2,6 +2,40 @@
 
 > Questo rapporto descrive la versione consegnata (`e61a526`). I lavori venuti dopo, ancora in corso, sono in [PASSAGGIO.md](PASSAGGIO.md).
 
+## 0. Schermo nero e stabilità (dicembre 2026)
+
+### Cause trovate provocandole apposta
+Ogni guasto è stato riprodotto con `strumenti/prove/nero.mjs` sulla versione di prima e su quella nuova.
+
+| Che cosa succedeva | Prima | Adesso |
+|---|---|---|
+| Una scena o un dialogo inquadrato parte mentre si passa da una porta: la telecamera resta fuori ma disegna solo le stanze | **nero totale, non passa più** | si vede sempre il posto in cui sta la telecamera |
+| Telecamera rimasta sullo strato delle stanze | nero totale, non passa più | si corregge al fotogramma dopo |
+| Un guasto mentre si esce da un negozio | quasi nero, restava così | si torna in strada |
+| Posizione o telecamera con numeri rotti | quasi nero, restava così | rimesse all'ultimo punto buono |
+| Un errore in un pezzo di base (veicoli, fisica…) | immagine ferma | il resto del gioco va avanti |
+| La scheda grafica si spegne (contesto WebGL perso) | si ricaricava **tutta** la pagina | si riaccende sul posto; soldi, posto, auto e negozio restano |
+| Copertina scura quando si comincia o si riprende | nera, senza scritte | foto, scritta e barra |
+| Apertura del sito | fondo nero finché non arrivava il programma | foto del paese da subito |
+
+**Che cosa non è dimostrato**: quale di queste sia capitata sul dispositivo di chi ha segnalato il problema. Ora il gioco tiene un registro (Impostazioni → Diagnosi → Scarica il registro) che lo dice.
+
+### Caricamento
+- Prima si carica la zona del giocatore (260 m); gli altri luoghi due alla volta, dal più vicino, a gioco cominciato. I suoni dopo.
+- La barra conta i byte arrivati davvero e i passi di costruzione.
+- Telefono simulato a 10 Mbit: da 39,7 a 31,9 secondi, una misura per versione. Il disegno lo faceva il processore: su un telefono vero i secondi sono diversi.
+- Il lavoro più pesante era la griglia dei suoli, rifatta 2.450 volte per 840 riquadri. Ora si tiene da parte; il risultato è identico su 7,9 milioni di punti.
+- `TEMPI()` nella console dice quanto ha impiegato ogni parte.
+- Qualità grafica e modelli non sono cambiati.
+
+### Rete di sicurezza
+`app/gioco/salvagente.js` (posizione, telecamera, luce, veli, schermo nero), `app/motore/rinasci.js` (riaccensione), `app/motore/diario.js` (registro), `app/interfaccia/diagnosi.js` (pannello: F8, `?diagnosi`, Impostazioni). Se un effetto grafico si guasta si spegne solo quello, per un po'. Se la grafica non si riaccende, o ricade entro 90 secondi, si ricarica la pagina e si riprende da dove si era.
+
+### Prove
+Tutte **simulate**, in un browser senza scheda grafica. **Nessuna su telefoni o PC veri.**
+
+__LUNGA__
+
 ## 1. Che cosa c'è
 **Il paese vero.** Palagianello in scala 1:1 dalla carta della Regione Puglia: 3.322 case, 109 vie coi loro nomi, oltre 20 km di strade, 2.186 alberi più gli uliveti, gravina, viadotto, ferrovia, campagna fino alla Masseria Sacramento. Giorno e notte, lampioni, finestre accese, pioggia ogni tanto, il treno regionale che passa sul viadotto.
 

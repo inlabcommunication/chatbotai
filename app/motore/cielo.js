@@ -46,7 +46,7 @@ export function creaCielo(scena, renderer, opz = {}) {
   const riemp = new THREE.HemisphereLight('#bcd4ff', '#b89a72', .25); scena.add(riemp);
   scena.fog = new THREE.FogExp2('#c3cfd8', opz.nebbia ?? .00042);
   // luce d'ambiente presa dal cielo stesso
-  const pm = new THREE.PMREMGenerator(renderer), sfera = new THREE.Scene(), v2 = new THREE.Mesh(volta.geometry, mat.clone()); const zAmb = { value: C('#000') }, oAmb = { value: C('#000') }, grigio = (d, s, k, f) => { const l = .2126 * s.r + .7152 * s.g + .0722 * s.b; d.setRGB(s.r + (l - s.r) * k, s.g + (l - s.g) * k, s.b + (l - s.b) * k).multiplyScalar(f); }; v2.material.uniforms = { ...u, uZenit: zAmb, uOriz: oAmb, uDisco: { value: 0 }, uForza: { value: 1 } }; v2.material.toneMapped = false; sfera.add(v2);
+  let pm = new THREE.PMREMGenerator(renderer); const sfera = new THREE.Scene(), v2 = new THREE.Mesh(volta.geometry, mat.clone()); const zAmb = { value: C('#000') }, oAmb = { value: C('#000') }, grigio = (d, s, k, f) => { const l = .2126 * s.r + .7152 * s.g + .0722 * s.b; d.setRGB(s.r + (l - s.r) * k, s.g + (l - s.g) * k, s.b + (l - s.b) * k).multiplyScalar(f); }; v2.material.uniforms = { ...u, uZenit: zAmb, uOriz: oAmb, uDisco: { value: 0 }, uForza: { value: 1 } }; v2.material.toneMapped = false; sfera.add(v2);
   const terra = new THREE.Mesh(new THREE.CircleGeometry(40, 32), new THREE.MeshBasicMaterial({ color: '#8d7f6a' })); terra.rotation.x = -Math.PI / 2; terra.position.y = -2.5; sfera.add(terra);
   let amb = null, ultima = 99, cop0 = 0; const DENSA = scena.fog.density, velo = (c, k, f) => { const l = (.2126 * c.r + .7152 * c.g + .0722 * c.b) * f; c.setRGB(c.r + (l * .96 - c.r) * k, c.g + (l - c.g) * k, c.b + (l * 1.05 - c.b) * k); }; const dir = new THREE.Vector3(), k = {};
   const cielo = {
@@ -64,6 +64,7 @@ export function creaCielo(scena, renderer, opz = {}) {
       if (Math.abs(ora - ultima) > .12 || Math.abs(cop - cop0) > .09) { ultima = ora; cop0 = cop; grigio(zAmb.value, u.uZenit.value, .78, 1.5); grigio(oAmb.value, u.uOriz.value, .55, 1.1); zAmb.value.r *= 1.06; zAmb.value.b *= .97; terra.material.color.set('#a89b88').multiplyScalar(Math.max(.02, mix(A.amb, B.amb, f) * 1.05)); const n = pm.fromScene(sfera, .03, .1, 100); amb?.dispose(); amb = n; scena.environment = n.texture; scena.environmentIntensity = 1 + .25 * giorno; }
       cielo.segui(cielo.centro); return cielo;
     },
+    /** la luce d'ambiente sta solo nella scheda video: dopo una caduta si rifa' */ rinasci() { try { pm.dispose(); amb?.dispose(); } catch { } pm = new THREE.PMREMGenerator(renderer); amb = null; ultima = 99; cielo.imposta(cielo.ora, u.uNuvole.value); sole.shadow.needsUpdate = true; },
     centro: new THREE.Vector3(),
     /** sposta la zona delle ombre: chiamala a ogni fotogramma con la posizione del giocatore */
     segui(p, dt = 0) {

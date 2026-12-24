@@ -1,22 +1,28 @@
 // Il materiale unico del paese: terra, strade, muri e tetti con texture a strati, sporco, macchie e finestre accese di notte.
 import * as THREE from 'three'; import { applica } from '../motore/lucistrada.js';
-import { BASE, progresso } from '../motore/caricatore.js';
+import { arrivato, indirizzo, progresso, serve } from '../motore/caricatore.js';
 import { STRATI, LONTANO, S, eMuro, eTerra } from './strati.js';
 import { LATO } from './terreno.js';
 export const comuni = { uNotte: { value: 0 }, uTempo: { value: 0 }, uBagnato: { value: 0 }, tMappa: { value: null }, uRiq: { value: new THREE.Vector4(0, 0, 1, 1) } }; // valori condivisi da tutti i materiali del paese
 const TIPO = f => f.endsWith('png') ? 'png' : 'webp';
-function img(file) { return new Promise((ok, no) => { const d = globalThis.__PACCHI?.[file], i = new Image(); progresso.chiesti++; const f = () => { progresso.fatti++; progresso.ascolta.forEach(g => g(progresso)); }; i.onload = () => { f(); ok(i); }; i.onerror = () => { f(); progresso.errori.push('immagine ' + file); no(new Error('immagine ' + file)); }; i.src = d ? `data:image/${TIPO(file)};base64,${d}` : BASE.url + file; }); }
+function img(file) { return new Promise((ok, no) => { const d = globalThis.__PACCHI?.[file], i = new Image(); progresso.chiesti++; const f = () => { progresso.fatti++; progresso.ascolta.forEach(g => g(progresso)); }; serve([file]); i.onload = () => { arrivato(file, 1e12); f(); ok(i); }; i.onerror = () => { f(); progresso.errori.push('immagine ' + file); no(new Error('immagine ' + file)); }; i.src = d ? `data:image/${TIPO(file)};base64,${d}` : indirizzo(file); }); }
 function leggi(i, w, h, sx, sy, sw, sh) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(i, sx ?? 0, sy ?? 0, sw ?? i.naturalWidth, sh ?? i.naturalHeight, 0, 0, w, h); const d = x.getImageData(0, 0, w, h).data; c.width = c.height = 0; return d; }
-async function pila(tipo, n, colore, aniso) {
+const pile = [];
+async function datiPila(tipo, n) {
   const P = STRATI.length + 1, dati = new Uint8Array(n * n * 4 * P), file = n === 1024 ? Array.from({ length: Math.ceil(STRATI.length / 8) }, (_, k) => [`materiali/strati_${tipo}_1024_${k}.webp`, k * 8, Math.min(8, STRATI.length - k * 8)]) : [[`materiali/strati_${tipo}_${n}.webp`, 0, STRATI.length]];
-  await Promise.all(file.map(async ([f, da, q]) => { const i = await img(f); dati.set(leggi(i, n, n * q), da * n * n * 4); }));
-  const u = LONTANO * n * n * 4; try { dati.set(leggi(await img(`kit/lontano_${tipo}.webp`), n, n), u); } catch { for (let i = 0; i < n * n * 4; i += 4) { dati[u + i] = tipo === 'c' ? 70 : 128; dati[u + i + 1] = tipo === 'c' ? 78 : 128; dati[u + i + 2] = tipo === 'c' ? 84 : 120; dati[u + i + 3] = 255; } }
-  const t = new THREE.DataArrayTexture(dati, n, n, P); t.colorSpace = colore ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; t.needsUpdate = true; return t;
+  const lon = img(`kit/lontano_${tipo}.webp`); lon.catch(() => { }); await Promise.all(file.map(async ([f, da, q]) => { const i = await img(f); dati.set(leggi(i, n, n * q), da * n * n * 4); }));
+  const u = LONTANO * n * n * 4; try { dati.set(leggi(await lon, n, n), u); } catch { for (let i = 0; i < n * n * 4; i += 4) { dati[u + i] = tipo === 'c' ? 70 : 128; dati[u + i + 1] = tipo === 'c' ? 78 : 128; dati[u + i + 2] = tipo === 'c' ? 84 : 120; dati[u + i + 3] = 255; } }
+  return dati;
+}
+/** dopo una caduta della grafica: i dati, buttati appena arrivati alla scheda video, si rileggono */
+export async function rifaiPile() { for (const p of pile) { p.t.image.data = await datiPila(p.tipo, p.n); p.t.onUpdate = () => { p.t.image.data = null; p.t.onUpdate = null; }; p.t.needsUpdate = true; } }
+async function pila(tipo, n, colore, aniso) {
+  const P = STRATI.length + 1, dati = await datiPila(tipo, n), t = new THREE.DataArrayTexture(dati, n, n, P); pile.push({ t, tipo, n }); t.colorSpace = colore ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; t.needsUpdate = true; return t;
 }
 /** q: {texture:256|512|1024, aniso, dettaglio:bool} */
 export async function creaMateriale(q) {
-  const [tC, tN] = await Promise.all([pila('c', q.texture, true, q.aniso), pila('n', q.telefono ? Math.max(256, q.texture / 2) : q.texture, false, Math.max(1, q.aniso / 2))]);
-  const tP = new THREE.Texture(await img('kit/patina.webp')); tP.wrapS = tP.wrapT = THREE.RepeatWrapping; tP.generateMipmaps = true; tP.minFilter = THREE.LinearMipmapLinearFilter; tP.flipY = false; tP.needsUpdate = true;
+  const pat = img('kit/patina.webp'); pat.catch(() => { }); const [tC, tN] = await Promise.all([pila('c', q.texture, true, q.aniso), pila('n', q.telefono ? Math.max(256, q.texture / 2) : q.texture, false, Math.max(1, q.aniso / 2))]);
+  const tP = new THREE.Texture(await pat); tP.wrapS = tP.wrapT = THREE.RepeatWrapping; tP.generateMipmaps = true; tP.minFilter = THREE.LinearMipmapLinearFilter; tP.flipY = false; tP.needsUpdate = true;
   const lati = [...STRATI.map(([, l]) => LATO / Math.round(LATO / l)), 1];
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }); m.name = 'paese'; if (q.dettaglio) m.defines = { ...m.defines, DETTAGLIO: 1 };
   m.onBeforeCompile = s => { applica(s);

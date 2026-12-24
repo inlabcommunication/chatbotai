@@ -3,6 +3,9 @@ import * as THREE from 'three';
 const SUOLO = { incolto: [150, 131, 92], uliveto: [146, 103, 74], vigneto: [148, 100, 72], frutteto: [122, 112, 70], seminativo: [178, 143, 98], macchia: [116, 110, 74], bosco: [84, 90, 54], pineta: [92, 88, 58], roccia: [168, 158, 138], cava: [196, 184, 162] };
 const caso = (i, j) => { const s = Math.sin(i * 12.9898 + j * 78.233) * 43758.5453; return s - Math.floor(s); };
 export function mappaAerea(T, rete, campi, alberi, case_, muri, ferrovia, lungo = 2048) {
+  const A = dipingi(T, rete, campi, alberi, case_, muri, ferrovia, lungo); /** dopo una caduta della grafica si ridipinge */ A.rifai = () => { const B = dipingi(T, rete, campi, alberi, case_, muri, ferrovia, lungo); try { A.tex.dispose(); } catch { } A.tex = B.tex; return A.tex; }; return A;
+}
+function dipingi(T, rete, campi, alberi, case_, muri, ferrovia, lungo) {
   const W = (T.NX - 1) * T.S, H = (T.NZ - 1) * T.S, k = lungo / Math.max(W, H), c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k); const g = c.getContext('2d');
   { const b = document.createElement('canvas'); b.width = T.NX; b.height = T.NZ; const x = b.getContext('2d'), d = x.createImageData(T.NX, T.NZ); for (let j = 0, o = 0; j < T.NZ; j++) for (let i = 0; i < T.NX; i++, o += 4) { const s = SUOLO[T.classiNatura[T.natura(T.X0 + i * T.S, T.Z0 + j * T.S)]] || SUOLO.incolto, n = .86 + .16 * caso(i, j) + .12 * caso(i >> 3, j >> 3); for (let q = 0; q < 3; q++) d.data[o + q] = s[q] * n; d.data[o + 3] = 255; } x.putImageData(d, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(b, 0, 0, c.width, c.height); }
   g.setTransform(k, 0, 0, k, -T.X0 * k, -T.Z0 * k); const tondo = (x, z, r) => { g.moveTo(x + r, z); g.arc(x, z, r, 0, 6.2832); }, traccia = p => { p.forEach(([x, z], i) => i ? g.lineTo(x, z) : g.moveTo(x, z)); };

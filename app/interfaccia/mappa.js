@@ -1,5 +1,6 @@
 // La cartina grande (M): trascina, ingrandisci, tocca per mettere la meta. Si ridisegna solo quando cambia qualcosa.
 import { interfaccia, el, icona, bollo, metri, sicuro, scrivi, scriviH, classe } from './base.js'; import { COLORI, sfoltisci } from './radar.js';
+let grasso = ''; // il carattere dei nomi, scelto a ogni disegno
 const cl = (a, b, x) => Math.max(a, Math.min(b, x));
 export function creaMappa(G, R) {
   const I = interfaccia(G), M = { aperta: false }, V = { x: 0, z: 0, s: 1.2 }; let box = null, tela, k, W = 0, H = 0, dpr = 1, sporco = false, giro = 0, mirino = false, posti = [], stacca = null;

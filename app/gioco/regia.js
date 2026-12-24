@@ -1,7 +1,7 @@
 // La regia: tutto cio che una scena della storia puo chiedere (vai, parla, porta, insegui, pedina, semina, gareggia, picchia, fotografa...).
 // Ogni richiesta e' una promessa che si scioglie col tempo del gioco: se il gioco e' in pausa, la storia aspetta. Se qualcosa va storto si lancia Fallita.
 import * as THREE from 'three'; import { modello } from '../motore/caricatore.js'; import { Attore } from './attore.js'; import { Autista, linea, lunga, indice } from './mezzi.js'; import { inviti } from './inviti.js';
-import { posto, strada, parcheggio, puntoLibero, percorsoPiedi } from './luoghi.js'; import { barra, buio, cl, giro, nome, parla, scegli, testo } from './aiuti.js'; import { AZZURRO, ROSSO, TINTA } from './segnali.js';
+import { posto, strada, parcheggio, puntoLibero, percorsoPiedi } from './luoghi.js'; import { alBuio, barra, buio, cl, giro, nome, parla, scegli, testo } from './aiuti.js'; import { AZZURRO, ROSSO, TINTA } from './segnali.js';
 export class Fallita extends Error { } export class Annullata extends Error { }
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 export class Regia {
@@ -187,7 +187,7 @@ export class Regia {
     try { await this.finche(() => fatto, { risolvi: scatta }); } finally { su(); i(); } if (!this.prova) { const m = await this.inMano('macchina_foto'); P.persona.fai('foto', { fade: .2 }); await this.pausa(.8); G.suono?.suona?.('foto'); const f = document.createElement('div'); f.style.cssText = 'position:absolute;inset:0;background:#fff;opacity:.8;transition:opacity .45s;pointer-events:none;z-index:30'; (G.ui || document.body).append(f); f.offsetWidth; f.style.opacity = 0; setTimeout(() => f.remove(), 500); await this.pausa(1); P.persona.smetti(.2); m(); } G_vita(G, 'fotografia', 5);
   }
   /** aspetta che si faccia ora; si puo far passare il tempo sul posto */
-  async ora(h, t, o = {}) { const G = this.G, fino = o.fino ?? 24, ok = () => (fino > h ? G.stato.ora >= h && G.stato.ora < fino : G.stato.ora >= h || G.stato.ora < fino); if (ok()) return; this.obiettivo(t); const i = await this.scegli(`${t}: vuoi far passare il tempo?`, ['Aspetta qui', 'Giro un po’ e torno']); if (i === 0) { const luce = await buio(G, .6); G.vita?.passa ? G.vita.passa(((h + .02 - G.stato.ora) + 24) % 24) : (G.stato.ora = h + .02); await luce(); this.viva(); return; } await this.finche(ok, { risolvi: () => { G.stato.ora = h + .02; } }); }
+  async ora(h, t, o = {}) { const G = this.G, fino = o.fino ?? 24, ok = () => (fino > h ? G.stato.ora >= h && G.stato.ora < fino : G.stato.ora >= h || G.stato.ora < fino); if (ok()) return; this.obiettivo(t); const i = await this.scegli(`${t}: vuoi far passare il tempo?`, ['Aspetta qui', 'Giro un po’ e torno']); if (i === 0) { await alBuio(G, .6, () => { G.vita?.passa ? G.vita.passa(((h + .02 - G.stato.ora) + 24) % 24) : (G.stato.ora = h + .02); }); this.viva(); return; } await this.finche(ok, { risolvi: () => { G.stato.ora = h + .02; } }); }
   paga(n, perche) { return this.G.paga(n, perche); } relazione(n, d, o) { if (!(this.ospite && n === 'Nico')) this.G.vita?.relazione?.(n, d, o); }
 }
 const G_ha = (G, id) => typeof G.attivita?.avvia === 'function' && (!G.attivita.elenco || G.attivita.elenco.some(a => a.id === id)), G_vita = (G, a, q) => G.vita?.esercita?.(a, q);

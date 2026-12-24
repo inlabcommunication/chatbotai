@@ -9,8 +9,9 @@ export function creaSoccorso(G) {
   const basta = () => { if (!scena) return; scena = null; if (mioLento) lento(1); G.effetti?.grigio?.(0); };
   function recita(dv) { const s = scena; s.t += dv; if (s.t > 11 || (s.che === 'ko' && !P.ko && !occupato)) return basta(); lento(s.t < .1 ? 1 : s.t < 2.1 ? .3 : Math.min(1, .3 + (s.t - 2.1) * .9)); G.effetti?.grigio?.(Math.min(1, s.t / .5)); }
   async function cura() {
-    occupato = true; const luce = await buio(G, .6); basta();
+    occupato = true; let luce = null;
     try {
+      luce = await buio(G, .6); basta();
       if (G.interni?.dentro) await G.interni.esci({ svelto: true }); if (P.auto) P.scendi(true); P.rialza();
       if (!G.missioni?.attiva) {
         let q = null, m = 1e9; for (const n of LUOGHI) { let p = null; try { p = posto(G, n); } catch { } if (!p) continue; const d = Math.hypot(p.x - P.pos.x, p.z - P.pos.z); if (d > 18 && d < m) { m = d; q = p; } }
@@ -19,7 +20,7 @@ export function creaSoccorso(G) {
         G.bus.di('notifica', { titolo: 'Di nuovo in piedi', testo: conto ? `Ti hanno medicato. Cure: ${conto} €.` : 'Ti hanno medicato. Stavolta niente da pagare.', icona: 'cuore', tempo: 6 });
       }
     } catch (e) { console.error('soccorso', e); if (P.ko) P.rialza(); }
-    await luce(); occupato = false; G.bus.di('curato', {});
+    finally { await luce?.(); occupato = false; } G.bus.di('curato', {});
   }
   const via = [G.bus.su('ko', () => { if (!occupato) { t = 4.2; scena = { t: 0, che: 'ko' }; } }), G.bus.su('arrestato', () => { scena = { t: 0, che: 'arresto' }; }), G.bus.su('rilasciato', basta), G.bus.su('inizia', basta)];
   return { aggiorna(dt) { const dv = vero(dt); if (scena) recita(dv); if (t < 0) return; if ((t -= dv) <= 0) { t = -1; if (P.ko) cura(); } }, togli() { basta(); for (const f of via) f(); } };

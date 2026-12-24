@@ -1,5 +1,5 @@
 // Le basi dell'interfaccia: contenitore, stile, caratteri, icone, tasti, impostazioni. Tutti i moduli a schermo partono da qui.
-import { suono, BASE } from '../motore/caricatore.js'; import * as Salva from '../gioco/salvataggio.js'; import { STILE } from './stile.js'; import { DATI } from './icone-dati.js';
+import { suono, indirizzo } from '../motore/caricatore.js'; import * as Salva from '../gioco/salvataggio.js'; import { STILE } from './stile.js'; import { DATI } from './icone-dati.js';
 export const sicuro = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export const euro = n => { n = +n || 0; const i = Math.abs(n - Math.round(n)) < .005; return n.toLocaleString('it-IT', { minimumFractionDigits: i ? 0 : 2, maximumFractionDigits: i ? 0 : 2, useGrouping: 'always' }) + ' €'; };
 export const orario = o => { o = ((o % 24) + 24) % 24; const m = Math.floor(o * 60 + .001); return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
@@ -17,7 +17,7 @@ export function disegnaIcona(k, n, x, y, lato, colore, pieno = true) { const d =
 /** segnaposto tondo delle cartine */
 export function bollo(k, x, y, r, ic, colore = '#fff', fondo = '#14171b') { k.beginPath(); k.arc(x, y, r + 1.6, 0, 7); k.fillStyle = 'rgba(0,0,0,.55)'; k.fill(); k.beginPath(); k.arc(x, y, r, 0, 7); k.fillStyle = colore; k.fill(); disegnaIcona(k, ic, x, y, r * 1.42, fondo); }
 /** immagine da risorse/ come <img> (anche dalla pagina in un file solo) */
-export const figura = file => new Promise((si, no) => { const d = globalThis.__PACCHI?.[file], i = new Image(); i.onload = () => si(i); i.onerror = () => no(new Error('immagine ' + file)); i.src = d ? `data:image/${file.split('.').pop()};base64,${d}` : BASE.url + file; });
+export const figura = file => new Promise((si, no) => { const d = globalThis.__PACCHI?.[file], i = new Image(); i.onload = () => si(i); i.onerror = () => no(new Error('immagine ' + file)); i.src = d ? `data:image/${file.split('.').pop()};base64,${d}` : indirizzo(file); });
 const CARATTERI = [['Barlow C', 500, 'barlow-500'], ['Barlow C', 600, 'barlow-600'], ['Barlow C', 700, 'barlow-700'], ['Barlow C', 700, 'barlow-700-italic', 'italic'], ['Titoli', 400, 'titoli']]; let vestita = null;
 /** stile e caratteri, una volta sola */
 export function vesti() { if (vestita) return vestita; const s = document.createElement('style'); s.id = 'stile-gioco'; s.textContent = STILE; document.head.append(s); return vestita = Promise.allSettled(CARATTERI.map(async ([f, w, n, st]) => { const c = new FontFace(f, await suono(`caratteri/${n}.woff2`), { weight: String(w), style: st || 'normal' }); await c.load(); document.fonts.add(c); })); }

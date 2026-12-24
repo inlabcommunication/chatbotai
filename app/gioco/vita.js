@@ -1,5 +1,5 @@
 // La vita di tutti i giorni: il tempo che passa, i bisogni, le abilita, le relazioni, l'esperienza, gli eventi del giorno, la casa alla Masseria.
-import { VUOTO, scrivi } from './salvataggio.js'; import { posto } from './luoghi.js'; import { attesa, buio, cl, donna, premuto, scegli, testo } from './aiuti.js';
+import { VUOTO, scrivi } from './salvataggio.js'; import { posto } from './luoghi.js'; import { alBuio, attesa, buio, cl, donna, premuto, scegli, testo } from './aiuti.js';
 export const ABILITA = { guida: 'Guida', cucina: 'Cucina', fotografia: 'Fotografia', cocktail: 'Cocktail', meccanica: 'Meccanica', padel: 'Padel', carisma: 'Carisma', forma: 'Forma fisica', lotta: 'Lotta' };
 export const BISOGNI = { energia: 'Energia', fame: 'Fame', igiene: 'Igiene', divertimento: 'Divertimento', socialita: 'Socialità', salute: 'Salute' };
 export const GIORNI = ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'];
@@ -39,7 +39,7 @@ export async function creaVita(G) {
       const ok = scrivi(G); G.bus.di('sveglia', { giorno: s().giorno }); const n = (s().auto || []).filter(a => a.mia).length; G.bus.di('notifica', s().ospite ? { titolo: 'Buongiorno', testo: 'Da ospite la partita non si salva: crea il tuo personaggio dal menu.', icona: 'sole', tempo: 5 } : ok ? { titolo: `Buongiorno, è ${V.giornoNome().toLowerCase()}`, testo: `Partita salvata${n ? ` · auto tue: ${n}` : ''}. Oggi: ${V.evento().nome}`, icona: 'salva', tempo: 5 } : { titolo: 'Buongiorno', testo: 'Attenzione: questo browser non permette di salvare.', icona: 'avviso', tempo: 6 }); return ok; } finally { await luce(); P.bloccato = blocco; dorme = false; } };
   /** cose da fare in casa: [voce, effetti, minuti, abilita, costo] */
   V.azioniCasa = { doccia: ['Fai la doccia', { igiene: 100 }, 20], denti: ['Lavati i denti', { igiene: 15, salute: 3 }, 5], mangia: ['Mangia (2 €)', { fame: 45, energia: 10 }, 30, null, 2], tv: ['Guarda la TV', { divertimento: 25, energia: 5 }, 60], piscina: ['Nuota in piscina', { divertimento: 20, salute: 8, energia: -8, igiene: 10 }, 45, 'forma'] };
-  V.fai = async k => { const a = V.azioniCasa[k]; if (!a) return false; if (a[4] && !G.paga(-a[4], a[0])) return false; const luce = await buio(G, .35); V.passa(a[2] / 60); V.effetti(a[1]); if (a[3]) V.esercita(a[3], 5); await luce(); return true; };
+  V.fai = async k => { const a = V.azioniCasa[k]; if (!a) return false; if (a[4] && !G.paga(-a[4], a[0])) return false; await alBuio(G, .35, () => { V.passa(a[2] / 60); V.effetti(a[1]); if (a[3]) V.esercita(a[3], 5); }); return true; };
   /** menu di casa (usato dal portone della Masseria se il modulo degli interni non ha il suo) */
   V.casa = async () => { const K = Object.keys(V.azioniCasa), i = await scegli(G, 'Masseria Sacramento', [s().ospite ? 'Riposa' : 'Dormi e salva', ...K.map(k => ({ testo: V.azioniCasa[k][0], spento: V.azioniCasa[k][4] > (s().soldi || 0) })), 'Esci']); if (i === 0) return V.dormi(); if (K[i - 1]) return V.fai(K[i - 1]); return false; };
   // ---------- le cose fatte allenano

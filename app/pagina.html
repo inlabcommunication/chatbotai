@@ -12,6 +12,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b0d10;color:#fff;tou
 #carica{position:fixed;inset:0;z-index:50;overflow:hidden;background:#0b0d10;font:600 clamp(13px,1.05vw + 8px,20px)/1.35 'Barlow C','Arial Narrow',system-ui,sans-serif;transition:opacity .9s}
 #carica.via{opacity:0;pointer-events:none}
 #carica .f{position:absolute;inset:-3%;background-size:cover;background-position:50% 50%;opacity:0;transition:opacity 1.4s}
+#carica .mini{position:absolute;inset:-6%;background:#26303a center/cover;filter:blur(14px)}#carica .b i.gira{animation:gira 1.3s ease-in-out infinite alternate}@keyframes gira{from{opacity:1}to{opacity:.45}}
 #carica .f.si{opacity:1;animation:scorre 14s linear both}#carica .f:nth-child(even).si{animation-name:scorre2}
 @keyframes scorre{from{transform:scale(1.02) translateX(-1.2%)}to{transform:scale(1.1) translateX(1.2%)}}@keyframes scorre2{from{transform:scale(1.1) translateX(1.4%)}to{transform:scale(1.03) translateX(-1%)}}
 #carica .v{position:absolute;inset:0;background:linear-gradient(0deg,rgba(6,8,10,.94),rgba(6,8,10,.5) 32%,rgba(6,8,10,0) 62%)}
@@ -25,5 +26,5 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b0d10;color:#fff;tou
 @media (prefers-reduced-motion:reduce){#carica .f.si{animation:none}}
 </style></head>
 <body><canvas id="tela" tabindex="-1" aria-label="__NOME__"></canvas><div id="ui"></div>
-<div id="carica" role="status"><div class="fs"></div><div class="v"></div><div class="t"><h1>__TITOLO__</h1><div class="c"></div><div class="e"></div><div class="b"><i></i></div><div class="p"><span class="q">Carico il gioco</span><span class="n">0%</span></div></div></div>
-__PACCHI__<script src="gioco.js"></script></body></html>
+<div id="carica" role="status"><div class="mini" id="mini"></div><div class="fs"></div><div class="v"></div><div class="t"><h1>__TITOLO__</h1><div class="c"></div><div class="e"></div><div class="b"><i></i></div><div class="p"><span class="q">Carico il gioco</span><span class="n">0%</span></div></div></div>
+__PACCHI____PARTENZA__<script src="gioco.js"></script></body></html>

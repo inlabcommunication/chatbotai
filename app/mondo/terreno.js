@@ -36,10 +36,14 @@ export async function creaTerreno() {
     origine: id => [X0 + (id % NC) * LATO, Z0 + Math.floor(id / NC) * LATO], geometria, triangoli, RIAL
   };
   // --- mappe dei tipi di suolo, fatte quando servono
+  // all'avvio si gira tutto il paese piu' volte: le mappe gia' fatte si tengono arrotolate (righe di punti uguali) e si srotolano, invece di rifarle da capo. Cominciato il gioco si buttano
+  let stretti = new Map(); T.finitoAvvio = () => { stretti = null; };
+  function stringi(m) { let n = 0; for (let i = 1; i < m.length; i++) if (m[i] !== m[i - 1]) n++; const fine = new Uint32Array(n + 1), v = new Uint8Array(n + 1); let k = 0; for (let i = 1; i < m.length; i++) if (m[i] !== m[i - 1]) { fine[k] = i; v[k++] = m[i - 1]; } fine[k] = m.length; v[k] = m[m.length - 1]; return { fine, v }; }
+  function allarga({ fine, v }) { const m = new Uint8Array(NR * NR); let da = 0; for (let k = 0; k < v.length; k++) { if (v[k]) m.fill(v[k], da, fine[k]); da = fine[k]; } return m; }
   const mappe = new Map(); let ultimoId = -1, ultima = null;
   function indice(x, z) {
     const cx = Math.floor((x - X0) / LATO), cz = Math.floor((z - Z0) / LATO); if (cx < 0 || cz < 0 || cx >= NC || cz >= M.nr) return 0; const id = cz * NC + cx;
-    if (id !== ultimoId) { ultimoId = id; ultima = mappe.get(id); if (ultima === undefined) { ultima = raster(id); mappe.set(id, ultima); if (mappe.size > 90) mappe.delete(mappe.keys().next().value); } }
+    if (id !== ultimoId) { ultimoId = id; ultima = mappe.get(id); if (ultima === undefined) { ultima = stretti?.has(id) ? allarga(stretti.get(id)) : raster(id); mappe.set(id, ultima); if (mappe.size > 90) { const v = mappe.keys().next().value, m = mappe.get(v); if (m && stretti && !stretti.has(v)) stretti.set(v, stringi(m)); mappe.delete(v); } } }
     if (!ultima) return 0; const px = ((x - X0) - cx * LATO) / PX | 0, pz = ((z - Z0) - cz * LATO) / PX | 0; return ultima[pz * NR + px];
   }
   const sciolti = new Map();
@@ -53,7 +57,11 @@ export async function creaTerreno() {
     for (const [k, s, n] of p.fasce) { if (k === BO || k === NA) continue; for (let t = s; t < s + n; t += 3) {
       const a = ix[t], b = ix[t + 1], c = ix[t + 2], ax = x[a] / PX, az = z[a] / PX, bx = x[b] / PX, bz = z[b] / PX, cx = x[c] / PX, cz = z[c] / PX, x0 = Math.max(0, Math.floor(Math.min(ax, bx, cx))), x1 = Math.min(NR - 1, Math.ceil(Math.max(ax, bx, cx))), z0 = Math.max(0, Math.floor(Math.min(az, bz, cz))), z1 = Math.min(NR - 1, Math.ceil(Math.max(az, bz, cz)));
       const D = (bx - ax) * (cz - az) - (bz - az) * (cx - ax); if (Math.abs(D) < 1e-9) continue; const s1 = D > 0 ? 1 : -1;
-      for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) { const X = i + .5, Z = j + .5; if (s1 * ((bx - ax) * (Z - az) - (bz - az) * (X - ax)) >= -.01 && s1 * ((cx - bx) * (Z - bz) - (cz - bz) * (X - bx)) >= -.01 && s1 * ((ax - cx) * (Z - cz) - (az - cz) * (X - cx)) >= -.01) m[j * NR + i] = (k === AS && inToppa(x0p + i * PX, z0p + j * PX) ? BA : k) + 1; }
+      // per ogni riga si calcola dove comincia e dove finisce il triangolo (con un punto di margine), e solo li' si guarda: stesso risultato, molto meno lavoro
+      const u0 = s1 * (bz - az), u1_ = s1 * (cz - bz), u2 = s1 * (az - cz), toppe = k === AS;
+      for (let j = z0; j <= z1; j++) { const Z = j + .5, w0 = s1 * (bx - ax) * (Z - az), w1 = s1 * (cx - bx) * (Z - bz), w2 = s1 * (ax - cx) * (Z - cz); let lo = x0, hi = x1;
+        if (u0 > 1e-9) hi = Math.min(hi, Math.ceil(ax + (w0 + .01) / u0)); else if (u0 < -1e-9) lo = Math.max(lo, Math.floor(ax + (w0 + .01) / u0) - 1); if (u1_ > 1e-9) hi = Math.min(hi, Math.ceil(bx + (w1 + .01) / u1_)); else if (u1_ < -1e-9) lo = Math.max(lo, Math.floor(bx + (w1 + .01) / u1_) - 1); if (u2 > 1e-9) hi = Math.min(hi, Math.ceil(cx + (w2 + .01) / u2)); else if (u2 < -1e-9) lo = Math.max(lo, Math.floor(cx + (w2 + .01) / u2) - 1);
+        for (let i = lo; i <= hi; i++) { const X = i + .5; if (s1 * ((bx - ax) * (Z - az) - (bz - az) * (X - ax)) >= -.01 && s1 * ((cx - bx) * (Z - bz) - (cz - bz) * (X - bx)) >= -.01 && s1 * ((ax - cx) * (Z - cz) - (az - cz) * (X - cx)) >= -.01) m[j * NR + i] = (toppe && inToppa(x0p + i * PX, z0p + j * PX) ? BA : k) + 1; } }
     } } return m;
   }
   // pesi della terra di campagna in ogni nodo della maglia: [terra rossa, roccia, erba, terra chiara/ghiaia]; il resto e' erba secca

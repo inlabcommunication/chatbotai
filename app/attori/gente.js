@@ -9,7 +9,7 @@ export async function creaGente(G) {
   M.dopo = (t, f) => attese.push([M.ora + t, f]); M.oggetto = n => { const s = mano?.scena.getObjectByName(n); return s ? s.clone() : null; };
   // ---------- corpi: si riusano invece di rifarli
   const prende = async n => { if (!modelli.has(n)) modelli.set(n, await modello('persone/' + n)); return modelli.get(n); };
-  const pochi = G.q.nome === 'bassa' ? 9 : NOMI.length; await Promise.all(NOMI.slice(0, 6).map(prende)); modello('arredo/mano').then(m => { mano = m; }).catch(() => { }); (async () => { for (const n of NOMI.slice(6, pochi)) await prende(n).catch(() => { }); })();
+  const pochi = G.q.nome === 'bassa' ? 9 : NOMI.length; await Promise.all(NOMI.slice(0, 4).map(prende)); modello('arredo/mano').then(m => { mano = m; }).catch(() => { }); (async () => { for (const n of NOMI.slice(4, pochi)) await prende(n).catch(() => { }); })();
   const tintaLibera = (l, n, k, x, z) => { let t = uno(l); for (let i = 0; i < 6 && M.tutti.some(p => p.nomeP === n && p.persona.tinte?.[k] === t && Math.hypot(p.pos.x - x, p.pos.z - z) < 30); i++) t = uno(l); return t; };
   function corpo(filtro, x, z) {
     const L = [...modelli.keys()].filter(n => NOMI.includes(n) && (!filtro || filtro(n))); let n = null, m = 1e9; for (const k of L.length ? L : ['uomo03']) { let c = rnd() * 1.6; for (const p of M.tutti) if (p.nomeP === k) c += 1 + 9 / (1 + Math.hypot(p.pos.x - x, p.pos.z - z) * .35); if (c < m) { m = c; n = k; } }
