@@ -20,7 +20,7 @@ function stazione(G) {
   return { g: U, x, z, y, r, W, neon };
 }
 export async function creaGarage(G) {
-  const S = G.stato, P = G.giocatore, bus = G.bus, I = inviti(G), dico = t => bus.di('avviso', t), schede = G.veicoli.S, Z = stazione(G); G.oggettiSmarriti ||= G.aggiungi(creaOggetti(G)); G.porteCampo ||= G.aggiungi(creaPorte(G)); let t = 0, tSimbolo = 1.5, occupato = false, barra = null, avvisato = null; const segnate = new Map(), stato = () => G.stato;
+  const S = G.stato, P = G.giocatore, bus = G.bus, I = inviti(G), dico = t => bus.di('avviso', t), schede = G.veicoli.S, Z = stazione(G); G.oggettiSmarriti ||= G.aggiungi(creaOggetti(G)); G.porteCampo ||= G.aggiungi(creaPorte(G)); let t = 0, tSimbolo = .05, occupato = false, barra = null, avvisato = null; const segnate = new Map(), stato = () => G.stato;
   const officina = (() => { const L = G.citta.locali?.diram; if (!L) return null; const v = G.rete.vicina(L.davanti.x, L.davanti.z, 5, a => a.c >= 3.6) || G.rete.vicina(L.davanti.x, L.davanti.z, 9); return { L, x: v?.x ?? L.davanti.x, z: v?.z ?? L.davanti.z }; })();
   const R = {
     vendita: LISTINO.filter(([m]) => schede[m]).map(([modello, prezzo, testo]) => ({ modello, nome: schede[modello].nome, prezzo, testo, tinte: schede[modello].tinte || [] })),

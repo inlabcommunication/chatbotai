@@ -40,7 +40,7 @@ export async function creaHud(G) {
   // ---- eventi del gioco
   su('obiettivo', o => { H.obiettivo(o?.testo, o); }); su('aiuto', a => { if (a?.invito) { H.interazione(a.invito); tInv = a.tempo || 1.4; } else H.aiuto(a?.testo ?? a, a?.tempo); }); su('avviso', t => H.notifica({ testo: t?.testo ?? t })); su('notifica', n => H.notifica(n)); su('salvato', () => H.notifica({ testo: 'Partita salvata', icona: 'salva', tempo: 2.2 }));
   su('ricercato', r => { const l = r?.livello ?? 0; if (l > stelle && !stelle) H.notifica({ titolo: 'Sei ricercato', testo: 'I carabinieri ti stanno cercando.', icona: 'sirena' }); H.stelle(l, r?.cerca); }); su('ferito', f => { ferita = Math.min(1, ferita + .25 + (f?.d || 5) / 45); });
-  su('ko', () => H.banner('K.O.', 'Ti portano in ospedale', 'rosso', 4.5)); su('arrestato', () => H.banner('Arrestato', 'Finisci in caserma', 'blu', 4.5));
+  su('ko', () => H.banner('K.O.', 'Stanno venendo ad aiutarti', 'rosso', 4.5)); su('arrestato', () => H.banner('Arrestato', 'I Carabinieri ti portano via', 'blu', 4.5));
   su('missione', m => { if (!m) return; if (m.fase === 'riuscita') H.banner('Missione compiuta', m.nome || '', 'oro', 5); else if (m.fase === 'fallita') H.banner('Missione fallita', m.perche || m.nome || '', 'rosso', 4.5); else if (m.fase === 'inizio' && m.nome) H.banner(m.nome, m.sotto || '', 'bianco', 3.2); });
   su('soldi', s => { if (!s?.delta) return; const p = s.delta > 0; eDelta.className = 'delta'; void eDelta.offsetWidth; eDelta.className = 'delta ' + (p ? 'su' : 'giu'); eDelta.innerHTML = (p ? '+' : '−') + euro(Math.abs(s.delta)) + (s.perche ? `<small>${sicuro(s.perche)}</small>` : ''); });
   let daZona = false; su('zona', z => { if (z?._hud) return; daZona = true; nome(z?.via || '', z?.luogo || ''); });

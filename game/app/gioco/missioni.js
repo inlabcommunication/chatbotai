@@ -1,5 +1,5 @@
 // Chi manda avanti la storia: un capitolo alla volta, gioco libero sempre possibile, punti di controllo, telefonate, premi. La trama sta in capitoli.js.
-import { CAPITOLI } from './capitoli.js'; import { Annullata, Fallita, Regia } from './regia.js'; import { creaSegnali } from './segnali.js'; import { leggi } from './salvataggio.js'; import { parla, scegli, testo, buio } from './aiuti.js'; import { inviti } from './inviti.js'; import { posto, strada } from './luoghi.js';
+import { CAPITOLI } from './capitoli.js'; import { Annullata, Fallita, Regia } from './regia.js'; import { creaSegnali } from './segnali.js'; import { leggi } from './salvataggio.js'; import { parla, scegli, testo, buio } from './aiuti.js'; import { inviti } from './inviti.js'; import { posto, puntoLibero, strada } from './luoghi.js';
 export async function creaMissioni(G) {
   const s = () => G.stato, I = inviti(G), resti = []; let S = null, attesa = null, corre = 0, tResti = 0, inChiamata = false;
   const M = { G, CAPITOLI, segnali: creaSegnali(G), prova: null, attori: new Set(), passo: 0, titolo: '', obiettivo: '', fallita: false, attiva: false };
@@ -54,7 +54,10 @@ export async function creaMissioni(G) {
   // ---------- inizio partita
   M.inizia = ({ modo } = {}) => { M.ferma(); const X = s(); X.ospite = modo === 'ospite'; if (modo === 'nuova' || modo === 'ospite') { X.missione = 0; X.tappa = 0; X.amica = null; X.memoria = {}; } else if (X.missione === undefined) Object.assign(X, leggi() || {}); X.missione ||= 0; X.tappa ||= 0; X.memoria ||= {}; X.look ||= {}; const giro = ++corre; if (!X.missione && !X.tappa) calma(M.prova ? .1 : 1).then(() => giro === corre && gioca(0, 0, giro)); else prossimo(X.tappa ? 4 : 25); };
   const su = [G.bus.su('inizia', d => M.inizia(d || {})), G.bus.su('ko', () => S && S.fallisci('Sei finit{o|a} a terra'.replace('{o|a}', testo(G, '{o|a}')))), G.bus.su('arrestato', () => S && S.fallisci('Ti hanno arrestat' + testo(G, '{o|a}')))];
+  /** se salendo o scendendo da un'auto l'animazione viene interrotta, il giocatore resterebbe bloccato: dopo 9 secondi torna in piedi li accanto */
+  let tFermo = 0; const sblocca = dt => { const P = G.giocatore; if (!/^(entra2?|ruba|esce)$/.test(P.stato)) { tFermo = 0; return; } if ((tFermo += dt) < 9) return; tFermo = 0; console.warn('sbloccato', P.stato, P.persona.azione?.nome, P.legato?.v?.danni); (M.sbloccati ||= []).push(P.stato); const v = P.legato?.v; if (v && v.occupante === P) v.occupante = null; P.legato = P.fila = P.scende = null; P.stato = 'piedi'; P.persona.smetti(.1); const q = puntoLibero(G, P.pos.x, P.pos.z) || P.pos; P.metti(q.x, q.z, P.r); };
   M.aggiorna = dt => {
+    sblocca(dt);
     if (attesa && libero() && (attesa.t -= dt) <= 0) { const a = attesa; attesa = null; a.ok(); }
     if (S) { for (const a of S.attori.values()) M.attori.add(a); S.aggiorna(dt); } for (const r of resti) if (r.a) { r.t += dt; r.a.aggiorna(dt, false); if (r.t > 6 && r.a.stato === 'fermo' && !r.a.ko && !r.a.auto && !r.a.legato && r.via !== true) { r.via = true; const n = G.rete.nodi[Math.floor(r.t * 977 + resti.length * 31) % G.rete.nodi.length]; if (n && Math.hypot(n.x - r.a.pos.x, n.z - r.a.pos.z) < 900) r.a.vai({ x: n.x, z: n.z }, { passo: 1.5 }); } }
     M.segnali.aggiorna(dt); if ((tResti -= dt) < 0) { tResti = 1; sgombra(); }

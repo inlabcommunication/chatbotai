@@ -1,0 +1,66 @@
+[
+ {
+  "nome": "Facciate dei sei locali e stazione di servizio: vetrine, merce, arredi, insegne provvisorie",
+  "autore": "Fatto per questo gioco",
+  "licenza": "nostro",
+  "url": "",
+  "modifiche": "modellate con strumenti/blender/locali_*.mjs; le insegne non riproducono i marchi veri",
+  "file": "risorse/luoghi/{mixo,capone,arteoro,sublime,diram,paresteta,benzina}.json"
+ },
+ {
+  "nome": "Trame di legno, pietra, marmo, cemento e lamiera; foglie",
+  "autore": "vedi crediti/materiali.json e crediti/arredo.json",
+  "licenza": "vedi crediti/materiali.json e crediti/arredo.json",
+  "url": "",
+  "modifiche": "ridotte, schiarite, unite in un'immagine sola per locale",
+  "file": "risorse/luoghi/{mixo,capone,arteoro,sublime,diram,paresteta,benzina}.json"
+ },
+ {
+  "nome": "Montserrat (carattere, insegne e cartelli)",
+  "autore": "Julieta Ulanovsky e altri",
+  "licenza": "OFL 1.1",
+  "url": "https://fonts.google.com/specimen/Montserrat",
+  "modifiche": "lettere trasformate in rilievo o disegnate nelle immagini",
+  "file": "risorse/luoghi/{mixo,capone,diram,paresteta,benzina}.json"
+ },
+ {
+  "nome": "Cinzel (carattere, insegne e cartelli)",
+  "autore": "Natanael Gama",
+  "licenza": "OFL 1.1",
+  "url": "https://fonts.google.com/specimen/Cinzel",
+  "modifiche": "lettere trasformate in rilievo o disegnate nelle immagini",
+  "file": "risorse/luoghi/arteoro.json"
+ },
+ {
+  "nome": "Cormorant Garamond (carattere, insegne e cartelli)",
+  "autore": "Christian Thalmann",
+  "licenza": "OFL 1.1",
+  "url": "https://fonts.google.com/specimen/Cormorant+Garamond",
+  "modifiche": "lettere trasformate in rilievo o disegnate nelle immagini",
+  "file": "risorse/luoghi/mixo.json"
+ },
+ {
+  "nome": "Parisienne (carattere, insegne e cartelli)",
+  "autore": "Astigmatic",
+  "licenza": "OFL 1.1",
+  "url": "https://fonts.google.com/specimen/Parisienne",
+  "modifiche": "lettere trasformate in rilievo o disegnate nelle immagini",
+  "file": "risorse/luoghi/mixo.json"
+ },
+ {
+  "nome": "Playfair Display (carattere, insegne e cartelli)",
+  "autore": "Claus Eggers Sørensen",
+  "licenza": "OFL 1.1",
+  "url": "https://fonts.google.com/specimen/Playfair+Display",
+  "modifiche": "lettere trasformate in rilievo o disegnate nelle immagini",
+  "file": "risorse/luoghi/sublime.json"
+ },
+ {
+  "nome": "Great Vibes (carattere, insegne e cartelli)",
+  "autore": "Robert Leuschke (TypeSETit)",
+  "licenza": "OFL 1.1",
+  "url": "https://fonts.google.com/specimen/Great+Vibes",
+  "modifiche": "lettere trasformate in rilievo o disegnate nelle immagini",
+  "file": "risorse/luoghi/sublime.json"
+ }
+]

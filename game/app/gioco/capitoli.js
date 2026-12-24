@@ -5,7 +5,7 @@
 import { posto, puntoLibero, strada } from './luoghi.js';
 const BLU = '#0d3f8f';
 /** l'auto blu di Nico: e' della storia finche' non viene regalata, poi e' quella del giocatore, ovunque l'abbia lasciata */
-async function autoBlu(S, dove) { const tue = S.G.veicoli.tutti.find(v => v.prima && !v.morta); if (tue && Math.hypot(tue.pos.x - S.P.pos.x, tue.pos.z - S.P.pos.z) < 150) return tue; return S.auto('blu', 'utilitaria', dove, { tinta: BLU }); }
+async function autoBlu(S, dove) { const tue = S.G.veicoli.tutti.find(v => v.prima && !v.morta && v.danni < .7); if (tue && Math.hypot(tue.pos.x - S.P.pos.x, tue.pos.z - S.P.pos.z) < 150) return tue; return S.auto('blu', 'utilitaria', dove, { tinta: BLU }); }
 /** da queste parti o a casa: la persona speciale, oppure Giulia se si e' rimasti amici */
 const speciale = S => S.G.stato.amica || S.mem.festeggiata || 'Giulia', lei = n => n !== 'Luca';
 
