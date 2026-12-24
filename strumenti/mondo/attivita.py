@@ -30,10 +30,13 @@ def ancore():
         for n,s in sorted(G)+[a for a in A if a[0]>1]:
             if all((n-m)*(s-v)>0 for m,v in B if m==1 or f or m%2==n%2): B.append((n,s))
         CIVICI[via]=(capo,sorted(B),k,f)
+# il punto cade su una casa il cui muro giusto non e' segnato come 'su strada' nella pianta (piazzali, palazzine nel verde): per questi vale il muro piu' vicino al punto
+SUL_PUNTO={'CHIOCCIOLA CAFFÈ','TEKNÈ','STUDIO DENTISTICO SERGIO','ENJOY FITNESS','AUTOFFICINA MEG','NEW LINE',"L'ANTICO FORNO"}
 def metri(via,n,ln):
     """metri dal capo della via: il posto del numero fra quelli del suo lato, su tutto il tratto dove ci sono case; i punti sicuri tirano la misura"""
     _,A,k,fila=CIVICI[via]; L=[x for x in NUM.get(via) or range(1,31) if fila or x%2==n%2]; r=lambda n:sum(x<n for x in L)+.5; sl=-1 if fila or n%2 else 1; E=[]
     for w in M:
+        if not w['strada']: continue
         m=P(w['a'][0]+w['dx']*w['L']/2,w['a'][1]+w['dz']*w['L']/2)
         if ln.distance(m)>14: continue
         s=ln.project(m); q=ln.interpolate(s); a,b=ln.interpolate(max(0,s-1)),ln.interpolate(min(ln.length,s+1)); cr=(b.x-a.x)*(m.y-a.y)-(b.y-a.y)*(m.x-a.x)
@@ -58,12 +61,12 @@ for u in D['case']:
     if any(l.contains(Polygon(u['p']).centroid) for l in LU): continue
     n=len(u['p'])
     for j in range(n):
-        if u['k'][j]!=3: continue
+        if u['k'][j] not in (2,3): continue
         a,b=u['p'][j],u['p'][(j+1)%n]
         if u['giro']>0: a,b=b,a
         L=math.dist(a,b)
         if L<2.3: continue
-        dx,dz=(b[0]-a[0])/L,(b[1]-a[1])/L; M.append(dict(u=u,j=j,a=a,dx=dx,dz=dz,nx=-dz,nz=dx,L=L,pieno=[]))
+        dx,dz=(b[0]-a[0])/L,(b[1]-a[1])/L; M.append(dict(u=u,j=j,a=a,dx=dx,dz=dz,nx=-dz,nz=dx,L=L,pieno=[],strada=u['k'][j]==3))
 LARGO={'supermercato':5.6,'officina':5.6,'fai_da_te':4.6,'arredo':4.6,'ristorante':4.4,'bar':4.4,'negozio':4.4,'banca':4.4,'macelleria':4.4,'poste':4.4,'palestra':4.4}
 def cerca(r,libera=False):
     tipo=r['tipo']; largo={'LA STREGA':7.6}.get(r['insegna']) or LARGO.get(tipo,3.2 if tipo!='alloggio' else 1.8); via=r['via']; n=int(''.join(c for c in r['civico'].split('/')[0] if c.isdigit()) or 0); q=None; lato=0; ln=None
@@ -75,6 +78,7 @@ def cerca(r,libera=False):
     elif ln is None and via in g: ln=min((l for l in g[via]),key=lambda l:l.distance(q))
     B=None
     for w in M:
+        if not (w['strada'] or r['insegna'] in SUL_PUNTO): continue
         libero=[]; t=.25
         for x0,x1 in sorted(w['pieno'])+[(w['L']-.25+.15,0)]: libero.append((t,x0-.15)); t=x1+.15
         for x0,x1 in libero:
@@ -98,7 +102,7 @@ def cerca(r,libera=False):
 out=[]; 
 ancore()
 for r in sorted(RIGHE,key=lambda r:(not r['sicuro'],not r['punto'],r['tipo'] not in LARGO)):
-    B=cerca(r)
+    B=cerca(r,r['insegna'] in SUL_PUNTO)
     if r['sicuro'] and (not B or B[0]>22): B=min((b for b in (B,cerca(r,True)) if b),key=lambda b:b[0],default=None)   # il punto vale piu' del nome della via
     if not B: print('SENZA POSTO',r['insegna'],r['via'],r['civico']); continue
     c,w,x,l,m=B; w['pieno'].append((x-l/2,x+l/2)); out.append(dict(n=r['insegna'],t=r['tipo'],s=r['sotto'],civ=r['civico'],via=r['via'],casa=w['u']['id'],muro=w['j'],x=round(x,2),l=round(l,2),p=[round(m.x+w['nx'],1),round(m.y+w['nz'],1)],r=round(math.atan2(w['nx'],w['nz']),3)))
