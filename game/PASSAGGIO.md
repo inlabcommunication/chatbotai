@@ -3,11 +3,11 @@
 Per chi riprende il lavoro in un'altra chat. Leggi questo file per primo, poi `PROGETTO.md` (come è fatto il gioco, regole, formato delle schede) e `RAPPORTO.md` (cosa c'è, cosa è provato, cosa è provvisorio). Situazione al 24 dicembre 2026.
 
 ## 1. Dove sta tutto
-- Il gioco è tutto nella cartella dove sta questo file (quella con `package.json`): i comandi si lanciano da lì.
-- È nato nel repository `inlabcommunication/chatbotai`, ramo `claude/brave-newton-2a3c8p`, cartella `game/`, insieme a un'altra app dell'utente che non va toccata. Il 24 dicembre 2026 l'utente ha deciso di creare **un repository solo per il gioco**: se stai leggendo questo file lì, quella è la copia buona e il vecchio ramo resta solo come riserva.
-- L'utente carica il gioco dal sito di GitHub in tre file `gta-palagianello-1di3.zip`, `2di3`, `3di3`. Se ci sono ancora: aprili tutti nella cartella principale, controlla che il gioco si costruisca, cancella gli zip e salva su GitHub.
-- Mai mettere nel repository password, chiavi, dati personali, nomi di titolari senza il loro consenso. Le foto dell'utente solo se lo chiede lui e solo se il repository è privato.
-- Ultima versione consegnata all'utente: commit `e61a526` del vecchio repository (schermo nero, retromarcia, telefono più grande). Tutto quello che c'è dopo è il "paese vero": **non ancora consegnato e non ancora riprovato per intero**.
+- Codice: repository GitHub **`inlabcommunication/gta-palagianello`** (fino al 24 dicembre 2026 si chiamava `chatbotai`), ramo **`claude/brave-newton-2a3c8p`**, cartella `game/`. Su `main` il gioco nuovo non c'è: parti sempre dal ramo. I comandi di questa guida si lanciano dalla cartella del gioco, quella con `package.json` e questo file.
+- Il resto del repository (`api/`, `src/`, `vercel.json`, `firestore.rules`) è un'altra app dell'utente, in linea su Vercel: non toccarla.
+- **Il repository è pubblico**: mai metterci foto dell'utente, dati personali, password, chiavi, nomi di titolari senza il loro consenso.
+- La cartella `game/` funziona anche da sola: se l'utente vuole un repository solo per il gioco basta copiarla (dal sito di GitHub si caricano al massimo 100 file per volta e 25 MB per file; i file del gioco sono circa 740).
+- Ultima versione consegnata all'utente: commit `e61a526` (schermo nero, retromarcia, telefono più grande). Tutto quello che c'è dopo è il "paese vero": **non ancora consegnato e non ancora riprovato per intero**.
 - Il gioco si prova in una pagina privata (artifact) dell'account che l'ha creata. Da un altro account quella pagina non si può aggiornare: se ne crea una nuova (punto 8).
 
 ## 2. Con chi lavori
