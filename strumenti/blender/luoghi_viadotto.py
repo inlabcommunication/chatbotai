@@ -1,4 +1,5 @@
 # Ponte di Santo Stefano: vecchio viadotto ferroviario in pietra, 7 arcate, oggi passeggiata. Coordinate mondo; y=0 = piano del camminamento.
+# Dopo averlo ricostruito: node strumenti/ritocca_viadotto.mjs (lo adagia sulle due strade)
 import sys; sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 from luoghi_base import *
 ORI=(-360,-198.4); LG=2.75   # mezza larghezza
