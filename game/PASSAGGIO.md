@@ -3,7 +3,7 @@
 Per chi riprende il lavoro in un'altra chat. Leggi questo file per primo, poi `PROGETTO.md` (come è fatto il gioco, regole, formato delle schede) e `RAPPORTO.md` (cosa c'è, cosa è provato, cosa è provvisorio). Situazione al 24 dicembre 2026.
 
 ## 1. Dove sta tutto
-- Codice: repository GitHub **`inlabcommunication/chatbotai`** (l'utente vuole chiamarlo `gta-palagianello`: se quel nome esiste, usa quello), ramo **`claude/brave-newton-2a3c8p`**, cartella `game/`. Su `main` il gioco nuovo non c'è: parti sempre dal ramo. I comandi di questa guida si lanciano dalla cartella del gioco, quella con `package.json` e questo file.
+- Codice: repository GitHub **`inlabcommunication/gta-palagianello1`** (fino al 24 dicembre 2026 si chiamava `chatbotai`: il vecchio nome rimanda da solo al nuovo), ramo **`claude/brave-newton-2a3c8p`**, cartella `game/`. Su `main` il gioco nuovo non c'è: parti sempre dal ramo. I comandi di questa guida si lanciano dalla cartella del gioco, quella con `package.json` e questo file.
 - Il resto del repository (`api/`, `src/`, `vercel.json`, `firestore.rules`) è un'altra app dell'utente, in linea su Vercel: non toccarla.
 - **Il repository è pubblico**: mai metterci foto dell'utente, dati personali, password, chiavi, nomi di titolari senza il loro consenso.
 - La cartella `game/` funziona anche da sola: se l'utente vuole un repository solo per il gioco basta copiarla (dal sito di GitHub si caricano al massimo 100 file per volta e 25 MB per file; i file del gioco sono circa 740).
@@ -43,6 +43,9 @@ Installa le librerie, crea il Python (`/tmp/gta/ov/bin/python`: numpy, scipy, sh
 | Unire immagini | `strumenti/aiuti/griglia.py`, `strumenti/aiuti/pila.py` |
 
 Al massimo 3 browser di prova insieme (c'è una coda automatica).
+
+### Cosa stavo facendo quando il lavoro è passato di mano
+Stavo rifacendo **le vie del paese casa per casa** guardando le foto dell'utente. Avevo appena finito di misurare le foto (tarature) e stavo cominciando a scrivere le schede delle case, partendo dalla piazza del Mixò. Tutto il resto del "paese vero" (chiese, castello, municipio, stadio, facciate dei negozi clienti, materiali, alberi, oggetti) è già fatto. Il prossimo passo è quindi il punto 1 di "Da fare" qui sotto.
 
 ## 5. Il paese vero: a che punto è
 **Fatto**
