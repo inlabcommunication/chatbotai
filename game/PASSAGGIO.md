@@ -53,7 +53,7 @@ Stavo rifacendo **le vie del paese casa per casa** guardando le foto dell'utente
 - Facciate di VisionOttica Capone, Arte Oro e Mixò (`mixo` + `mixo2`) rifatte dalle foto e raggiungibili a piedi.
 - 7 materiali nuovi (lastre, masselli, mattoncini, cubetti, conci, mattoni, piastre), 30 oggetti di strada, 12 specie di alberi, 34 moduli di facciata.
 - Case non descritte: colori giusti per zona del paese. Asfalto vecchio e rattoppato. Viadotto della ferrovia su Corso Gramsci alla sua altezza vera. Gradini e scalinate si salgono. Nomi nuovi sulla mappa.
-- Taratura di 67 foto in `strumenti/prove/tarature/`.
+- Taratura di 67 foto in `strumenti/prove/tarature/`. Mancano 36 foto: 15, 16, 20, 21, 22, 28, 30, 31, 32, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 70, 71, 72, 73, 74, 78, 80, 81, 82, 92, 93, 94, 95, 96, 97, 106, 109. Tarata vuol dire solo misurata: anche le case di quelle 67 foto sono da scrivere.
 
 **Da fare**
 1. **Le vie, casa per casa.** I file `app/mondo/veri/zona-*.js` sono quasi vuoti: `zona-c` ed `zona-e` hanno solo una prova (quella di `zona-e` è fatta male, va rifatta), `zona-f` poche righe, gli altri niente. Quello che si vede in ogni foto, zona per zona, con regole e metodo, è scritto in **`strumenti/lavoro/zone.js`**. È anche un flusso di squadre pronto da lanciare (con `args: {gioco: 'percorso della cartella'}`), ma nove squadre insieme consumano moltissimo: meglio una o due zone alla volta. Ordine consigliato: C (piazza del Mixò, il gioco comincia lì), B (Corso Repubblica), A (Piazza De Gasperi), E ed E2 (Corso Gramsci), poi F, I, G/L, D/H.
