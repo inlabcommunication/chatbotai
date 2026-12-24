@@ -45,7 +45,7 @@ Installa le librerie, crea il Python (`/tmp/gta/ov/bin/python`: numpy, scipy, sh
 Al massimo 3 browser di prova insieme (c'è una coda automatica).
 
 ### Cosa stavo facendo quando il lavoro è passato di mano
-Stavo rifacendo **le vie del paese casa per casa** guardando le foto dell'utente. Avevo appena finito di misurare le foto (tarature) e stavo cominciando a scrivere le schede delle case, partendo dalla piazza del Mixò. Tutto il resto del "paese vero" (chiese, castello, municipio, stadio, facciate dei negozi clienti, materiali, alberi, oggetti) è già fatto. Il prossimo passo è quindi il punto 1 di "Da fare" qui sotto.
+Stavo rifacendo **le vie del paese casa per casa** guardando le foto dell'utente. Avevo misurato 67 foto su 103 (tarature) e stavo cominciando a scrivere le schede delle case, partendo dalla piazza del Mixò: quasi nessuna casa è ancora scritta. Tutto il resto del "paese vero" (chiese, castello, municipio, stadio, facciate dei negozi clienti, materiali, alberi, oggetti) è già fatto. Il prossimo passo è quindi il punto 1 di "Da fare" qui sotto.
 
 ## 5. Il paese vero: a che punto è
 **Fatto**
