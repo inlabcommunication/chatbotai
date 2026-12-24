@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 const cl = THREE.MathUtils.clamp, _t = new THREE.Vector3(), _d = new THREE.Vector3(), PI2 = Math.PI * 2, giro = a => Math.atan2(Math.sin(a), Math.cos(a));
 export function creaCamera(G) {
-  const cam = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, .12, 5200), V = { cam, yaw: Math.PI, pitch: .12, dist: 3.6, distV: 3.6, vista: 0, scossa: 0, centro: new THREE.Vector3(), scena: null, fov: 62, lib: 0, spalla: .32, attesa: 0, L: 3.3, stacco: new THREE.Vector3(), nasconde: false }; let primo = true, prima = null;
+  const cam = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, .12, 5200), V = { cam, yaw: Math.PI, pitch: .12, dist: 3.6, distV: 3.6, vista: 0, scossa: 0, centro: new THREE.Vector3(), scena: null, fov: 62, lib: 0, spalla: .32, attesa: 0, L: 3.3, stacco: new THREE.Vector3(), nasconde: false }; let primo = true, prima = null; const velati = new Set();
   /** quanto spazio libero c'e' in quella direzione: solidi, mezzi, terreno, chiome. I pali sottili e i tronchi non contano: ci si passa accanto */
   function spazio(x, y, z, dx, dy, dz, L, fine = true) {
     const U = G.citta.urti; let m = U.raggio3(x, y, z, dx, dy, dz, L, .17, .36); m = Math.min(m, G.veicoli?.raggio(x, y, z, dx, dy, dz, L) ?? 1e9); if (!fine) return m;
@@ -32,6 +32,8 @@ export function creaCamera(G) {
     let x, y, z; const pone = t => { x = bx + _d.x * t; y = by + _d.y * t; z = bz + _d.z * t; const h = G.T.altezza(x, z, by + .6) + .28; if (y < h) y = h; y = Math.min(y, tetto); }; pone(V.distV); const q = { x, z }; if (V.distV > vuole + .02 && U.respingi(q, .1, y - .1, y + .1, 0, 1) > 0) pone(V.distV = vuole); /* mai fermarsi dentro lo spessore di un muro */ q.x = x; q.z = z; if (U.respingi(q, .12, y - .1, y + .1, 0, 2) > 0 && Math.hypot(q.x - x, q.z - z) < .6) { x = q.x; z = q.z; } primo = false;
     // troppo vicina alla testa: il corpo non si disegna, altrimenti si vedrebbe da dentro
     { const g = P.persona?.g, t = Math.hypot(x - P.pos.x, y - P.pos.y - 1.55, z - P.pos.z), via = !auto && t < (V.nasconde ? .56 : .46); if (g && via !== V.nasconde) { V.nasconde = via; g.visible = !via; } }
+    // chi passa a un palmo dall'obiettivo si dirada, non riempie lo schermo
+    for (const p of G.gente?.tutti || []) { const w = p.persona?.velo; if (!w) continue; const d = p.pos ? Math.hypot(p.pos.x - x, p.pos.z - z) : 9, k = d < 1.25 && y > p.pos.y - .2 && y < p.pos.y + 2.2 ? cl((d - .5) / .7, 0, 1) : 1; if (k < 1 && (velati.has(p) || w.value > .98)) { velati.add(p); w.value = k; } else if (k >= 1 && velati.delete(p)) w.value = 1; }
     cam.position.set(x, y, z); if (V.scossa > .001) { const s = V.scossa, t = performance.now() / 1000; cam.position.x += Math.sin(t * 61) * s * .09; cam.position.y += Math.sin(t * 73 + 1) * s * .09; cam.position.z += Math.sin(t * 57 + 2) * s * .07; V.scossa *= Math.exp(-dt * 6); } _t.set(bx - _d.x * 4, by - _d.y * 4 + (auto ? .1 : 0), bz - _d.z * 4); cam.lookAt(_t); V.fov += (f - V.fov) * Math.min(1, dt * 4); if (Math.abs(cam.fov - V.fov) > .05) { cam.fov = V.fov; cam.updateProjectionMatrix(); } cam.updateMatrixWorld();
   };
   V.ridimensiona = () => { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }; return V;

@@ -3,7 +3,7 @@ import * as THREE from 'three'; import { applica } from '../motore/lucistrada.js
 import { BASE, progresso } from '../motore/caricatore.js';
 import { STRATI, LONTANO, S } from './strati.js';
 import { LATO } from './terreno.js';
-export const comuni = { uNotte: { value: 0 }, uTempo: { value: 0 } }; // valori condivisi da tutti i materiali del paese
+export const comuni = { uNotte: { value: 0 }, uTempo: { value: 0 }, uBagnato: { value: 0 }, tMappa: { value: null }, uRiq: { value: new THREE.Vector4(0, 0, 1, 1) } }; // valori condivisi da tutti i materiali del paese
 const TIPO = f => f.endsWith('png') ? 'png' : 'webp';
 function img(file) { return new Promise((ok, no) => { const d = globalThis.__PACCHI?.[file], i = new Image(); progresso.chiesti++; const f = () => { progresso.fatti++; progresso.ascolta.forEach(g => g(progresso)); }; i.onload = () => { f(); ok(i); }; i.onerror = () => { f(); progresso.errori.push('immagine ' + file); no(new Error('immagine ' + file)); }; i.src = d ? `data:image/${TIPO(file)};base64,${d}` : BASE.url + file; }); }
 function leggi(i, w, h, sx, sy, sw, sh) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(i, sx ?? 0, sy ?? 0, sw ?? i.naturalWidth, sh ?? i.naturalHeight, 0, 0, w, h); const d = x.getImageData(0, 0, w, h).data; c.width = c.height = 0; return d; }
@@ -26,7 +26,7 @@ attribute float strato; attribute vec4 tinta; attribute vec4 pesi; varying float
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 vStr=strato; vTin=tinta; vPes=pesi; vM=uv; vMondo=(modelMatrix*vec4(position,1.)).xyz;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-precision highp sampler2DArray; uniform sampler2DArray tC,tN; uniform sampler2D tP; uniform float uLato[${lati.length}]; uniform float uNotte; varying float vStr; varying vec4 vTin,vPes; varying vec2 vM; varying vec3 vMondo;
+precision highp sampler2DArray; uniform sampler2DArray tC,tN; uniform sampler2D tP; uniform float uLato[${lati.length}]; uniform sampler2D tMappa; uniform vec4 uRiq; uniform float uNotte,uBagnato; float gW=0.,gPz=0.; varying float vStr; varying vec4 vTin,vPes; varying vec2 vM; varying vec3 vMondo;
 vec3 gN; float gR; float nuvola(vec2 p){ return texture(tC,vec3(p,${S.cemento}.)).g; }
 void strato_(float s,vec2 uv,vec2 dx,vec2 dy,inout vec3 c,inout vec3 n,float w){ int i=int(s+.5); float l=1./uLato[i]; vec2 q=uv*l; c+=w*textureGrad(tC,vec3(q,s),dx*l,dy*l).rgb;
 #ifdef DETTAGLIO
@@ -41,7 +41,7 @@ vec3 piega(vec3 N,vec3 p,vec2 uv,vec3 m){ vec3 q0=dFdx(p),q1=dFdy(p); vec2 a=dFd
  if(vStr<-.5){ // campagna: piu materiali mescolati
   vec4 w=vPes; float m1=nuvola(vMondo.xz*.021),m2=nuvola(vMondo.zx*.11+.3); w*=.55+1.5*smoothstep(.35,.75,vec4(m1,m2,1.-m1,1.-m2)); w=pow(w,vec4(1.4)); float b=max(0.,.62-dot(w,vec4(1.))); float t=b+dot(w,vec4(1.)); w/=t; b/=t; vec2 q=vMondo.xz; dx=dFdx(q); dy=dFdy(q); 
   if(b>.03) strato_(${S.erba_secca}.,q,dx,dy,c,n,b); if(w.x>.03) strato_(${S.terra_rossa}.,q,dx,dy,c,n,w.x); if(w.y>.03) strato_(${S.roccia}.,q*.6,dx*.6,dy*.6,c,n,w.y); if(w.z>.03) strato_(${S.erba}.,q,dx,dy,c,n,w.z); if(w.w>.03) strato_(${S.terra}.,q,dx,dy,c,n,w.w);
-  float k=1./max(.2,(b>.03?b:0.)+(w.x>.03?w.x:0.)+(w.y>.03?w.y:0.)+(w.z>.03?w.z:0.)+(w.w>.03?w.w:0.)); c*=k; n*=k; c*=.72+.62*nuvola(q*.0063)*(.55+.9*m1); gN=n;
+  float k=1./max(.2,(b>.03?b:0.)+(w.x>.03?w.x:0.)+(w.y>.03?w.y:0.)+(w.z>.03?w.z:0.)+(w.w>.03?w.w:0.)); c*=k; n*=k; c*=.72+.62*nuvola(q*.0063)*(.55+.9*m1); { float lon=smoothstep(60.,210.,length(vViewPosition)); if(lon>.01){ vec3 mp=textureGrad(tMappa,(vMondo.xz-uRiq.xy)*uRiq.zw,dx*uRiq.zw,dy*uRiq.zw).rgb; c=mix(c,mp*(.62+.44*nuvola(q*.13)+.36*nuvola(q.yx*.037)),lon*.94); n.xy=mix(n.xy,vec2(.5),lon*.8); } } gN=n;
  } else {
   strato_(vStr,vM,dx,dy,c,n,1.); 
   if(vStr>${LONTANO - .5}){ acceso=vPes.y; }
@@ -50,11 +50,12 @@ vec3 piega(vec3 N,vec3 p,vec2 uv,vec3 m){ vec3 q0=dFdx(p),q1=dFdy(p); vec2 a=dFd
   else { float a=nuvola(vMondo.xz*.031),b=nuvola(vMondo.zx*.0097+.4); c*=vTin.rgb*1.275*(.62+.42*a+.34*b); if(vStr<${S.asfalto_rattoppato + .5}) c*=1.16; }
   gN=n;
  }
+ if(uBagnato>.01){ float su=smoothstep(.5,.85,dot(normalize(vNormal),(viewMatrix*vec4(0.,1.,0.,0.)).xyz)); float nn=texture(tP,vMondo.xz*.043).r*.6+nuvola(vMondo.zx*.017)*.5; gW=uBagnato*(vStr<-.5?su*.45:vStr>=0.&&vStr<${S.intonaco - .5}?su:su*.6); gPz=vStr>-.5&&vStr<${S.intonaco - .5}?gW*smoothstep(.46,.53,nn):0.; c*=1.-gW*.4-gPz*.2; }
  gR=clamp(gN.z,.05,1.); diffuseColor.rgb*=c; if(acceso>0.) totalAcceso=c*vec3(1.,.66,.34)*acceso*uNotte*3.2; }`)
       .replace('void main() {', 'vec3 totalAcceso=vec3(0.);\nvoid main() {')
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=roughness*gR;')
-      .replace('#include <normal_fragment_maps>', `{ vec2 u_=vStr<-.5?vMondo.xz:vM; vec3 m_=vec3(gN.x*2.-1.,-(gN.y*2.-1.),0.); m_.z=sqrt(max(.05,1.-dot(m_.xy,m_.xy))); normal=piega(normal,-vViewPosition,u_,m_); }`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=roughness*mix(gR,.34*gR+.1,gW); roughnessFactor=mix(roughnessFactor,.06,gPz);')
+      .replace('#include <normal_fragment_maps>', `{ vec2 u_=vStr<-.5?vMondo.xz:vM; vec3 m_=vec3(gN.x*2.-1.,-(gN.y*2.-1.),0.); m_.xy*=1.-gW*.35-gPz*.6; m_.z=sqrt(max(.05,1.-dot(m_.xy,m_.xy))); normal=piega(normal,-vViewPosition,u_,m_); }`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=totalAcceso;');
   };
-  m.customProgramCacheKey = () => 'paese' + (q.dettaglio ? 1 : 0); return m;
+  m.customProgramCacheKey = () => 'paese_o' + (q.dettaglio ? 1 : 0); return m;
 }

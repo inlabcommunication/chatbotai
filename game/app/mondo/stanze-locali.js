@@ -49,7 +49,7 @@ export const STANZE = {
     } },
   arteoro: { l: 6.4, p: 7.6, h: 3.1, porta: 1.7, luce: [0, .3], esp: 0.74, amb: .55, aperture: [{ lato: 'f', x: 1.7, w: 1.25, y: 0, h: 2.35, passa: 1 }, { lato: 'f', x: -1.25, w: 2.8, y: .8, h: 1.55 }],
     gente: [['T', 'ruolo-orafo', -.9, -1.75, 0, 'fermo'], ['c1', 'donna05', -1.0, .35, PI, 'fermo_donna']],
-    punti: { titolare: [-.9, -1.75, 0], banco: [.1, .05, PI], gioco: [1.35, -2.35, PI, [.42, 1.62, -2.0], [1.3, .98, -3.0], 40] },
+    punti: { titolare: [-.9, -1.75, 0], banco: [.1, .05, PI], gioco: [1.35, -2.35, PI, [2.6, 1.7, -1.6], [1.35, 1.05, -2.65], 44] },
     fa(S) {
       const m = A.MATERIALI(S), vel = S.M(null, { c: '#5a1f2c', r: .95 }); S.guscio({ pav: ['marmo', { c: '#e4d8c4', r: .28 }], muri: ['intonaco', { c: '#d8c3a0' }], zoccolo: ['legno', { c: '#4b2f20', r: .55 }], cornice: ['legno', { c: '#4b2f20', r: .55 }] }).infissi(null, '#5a3a26');
       const mostra = (n, w) => (S, y, i) => { const q = (n + i) % 3; if (q === 0) for (let k = 0; k < 3; k++) K.busto(S, (k - 1) * w * .3, y, 0, (k - 1) * -.15, ['#1f1a20', '#efe6da', '#5a1f2c'][(n + k) % 3], { g: k + n, arg: (k + n) % 3 === 0, grossa: k === 1 }); else if (q === 1) for (let k = 0; k < 4; k++) K.anelli(S, (k - 1.5) * w * .23, y, 0, 5, 4, ['#2b1c26', '#efe6da'][k % 2], n * 5 + k); else for (let k = 0; k < 5; k++) K.bracciale(S, (k - 2) * w * .18, y, (k % 2) * .08 - .04, (k + n) % 2); };
@@ -66,7 +66,7 @@ export const STANZE = {
     } },
   sublime: { l: 7, p: 8, h: 3.2, porta: 2.1, luce: [0, .3], esp: 0.62, amb: .7, aperture: [{ lato: 'f', x: 2.1, w: 1.3, y: 0, h: 2.4, passa: 1 }, { lato: 'f', x: -1.1, w: 3.6, y: .6, h: 1.85 }],
     gente: [['T', 'donna03', -.3, -1.6, 0, 'fermo_donna'], ['c1', 'donna06', -2.55, 1.32, 0, 'mangia_seduto'], ['c2', 'uomo01', .4, .55, PI, 'fermo_2']],
-    punti: { titolare: [-.3, -1.6, 0], banco: [1.2, .3, PI], gioco: [2.35, -1.75, PI, [1.35, 1.72, -1.15], [2.3, 1.0, -2.6], 42] },
+    punti: { titolare: [-.3, -1.6, 0], banco: [1.2, .3, PI], gioco: [2.35, -1.75, PI, [3.2, 1.7, -.95], [2.35, 1.08, -2.15], 46] },
     fa(S) {
       const m = A.MATERIALI(S), cio = S.M('legno', { c: '#5a3222', r: .5 }), cr = S.M(null, { c: '#f7ead2', r: .4 }), ros = S.M(null, { c: '#e9b8b0', r: .6 }); S.guscio({ pav: ['cementine', { r: .5, c: '#f0e2cc' }], muri: ['intonaco', { c: '#f6e6c8' }], soff: ['intonaco', { c: '#fffaf0' }], zoccolo: ['legno', { c: '#4a2a1c', r: .5 }], cornice: [null, { c: '#fdf6e6', r: .5 }] }).infissi(null, '#4a2a1c');
       for (const [a, b, r, w] of [[-3.47, 0, D, 7.8], [3.47, 0, -D, 7.8]]) { S.box(cio, a, .1, b, .03, .95, w, { ruotaUV: true, sm: 0 }); S.box(cio, a, 1.05, b, .06, .05, w); }
@@ -135,7 +135,7 @@ export const STANZE = {
     } },
   ristorante: { l: 11.6, p: 10, h: 3.7, porta: 3.6, luce: [0, 1], esp: 0.82, amb: .5, aperture: [{ lato: 'f', x: 3.6, w: 1.5, y: 0, h: 2.4, passa: 1, ante: 2 }, { lato: 'f', x: .4, w: 1.6, y: .85, h: 1.5 }, { lato: 'f', x: -3.2, w: 1.6, y: .85, h: 1.5 }], legno: '#6b4a32',
     gente: [['T', 'ruolo-chef', -3.05, -3.72, PI, 'taglia'], ['s', 'donna06', 1.9, -.9, .2, 'fermo_donna'], ['c1', 'uomo01', -3.45, 1.66, 0, 'mangia_seduto'], ['c2', 'donna02', -3.45, 3.14, PI, 'seduto_parla'], ['c3', 'uomo03', .3, 2.94, PI, 'beve_seduto']],
-    punti: { titolare: [-3.05, -3.72, PI], banco: [-.6, -1.35, PI], gioco: [-1.2, -3.55, PI, [.15, 1.85, -2.75], [-1.25, 1.02, -4.25], 48], cucina: [-1.2, -3.55, PI, [.15, 1.85, -2.75], [-1.25, 1.02, -4.25], 48], cena: [-1.55, 1.64, PI, [-.1, 1.6, 1.9], [-1.55, .92, .95], 46], tavolo: [-1.55, 1.64, PI], sala: [-.68, .82, -D, [-.55, 1.72, 3.5], [-.95, 1.12, .7], 44] },
+    punti: { titolare: [-3.05, -3.72, PI], banco: [-.6, -1.35, PI], gioco: [-1.2, -3.55, PI, [.4, 1.75, -3.8], [-1.2, 1.12, -3.8], 52], cucina: [-1.2, -3.55, PI, [.4, 1.75, -3.8], [-1.2, 1.12, -3.8], 52], cena: [-1.55, 1.64, PI, [-1.0, 1.58, -.35], [-1.55, .98, 1.4], 42], tavolo: [-1.55, 1.64, PI], sala: [-.68, .82, -D, [-.55, 1.72, 3.5], [-.95, 1.12, .7], 44] },
     fa(S) {
       const m = A.MATERIALI(S), tov = S.M(null, { c: '#faf5ea', r: .95 }); S.guscio({ pav: ['cotto', { c: '#d4bca4', r: .6 }], muri: ['tufo', { c: '#e4e2e0' }], soff: ['intonaco', { c: '#efe2ca' }], zoccolo: null }).infissi(null, '#6b4a32'); K.travi(S, 8);
       const tavolo = (x, z, n, cibo) => { A.tavolo(S, x, z, { w: .95, d: .95, h: .74, piano: m.noce, gamba: m.noce }); S.box(tov, x, .742, z, 1.08, .008, 1.08, { sm: 0 }); for (const [a, b, r] of [[0, 1, PI], [0, -1, 0], [1, 0, -D], [-1, 0, D]]) S.box(tov, x + a * .54, .58, z + b * .54, a ? .006 : 1.08, .165, a ? 1.08 : .006, { sm: 0 }); for (const [a, b, r] of [[0, 1, PI], [0, -1, 0]]) { A.sedia(S, x, z + b * .74, r, { legno: m.noceS, sella: S.M(null, { c: '#c9a56a', r: .95 }) }); K.coperto(S, x, .75, z + b * .3, r + PI, { cibo: cibo && b < cibo }); } K.candela(S, x + .3, .75, z); if (n % 2) A.bottiglie(S, x - .3, .75, z, x - .3, n, 1); else K.fiori(S, x - .28, .75, z, ['#d9a13a', '#b3466a'][n % 3 ? 1 : 0], 6); };

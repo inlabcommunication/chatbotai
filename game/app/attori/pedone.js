@@ -65,7 +65,7 @@ export class Pedone {
   /** direzione verso il punto un po' piu avanti sulla strada */
   #segue() {
     for (let g = 0; g < 4; g++) { const a = this.#v(this.k - 1), b = this.#v(this.k), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1e-3, x = (b[0] - a[0]) / l, z = (b[1] - a[1]) / l, d = (this.pos.x - a[0]) * x + (this.pos.z - a[1]) * z, off = this.e.t ? this.lato * .8 : this.lato, fine = this.k >= this.e.p.length - 1;
-      if (l - d < (fine ? this.M.pieno(this.n1) ? 1.5 : .35 : .5)) { if (fine) return false; this.k++; continue; } const q = Math.min(l, Math.max(0, d) + 1.9), dd = this.#marciapiede(a[0] + x * q - z * off, a[1] + z * q + x * off, x, z), tx = a[0] + x * q - z * (off + dd) - this.pos.x, tz = a[1] + z * q + x * (off + dd) - this.pos.z, L = Math.hypot(tx, tz) || 1; this.dir.x = tx / L; this.dir.z = tz / L; return true; } return false;
+      if (l - d < (fine ? this.M.pieno(this.n1) ? 1.5 : this.fermoDa > 1 ? 1.4 /* c'e' gia' qualcuno fermo all'angolo */ : .35 : this.fermoDa > 1.5 ? 1.2 : .5)) { if (fine) return false; this.k++; continue; } const q = Math.min(l, Math.max(0, d) + 1.9), dd = this.#marciapiede(a[0] + x * q - z * off, a[1] + z * q + x * off, x, z), tx = a[0] + x * q - z * (off + dd) - this.pos.x, tz = a[1] + z * q + x * (off + dd) - this.pos.z, L = Math.hypot(tx, tz) || 1; this.dir.x = tx / L; this.dir.z = tz / L; return true; } return false;
   }
   /** la strada da attraversare e' libera? */
   libera() {

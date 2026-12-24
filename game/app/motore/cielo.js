@@ -3,7 +3,7 @@ import * as THREE from 'three';
 const mix = THREE.MathUtils.lerp, sm = THREE.MathUtils.smoothstep;
 const VERT = `varying vec3 vD; void main(){ vD=(modelMatrix*vec4(position,0.0)).xyz; vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.0); gl_Position=p.xyww; }`;
 const FRAG = `precision highp float; varying vec3 vD;
-uniform vec3 uSole,uZenit,uOriz,uCaldo,uLuna; uniform float uNotte,uDisco,uNuvole,uTempo,uForza;
+uniform vec3 uSole,uZenit,uOriz,uCaldo,uLuna; uniform float uNotte,uDisco,uNuvole,uTempo,uForza,uCop;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);} float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.03+17.;a*=.5;}return s;}
 void main(){ vec3 d=normalize(vD); float y=max(d.y,0.), c=dot(d,uSole);
@@ -12,9 +12,9 @@ void main(){ vec3 d=normalize(vD); float y=max(d.y,0.), c=dot(d,uSole);
  col=mix(col,uCaldo,pow(1.-y,7.)*pow(verso,2.2)*.95*(1.-uNotte));
  col+=uCaldo*(pow(max(c,0.),24.)*.35+pow(max(c,0.),180.)*.9)*(1.-uNotte);
  if(d.y>0.015){ vec2 q=d.xz/(d.y+.12)*1.15+vec2(uTempo*.004,uTempo*.002); float f=smoothstep(1.-uNuvole,1.35-uNuvole*.6,fbm(q)+.25*fbm(q*3.1)); float bordo=pow(max(c,0.),6.);
-  vec3 nu=mix(mix(uOriz*1.05,vec3(1.),.35),uCaldo*1.35,.25+.55*bordo)*(1.-uNotte*.93); col=mix(col,nu,f*smoothstep(.015,.16,d.y)*.85); }
- if(uNotte>.02){ vec3 s=floor(d*230.); float st=step(.9972,h(s.xy+s.z*7.))*smoothstep(.02,.25,d.y); col+=vec3(.8,.88,1.)*st*uNotte*(.35+.65*h(s.zy)); float l=dot(d,uLuna); col+=vec3(.95,.97,1.)*(smoothstep(.99955,.9997,l)*1.6+pow(max(l,0.),900.)*.25)*uNotte; }
- col+=vec3(1.,.86,.66)*smoothstep(.99985,.99994,c)*uDisco*18.;
+  vec3 nu=mix(mix(uOriz*1.05,vec3(1.),.35),uCaldo*1.35,.25+.55*bordo)*(1.-uNotte*.93); nu*=1.-uCop*(.2+.34*fbm(q*1.7+9.)); col=mix(col,nu,f*smoothstep(.015,.16,d.y)*.85); }
+ if(uNotte>.02&&uCop<.6){ vec3 s=floor(d*230.); float st=step(.9972,h(s.xy+s.z*7.))*smoothstep(.02,.25,d.y); col+=vec3(.8,.88,1.)*st*uNotte*(.35+.65*h(s.zy)); float l=dot(d,uLuna); col+=vec3(.95,.97,1.)*(smoothstep(.99955,.9997,l)*1.6+pow(max(l,0.),900.)*.25)*uNotte; }
+ col+=vec3(1.,.86,.66)*smoothstep(.99985,.99994,c)*uDisco*18.*(1.-uCop);
  gl_FragColor=vec4(col*uForza,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
@@ -38,7 +38,7 @@ export function posizioneSole(ora, out = new THREE.Vector3()) {
   return out.set(Math.sin(az) * Math.cos(alt), Math.sin(alt), -Math.cos(az) * Math.cos(alt)); // x est, z sud
 }
 export function creaCielo(scena, renderer, opz = {}) {
-  const u = { uSole: { value: new THREE.Vector3() }, uLuna: { value: new THREE.Vector3(-.4, .75, .5).normalize() }, uZenit: { value: C('#000') }, uOriz: { value: C('#000') }, uCaldo: { value: C('#000') }, uNotte: { value: 0 }, uDisco: { value: 1 }, uNuvole: { value: .42 }, uTempo: { value: 0 }, uForza: { value: 1 } };
+  const u = { uSole: { value: new THREE.Vector3() }, uLuna: { value: new THREE.Vector3(-.4, .75, .5).normalize() }, uZenit: { value: C('#000') }, uOriz: { value: C('#000') }, uCaldo: { value: C('#000') }, uNotte: { value: 0 }, uDisco: { value: 1 }, uNuvole: { value: .42 }, uTempo: { value: 0 }, uForza: { value: 1 }, uCop: { value: 0 } };
   const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: u, side: THREE.BackSide, depthWrite: false, fog: false });
   const volta = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), mat); volta.frustumCulled = false; volta.renderOrder = -10; scena.add(volta);
   const sole = new THREE.DirectionalLight('#fff', 4); sole.castShadow = true; const q = opz.ombre ?? 2048; sole.shadow.mapSize.set(q, q); sole.shadow.bias = -.0004; sole.shadow.normalBias = .035;
@@ -48,20 +48,20 @@ export function creaCielo(scena, renderer, opz = {}) {
   // luce d'ambiente presa dal cielo stesso
   const pm = new THREE.PMREMGenerator(renderer), sfera = new THREE.Scene(), v2 = new THREE.Mesh(volta.geometry, mat.clone()); const zAmb = { value: C('#000') }, oAmb = { value: C('#000') }, grigio = (d, s, k, f) => { const l = .2126 * s.r + .7152 * s.g + .0722 * s.b; d.setRGB(s.r + (l - s.r) * k, s.g + (l - s.g) * k, s.b + (l - s.b) * k).multiplyScalar(f); }; v2.material.uniforms = { ...u, uZenit: zAmb, uOriz: oAmb, uDisco: { value: 0 }, uForza: { value: 1 } }; v2.material.toneMapped = false; sfera.add(v2);
   const terra = new THREE.Mesh(new THREE.CircleGeometry(40, 32), new THREE.MeshBasicMaterial({ color: '#8d7f6a' })); terra.rotation.x = -Math.PI / 2; terra.position.y = -2.5; sfera.add(terra);
-  let amb = null, ultima = 99; const dir = new THREE.Vector3(), k = {};
+  let amb = null, ultima = 99, cop0 = 0; const DENSA = scena.fog.density, velo = (c, k, f) => { const l = (.2126 * c.r + .7152 * c.g + .0722 * c.b) * f; c.setRGB(c.r + (l * .96 - c.r) * k, c.g + (l - c.g) * k, c.b + (l * 1.05 - c.b) * k); }; const dir = new THREE.Vector3(), k = {};
   const cielo = {
-    sole, riemp, volta, notte: 0, altezza: 0, direzione: dir, ora: 12, esposizione: 1,
+    sole, riemp, volta, notte: 0, altezza: 0, /** 0..1: cielo coperto, lo muove il meteo */ coperto: 0, direzione: dir, ora: 12, esposizione: 1,
     /** ora 0-24; sfondo (0-1): quanto e' nuvoloso */
     imposta(ora, nuvole = .42) {
       posizioneSole(ora, dir); const a = THREE.MathUtils.radToDeg(Math.asin(dir.y)); let i = 0; while (i < CHIAVI.length - 2 && a > CHIAVI[i + 1].a) i++;
       const A = CHIAVI[i], B = CHIAVI[i + 1], f = THREE.MathUtils.clamp((a - A.a) / (B.a - A.a), 0, 1);
-      u.uZenit.value.lerpColors(A.z, B.z, f); u.uOriz.value.lerpColors(A.o, B.o, f); u.uCaldo.value.lerpColors(A.c, B.c, f); u.uNuvole.value = nuvole; u.uSole.value.copy(dir);
+      u.uZenit.value.lerpColors(A.z, B.z, f); u.uOriz.value.lerpColors(A.o, B.o, f); u.uCaldo.value.lerpColors(A.c, B.c, f); u.uNuvole.value = nuvole; u.uSole.value.copy(dir); const cop = cielo.coperto; u.uCop.value = cop; if (cop > 0) { velo(u.uZenit.value, cop * .9, 1.5); velo(u.uOriz.value, cop * .85, .72); velo(u.uCaldo.value, cop * .95, .35); }
       const notte = 1 - sm(a, -9, 1); u.uNotte.value = notte; cielo.notte = notte; cielo.altezza = a; cielo.ora = ora;
       const lunare = a < -1; sole.color.lerpColors(A.sole, B.sole, f); sole.intensity = lunare ? .35 * notte : mix(A.i, B.i, f); if (lunare) sole.color.set('#9db8ff');
       k.d = lunare ? u.uLuna.value : dir; k.alto = Math.max(k.d.y, .09);
       riemp.intensity = mix(A.amb, B.amb, f) * .28; riemp.color.copy(u.uZenit.value).lerp(C('#fff4e4'), .72); riemp.groundColor.set('#b89a72').multiplyScalar(mix(A.amb, B.amb, f));
-      scena.fog.color.lerpColors(A.neb, B.neb, f); cielo.esposizione = mix(A.esp, B.esp, f); renderer.toneMappingExposure = cielo.esposizione;
-      if (Math.abs(ora - ultima) > .12) { ultima = ora; grigio(zAmb.value, u.uZenit.value, .78, 1.5); grigio(oAmb.value, u.uOriz.value, .55, 1.1); zAmb.value.r *= 1.06; zAmb.value.b *= .97; terra.material.color.set('#a08a6c').multiplyScalar(Math.max(.02, mix(A.amb, B.amb, f) * 1.05)); const n = pm.fromScene(sfera, .03, .1, 100); amb?.dispose(); amb = n; scena.environment = n.texture; scena.environmentIntensity = 1; }
+      scena.fog.color.lerpColors(A.neb, B.neb, f); cielo.esposizione = mix(A.esp, B.esp, f); if (cop > 0) { velo(scena.fog.color, cop * .85, .74); sole.intensity *= 1 - .9 * cop; riemp.intensity *= 1 + .8 * cop; } scena.fog.density = DENSA * (1 + 2.2 * cop); renderer.toneMappingExposure = cielo.esposizione;
+      if (Math.abs(ora - ultima) > .12 || Math.abs(cop - cop0) > .09) { ultima = ora; cop0 = cop; grigio(zAmb.value, u.uZenit.value, .78, 1.5); grigio(oAmb.value, u.uOriz.value, .55, 1.1); zAmb.value.r *= 1.06; zAmb.value.b *= .97; terra.material.color.set('#a08a6c').multiplyScalar(Math.max(.02, mix(A.amb, B.amb, f) * 1.05)); const n = pm.fromScene(sfera, .03, .1, 100); amb?.dispose(); amb = n; scena.environment = n.texture; scena.environmentIntensity = 1; }
       cielo.segui(cielo.centro); return cielo;
     },
     centro: new THREE.Vector3(),

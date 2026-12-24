@@ -21,13 +21,15 @@ export const CAPITOLI = [
           ['Nico', 'Ehi, ciao! Tu devi essere quell{o|a} appena arrivat{o|a} in paese. Piacere, sono Nico!', 'saluta'], ['Nico', 'Mi occupo di comunicazione e aiuto le attività del paese a gestire i loro social. Quindi, chi meglio di me può farti conoscere un po’ di gente?'], ['Nico', '{nome}, giusto? Mi hanno detto che cerchi lavoro. Vieni con me: ti porto da Antonio, al Mixò. Facciamo due passi.']],
         [
           ['Vito', 'Ciao! Tu sei Nico, vero? Io sono Vito, sono appena arrivato in paese.', 'saluta'], ['Nico', 'Piacere! Mi occupo di comunicazione e aiuto le attività del paese a gestire i loro social. Chi meglio di me può farti conoscere un po’ di gente?'], ['Vito', 'Cerco lavoro. Mi hanno parlato di Antonio, al Mixò.'], ['Nico', 'È qui a due passi. Andiamo insieme, ti racconto il paese.']]));
+        S.aiuto(S.G.comandi?.tocco ? 'Cammina con la leva a sinistra, trascina a destra per guardarti intorno.' : 'Cammina con [W] [A] [S] [D], guarda col mouse, corri con [Maiusc].', 8);
         await S.accompagna(a, 'mixo', { lato: -1.6, via: [presso(S.G, 'locomotiva', 'arrivo', .5)], testo: S.di('Segui Nico fino al Mixò', 'Fai strada a Vito fino al Mixò'), parole: [['Nico', 'Facciamo il giro dalla locomotiva: così, se ti perdi, sai da dove ripartire.'], ['Nico', 'Al Mixò puoi fermarti a mangiare, prendere un caffè o passare un po’ di tempo con gli amici.'], ['Nico', 'In paese ci sono tante attività. Alcune potrebbero offrirti un lavoro, altre sono perfette per divertirti.'], ['Nico', 'Una volta che avrai conosciuto i proprietari, potrai tornare quando vorrai.']] });
       },
       async S => {
         await S.persona('amico', 'mixo', { lato: -1.6, resta: true }); const an = await S.persona('Antonio', 'mixo', { lato: 1.6 }); await S.incontra(an);
         await S.parla([['Nico', 'Eccoci arrivati! Antonio è un mio amico. Vediamo se ha qualcosa da far fare.'], ['Antonio', S.di('Ciao Nico! Abbiamo una nuova recluta? Bene, un paio di mani in più fanno sempre comodo. Vieni, ti faccio vedere come si fa un caffè.', 'Ciao Nico! Abbiamo una nuova recluta? Bene. Fagli vedere tu come si fa un caffè, che ho il bancone pieno.')]]);
         await S.attivita('caffe', { testo: 'Prepara il caffè al Mixò', colpi: 3, nome: 'Caffè', abilita: 'cocktail' }); S.relazione('Antonio', 8, { numero: true });
-        await S.parla([['Antonio', 'Però! Adesso serve qualcuno che porti due caffè in Comune, prima che si freddino. A piedi si fa in un attimo.']]);
+        await S.parla([['Antonio', 'Però! Adesso serve qualcuno che porti due caffè in Comune, prima che si freddino. Qui fuori c’è una cinquecento con le chiavi: se vuoi far prima, prendila. Ma piano nelle curve!']]);
+        const c5 = await S.auto('cinquecento', 'cinquecento', 'mixo', { tinta: '#c9302c' }); let via5 = S.segna('cinquecento', c5, { icona: 'auto', nome: 'Cinquecento' }); S.finche(() => S.P.auto || Math.hypot(S.P.pos.x - c5.pos.x, S.P.pos.z - c5.pos.z) > 60).then(() => via5(), () => { });
         const giu = await S.inMano('vassoio'); await S.vai('comune', { testo: 'Porta i caffè in Comune', tempo: 260 }); giu(); S.paga(5, 'mancia dal Comune');
         await S.strada([['io', 'Consegnati, e sono ancora caldi!']], 3);
       },
@@ -46,7 +48,7 @@ export const CAPITOLI = [
   },
   // ------------------------------------------------------------------ 2
   {
-    titolo: 'Una giornata movimentata', premio: 25, sotto: 'Foto, oro e gente svelta di mano', chiama: ['amico', S => S.di(['Buongiorno! Dormito bene? Oggi devo passare da alcune attività per fare dei contenuti. Ti va di accompagnarmi? Magari trovi un’altra occasione di lavoro.', 'Ci vediamo davanti a VisionOttica.'], ['Buongiorno Nico! Dormito bene? Se oggi fai il giro delle attività per le foto, vengo a darti una mano.', 'Ti aspetto davanti a VisionOttica.'])],
+    titolo: 'Una giornata movimentata', premio: 25, sotto: 'Foto, oro e gente svelta di mano', chiama: ['amico', S => S.di([(S.G.stato.ora > 5 && S.G.stato.ora < 13 ? 'Buongiorno! Dormito bene?' : 'Ehi, sono Nico!') + ' Oggi devo passare da alcune attività per fare dei contenuti. Ti va di accompagnarmi? Magari trovi un’altra occasione di lavoro.', 'Ci vediamo davanti a VisionOttica.'], [(S.G.stato.ora > 5 && S.G.stato.ora < 13 ? 'Buongiorno Nico! Dormito bene?' : 'Ciao Nico, sono Vito!') + ' Se oggi fai il giro delle attività per le foto, vengo a darti una mano.', 'Ti aspetto davanti a VisionOttica.'])],
     tappe: [
       async S => {
         const a = await S.persona('amico', 'ottica', { lato: -1.8 }), m = await S.persona('Mariangela', 'ottica', { lato: 1.6 }); await S.incontra(a, { testo: `Raggiungi ${a.nome} da VisionOttica` });
@@ -56,7 +58,9 @@ export const CAPITOLI = [
       async S => {
         const st = await S.persona('Stefano', 'arteoro', { lato: 1.5 }); await S.incontra(st, { testo: 'Passa da Stefano, ad Arte Oro' });
         await S.parla([['Stefano', S.di('Nico mi ha parlato di te. Qui ogni pezzo si fa con pazienza.', 'Nico, giusto in tempo. Qui ogni pezzo si fa con pazienza, ma le foto le voglio subito!')], ['io', 'Le foto sono tutte qui, nella borsa della macchina fotografica.'], ['Stefano', 'Attenzione, quello lì ti sta prendendo la borsa! Corri!', 'indica']]); S.relazione('Stefano', 8, { numero: true });
-        const p = S.accanto('arteoro', -4), l = await S.persona('Scippatore', null, { x: p.x, z: p.z, r: p.r, modello: 'uomo05' }); l.tiene(await S.oggetto('sacchetto'), 'r');
+      },
+      async S => {
+        await S.persona('Stefano', 'arteoro', { lato: 1.5 }); const p = S.accanto('arteoro', -4), l = await S.persona('Scippatore', null, { x: p.x, z: p.z, r: p.r, modello: 'uomo05' }); l.tiene(await S.oggetto('sacchetto'), 'r');
         await S.rincorri(l, ['chiesa', 'mixo', 'ottica', 'sublime', 'arteoro'], { testo: 'Riprendi la borsa: rincorri lo scippatore' }); l.posa();
         await S.parla([['Scippatore', 'Va bene, va bene! Tieni la borsa... correte tutti così, da queste parti?'], ['io', 'Solo quando serve. E non farti più vedere.']]); l.ferma(); l.persona.smetti(.2); l.vai(posto(S.G, 'stazione'), { passo: 3.6 });
       },
@@ -113,28 +117,33 @@ export const CAPITOLI = [
       async S => {
         const v = await S.auto('corriere', 'berlina', 'paresteta', { tinta: '#3a3f45' }), st = await S.persona('Staff di Paresteta', 'paresteta', { lato: 1.5, modello: 'donna03' }); await S.incontra(st, { testo: 'Ritira il cofanetto da Paresteta', invito: 'Parla con lo staff di Paresteta' });
         await S.parla([['Staff di Paresteta', 'Il cofanetto per il compleanno? Oh no... l’ha appena preso quel signore, con la berlina grigia. Avrà scambiato i sacchetti!'], ['io', 'Lo seguo. Se lo fermo in mezzo alla strada si spaventa: meglio vedere dove va.'], ['Staff di Paresteta', 'Prendi un’auto e tieniti a distanza. Lui è uno che si agita!']]);
-        const mio = await S.auto('prestito', 'cittadina', 'paresteta', { salta: 2 }), g = await S.persona('Signore distratto', null, { x: v.pos.x + 2, z: v.pos.z, modello: 'uomo04' }); g.sali(v, 'guida', true); await S.sali(mio, { testo: 'Sali sull’auto dello staff di Paresteta' });
+      },
+      async S => {
+        const v = await S.auto('corriere', 'berlina', 'paresteta', { tinta: '#3a3f45' }), mio = await S.auto('prestito', 'cittadina', 'paresteta', { salta: 2 }), g = await S.persona('Signore distratto', null, { x: v.pos.x + 2, z: v.pos.z, modello: 'uomo04' }); g.sali(v, 'guida', true); await S.sali(mio, { testo: 'Sali sull’auto dello staff di Paresteta' });
         await S.pedina(v, g, ['comune', 'stazione', 'arteoro', 'castello'], { testo: 'Segui la berlina grigia senza farti notare' }); await S.scendi(); if (g.auto) await new Promise(ok => { g.scendi(ok); if (S.prova) { g.scendiSubito(); ok(); } }); await S.incontra(g, { testo: 'Parla con il signore distratto' });
         await S.parla([['Signore distratto', 'Il sacchetto? Madonna mia, è vero! Io avevo preso uno shampoo, e qui c’è un cofanetto col fiocco...'], ['io', 'Capita. Tenga il suo, io prendo il mio.'], ['Signore distratto', 'E io che mi credevo inseguito dai ladri!']]); S.mem.cofanetto = true;
       },
       async S => {
         const n = speciale(S), p = await S.persona(n, 'mixo', { lato: -1.8 }), giu = await S.inMano('sacchetto'); await S.incontra(p, { testo: `Porta il regalo a ${n}, al Mixò` }); giu();
-        await S.parla(S.G.stato.amica ? [['io', 'Auguri! Questo è per te.'], [n, `Che bel pensiero! ${S.mem.regalo === 'comprato' ? 'È bellissimo.' : 'E l’hai fatto tu? Con le tue mani?'}`], [n, 'Mi sa che quel giro fino al castello lo facciamo davvero.']] : [['io', 'Auguri! Da parte di un{| }amic{o|a}.'], [n, `Che bel pensiero! ${S.mem.regalo === 'comprato' ? 'È bellissimo.' : 'E l’hai fatto tu? Con le tue mani?'}`], [n, 'Gli amici così si tengono stretti. Vieni, brindiamo con gli altri!']]); S.relazione(n, 22);
+        await S.parla(S.G.stato.amica ? [['io', 'Auguri! Questo è per te.'], [n, `Che bel pensiero! ${S.mem.regalo === 'comprato' ? 'È bellissimo.' : 'E l’hai fatto tu? Con le tue mani?'}`], [n, 'Mi sa che quel giro fino al castello lo facciamo davvero.']] : [['io', 'Auguri! Da parte di un{ amico|’amica}.'], [n, `Che bel pensiero! ${S.mem.regalo === 'comprato' ? 'È bellissimo.' : 'E l’hai fatto tu? Con le tue mani?'}`], [n, 'Gli amici così si tengono stretti. Vieni, brindiamo con gli altri!']]); S.relazione(n, 22);
       }]
   },
   // ------------------------------------------------------------------ 6
   {
-    titolo: 'Una giornata di sole', premio: 30, sotto: 'Occhiali nuovi e strada libera', chiama: ['amico', S => S.di(['Domenica tutti fuori, e c’è un sole che spacca. Ti servono degli occhiali: passa da VisionOttica.', 'Poi ti porto a una garetta tra amici, in campagna.'], ['Nico, c’è un sole che spacca! Passa da VisionOttica a prendere gli occhiali.', 'Poi andiamo a quella garetta tra amici, in campagna?'])],
+    titolo: 'Una giornata di sole', premio: 30, sotto: 'Occhiali nuovi e strada libera', chiama: ['amico', S => S.di([`${S.G.stato.ora > 6 && S.G.stato.ora < 17 ? 'C’è un sole che spacca' : 'Domani danno un sole che spacca'}: ti servono degli occhiali. Passa da VisionOttica.`, 'Poi ti porto a una garetta tra amici, in campagna.'], [`Nico, ${S.G.stato.ora > 6 && S.G.stato.ora < 17 ? 'c’è' : 'domani danno'} un sole che spacca! Passa da VisionOttica a prendere gli occhiali.`, 'Poi andiamo a quella garetta tra amici, in campagna?'])],
     tappe: [
       async S => {
         const m = await S.persona('Mariangela', 'ottica', { lato: 1.6 }); await S.incontra(m, { testo: 'Scegli gli occhiali da Mariangela' }); await S.parla([['Mariangela', 'Prima li montiamo insieme, poi li provi.']]); await S.attivita('occhiali', { testo: 'Monta gli occhiali con Mariangela', colpi: 2, nome: 'Montatura' });
         await S.parla([['Mariangela', 'Ti stanno benissimo. Tienili pure, te li regalo!']]); S.G.stato.look.occhiali ||= 'sole'; S.G.bus.di('look', S.G.stato.look); S.relazione('Mariangela', 10);
       },
       async S => {
-        const a = await S.persona('amico', 'distributore', { lato: 1.8 }), v = await S.auto('gara', 'sportiva', 'distributore', { tinta: '#b3261e' }), r1 = await S.auto('rivale1', 'cinquecento', 'distributore', { salta: 1, tinta: '#e9e2cf' }), r2 = await S.auto('rivale2', 'compatta', 'distributore', { salta: 2, tinta: '#2f6d4f' });
-        await S.incontra(a, { testo: `Raggiungi ${a.nome} al distributore` }); await S.parla([S.di(['Nico', 'Eccoti! La rossa è di un amico: oggi la guidi tu. Si va fino alla campagna della Masseria.'], ['Vito', 'Eccoti! La rossa è di un amico: oggi la guidi tu. Si va fino alla campagna della Masseria.']), ['Mimmo', 'Con la mia piccolina vi lascio la polvere, a tutti.'], ['Sergio', 'Sì, sì. Ci vediamo al traguardo, se ci arrivi.'], ['amico', 'Occhio alle auto degli altri: la strada è di tutti.']]);
-        await S.sali(v, { testo: 'Sali sulla rossa' }); const p1 = await S.persona('Mimmo', null, { x: r1.pos.x + 2, z: r1.pos.z }), p2 = await S.persona('Sergio', null, { x: r2.pos.x + 2, z: r2.pos.z }); await S.gara(v, [[r1, p1], [r2, p2]], S.M.pista(), { passo: 20 });
-        S.strada([['Mimmo', 'Vabbè, avevo il sole negli occhi. Bella gara!']], 4).catch(() => { }); S.G.vita?.effetti?.({ divertimento: 30 }); S.paga(20, 'gara tra amici'); await S.pausa(3);
+        const a = await S.persona('amico', 'distributore', { lato: 1.8 }); await S.auto('gara', 'sportiva', 'distributore', { tinta: '#b3261e' }); await S.persona('Mimmo', 'distributore', { lato: 3.2 }); await S.persona('Sergio', 'distributore', { lato: 4.6 });
+        await S.incontra(a, { testo: `Raggiungi ${a.nome} al distributore` }); await S.parla([['amico', 'Eccoti! La rossa è di un amico: oggi la guidi tu. Si va fino alla campagna della Masseria.'], ['Mimmo', 'Con la mia piccolina vi lascio la polvere, a tutti.'], ['Sergio', 'Sì, sì. Ci vediamo al traguardo, se ci arrivi.'], ['amico', 'Occhio alle auto degli altri: la strada è di tutti.']]);
+      },
+      async S => {
+        await S.persona('amico', 'distributore', { lato: 1.8 }); const v = await S.auto('gara', 'sportiva', 'distributore', { tinta: '#b3261e' }), r1 = await S.auto('rivale1', 'cinquecento', 'distributore', { salta: 1, tinta: '#e9e2cf' }), r2 = await S.auto('rivale2', 'compatta', 'distributore', { salta: 2, tinta: '#2f6d4f' });
+        await S.sali(v, { testo: 'Sali sulla rossa' }); const p1 = await S.persona('Mimmo', null, { x: r1.pos.x + 2, z: r1.pos.z, resta: true }), p2 = await S.persona('Sergio', null, { x: r2.pos.x + 2, z: r2.pos.z, resta: true }); await S.gara(v, [[r1, p1], [r2, p2]], S.M.pista(), { passo: 20 });
+        S.strada([['Mimmo', 'Vabbè, sono partito male. Bella gara!']], 4).catch(() => { }); S.G.vita?.effetti?.({ divertimento: 30 }); S.paga(20, 'gara tra amici'); await S.pausa(3);
       }]
   },
   // ------------------------------------------------------------------ 7
@@ -163,11 +172,11 @@ export const CAPITOLI = [
   {
     titolo: 'Lavorare con Nico', premio: 60, sotto: 'InLab Communication', chiama: ['amico', S => S.di(['Ormai conosci tutti. Ti va di lavorare con me in InLab Communication?', 'Ti aspetto in piazza, vicino alla locomotiva.'], ['Nico, voglio imparare il tuo mestiere. Mi prendi a lavorare con te in InLab Communication?', 'Ti aspetto in piazza, vicino alla locomotiva.'])],
     tappe: [
-      async S => { const a = await S.persona('amico', 'arrivo', { lato: 1.5 }); await S.incontra(a); await S.parla([['Nico', S.di('Primo incarico: tre foto. Il Mixò, il castello e la locomotiva. Ecco la macchina fotografica, trattala bene.', 'Primo incarico: tre foto. Il Mixò, il castello e la locomotiva. Io scatto, tu guarda e impara.')], S.di(['io', 'Tre foto. Che sarà mai?'], ['Vito', 'Tre foto. Che sarà mai?'])]); await S.fotografa('locomotiva', { nome: 'la locomotiva', lontano: 12 }); },
+      async S => { const a = await S.persona('amico', 'arrivo', { lato: 1.5 }); await S.incontra(a); await S.parla([['Nico', S.di('Primo incarico: tre foto. La locomotiva, il Mixò e il castello. Ecco la macchina fotografica, trattala bene.', 'Primo incarico: tre foto. La locomotiva, il Mixò e il castello. Io scatto, tu guarda e impara.')], S.di(['io', 'Tre foto. Che sarà mai?'], ['Vito', 'Tre foto. Che sarà mai?'])]); await S.fotografa('locomotiva', { nome: 'la locomotiva', lontano: 12 }); },
       async S => { await S.fotografa('mixo', { nome: 'il Mixò', lontano: 8 }); },
       async S => { await S.fotografa('castello', { nome: 'il castello', lontano: 26 }); },
       async S => {
-        await S.strada([['Carabiniere', 'Ehi, tu! Che cosa fai lì con quella macchina fotografica? Fermati!'], ['io', 'Ma è per lavoro... Vabbè, qui è meglio correre.']], 4); await S.semina(2, { testo: 'È un equivoco: semina i carabinieri' }); await S.strada([['amico', 'Tranquillo, ho chiamato io in caserma: tutto chiarito. Porta le foto!'.replace('Tranquillo', 'Niente paura')]], 4);
+        await S.strada([['Carabiniere', 'Ehi, tu! Che cosa fai lì con quella macchina fotografica? Fermati!'], ['io', 'Ma è per lavoro... Vabbè, qui è meglio sparire.']], 4); const f = await S.auto('fuga', 'cittadina', 'castello', { tinta: '#d9b23c' }); S.segna('fuga', f, { icona: 'auto', nome: 'Auto' }); S.voluta = f; S.strada([['amico', 'La gialla lì vicino è di un amico, ha le chiavi: salta su!']], 4).catch(() => { }); S.obiettivo('Sali sull’auto gialla e sparisci', f.pos); let t = 0; await S.finche(dt => (t += dt) > 22 || S.P.auto, { risolvi: () => { t = 99; } }); S.voluta = null; await S.semina(2, { testo: 'È un equivoco: semina i carabinieri' }); await S.strada([['amico', 'Niente paura, ho chiamato io in caserma: tutto chiarito. Porta le foto!']], 4);
       },
       async S => { const a = await S.persona('amico', 'arrivo', { lato: 1.5 }); await S.incontra(a, { testo: `Consegna le foto a ${a.nome}, in piazza` }); await S.parla(S.di([['Nico', 'Ottimo lavoro. Il cliente sarà contento, e anche il portafoglio.'], ['Nico', 'Da oggi in InLab c’è una scrivania col tuo nome.']], [['Vito', 'Ho capito: il mestiere è metà foto e metà gambe.'], ['Nico', 'Ottimo lavoro anche tuo. Il cliente sarà contento, e anche il portafoglio.']])); S.relazione('Nico', 15); S.relazione('Vito', S.ospite ? 15 : 0); }]
   },

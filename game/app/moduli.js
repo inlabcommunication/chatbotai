@@ -3,6 +3,7 @@
 export const MODULI = [
   ['suono', async () => (await import('./motore/suono.js')).creaSuono], ['effettiM', async () => (await import('./motore/effetti.js')).creaEffetti],
   ['gente', async () => (await import('./attori/gente.js')).creaGente], ['traffico', async () => (await import('./attori/traffico.js')).creaTraffico], ['forze', async () => (await import('./attori/forze.js')).creaForze],
+  ['meteo', async () => (await import('./mondo/meteo.js')).creaMeteo], ['treno', async () => (await import('./mondo/treno.js')).creaTreno],
   ['interni', async () => (await import('./mondo/interni.js')).creaInterni],
   ['hud', async () => (await import('./interfaccia/hud.js')).creaHud], ['radar', async () => (await import('./interfaccia/radar.js')).creaRadar], ['dialoghi', async () => (await import('./interfaccia/dialoghi.js')).creaDialoghi], ['telefono', async () => (await import('./interfaccia/telefono.js')).creaTelefono], ['tocco', async () => (await import('./interfaccia/tocco.js')).creaTocco], ['menu', async () => (await import('./interfaccia/menu.js')).creaMenu],
   ['vita', async () => (await import('./gioco/vita.js')).creaVita], ['garage', async () => (await import('./gioco/garage.js')).creaGarage], ['soccorso', async () => (await import('./gioco/soccorso.js')).creaSoccorso], ['attivita', async () => (await import('./gioco/attivita.js')).creaAttivita], ['missioni', async () => (await import('./gioco/missioni.js')).creaMissioni]

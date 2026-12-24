@@ -5,6 +5,10 @@ export async function creaMissioni(G) {
   const M = { G, CAPITOLI, segnali: creaSegnali(G), prova: null, attori: new Set(), passo: 0, titolo: '', obiettivo: '', fallita: false, attiva: false };
   Object.defineProperties(M, { capitolo: { get: () => S?.cap ?? s().missione ?? 0 }, regia: { get: () => S }, capitoli: { get: () => CAPITOLI.map((c, i) => ({ titolo: c.titolo, sotto: c.sotto, premio: c.premio, fatto: i < (s().missione || 0), attivo: S?.cap === i, aperto: i <= (s().missione || 0) })) } });
   M.occupato = () => !!(S && S.critico > 0) || inChiamata; M.vuoleAzione = () => !!I.ora;
+  /** l'auto che la storia sta chiedendo, se e' a portata: fra due auto vicine si sale su quella giusta */
+  M.autoVoluta = (p, R = 4.2) => { const v = S?.voluta; return v && !v.morta && v !== G.giocatore.auto && Math.hypot(v.pos.x - p.x, v.pos.z - p.z) < R ? v : null; };
+  /** 'Antonio Bazzano' -> 'Antonio' se la storia lo tiene in strada adesso (allora dentro il locale non c'e') */
+  M.fuori = n => { const a = S && [...S.attori.values()].find(a => a.nome === String(n).split(' ')[0]); return a ? a.nome : null; };
   M.scopo = (t, meta) => { M.obiettivo = t || ''; M.meta = meta || null; G.bus.di('obiettivo', t ? { testo: t, titolo: M.titolo, meta: meta ? { x: meta.x, z: meta.z, nome: meta.nome } : null } : { testo: null, meta: null }); };
   // ---------- telefono
   M.messaggio = (da, t) => { t = testo(G, t); if (G.telefono?.messaggio) G.telefono.messaggio({ da, testo: t }); else if (G.vita?.messaggio) { G.vita.messaggio(da, t); G.bus.di('notifica', { titolo: da, testo: t, icona: 'messaggio', tempo: 6 }); } };
@@ -28,9 +32,9 @@ export async function creaMissioni(G) {
     try {
       G.bus.di('missione', { fase: 'inizio', nome: C.titolo, sotto: tappa ? 'Si riprende da dove eri' : C.sotto, capitolo: n + 1 });
       for (let i = tappa; i < C.tappe.length; i++) {
-        M.passo = i; if (storia) s().tappa = i; const P = G.giocatore, da = M.controllo = { x: G.fuoco.x, z: G.fuoco.z, r: P.r }; G.bus.di('missione', { fase: 'passo', passo: i });
+        M.passo = i; M.cadute = 0; if (storia) s().tappa = i; const P = G.giocatore, da = M.controllo = { x: G.fuoco.x, z: G.fuoco.z, r: P.r }; G.bus.di('missione', { fase: 'passo', passo: i });
         for (let fatto = false; !fatto;) try { await C.tappe[i](R); fatto = true; falliti = 0; } catch (e) {
-          if (!(e instanceof Fallita)) throw e; falliti++; M.scopo(null); R.critico = 1; G.bus.di('missione', { fase: 'fallita', nome: C.titolo, perche: e.message }); M.ultimaCaduta = e.message; M.fallita = true; R.pulisci(); await R.pausa(3.2); let t = 0; await R.finche(dt => { t += dt; if (P.ko && t > 10) P.rialza(); return !P.ko && (!P.bloccato || t > 10); }, { risolvi: () => P.rialza() });
+          if (!(e instanceof Fallita)) throw e; M.cadute = ++falliti; M.scopo(null); R.critico = 1; G.bus.di('missione', { fase: 'fallita', nome: C.titolo, perche: e.message }); M.ultimaCaduta = e.message; M.fallita = true; R.pulisci(); await R.pausa(3.2); let t = 0; await R.finche(dt => { t += dt; if (P.ko && t > 10) P.rialza(); return !P.ko && (!P.bloccato || t > 10); }, { risolvi: () => P.rialza() });
           const k = await scegli(G, `${C.titolo}: ${e.message.toLowerCase()}.`, ['Riprova da qui', ...(falliti > 1 ? ['Salta questo pezzo'] : []), 'Lascia stare per ora']); M.fallita = false; if (R.chiusa || giro !== corre) return; if (k === (falliti > 1 ? 2 : 1)) { M.abbandona(); return; } if (falliti > 1 && k === 1) { R.pulisci(); fatto = true; falliti = 0; continue; }
           const luce = await buio(G, .4); if (P.auto) P.scendi(true); await R.finche(() => P.stato === 'piedi' || P.stato === 'posa'); R.sgombra(); R.pulisci(); const v = G.veicoli.respingi({ x: da.x, z: da.z }, .5, P.pos.y) ? 2.2 : 0; P.metti(da.x + v, da.z, da.r); P.salute = Math.max(P.salute, 60); G.forze?.azzera?.(); G.camera?.dietro?.(da.r); await luce();
         }

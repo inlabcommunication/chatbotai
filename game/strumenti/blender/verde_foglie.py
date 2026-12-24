@@ -170,7 +170,7 @@ def pala(S, seme):
             x = (i + .5 * (j % 2)) * S / 7 + r.uniform(-5, 5); y = j * S / 8.5 + r.uniform(-5, 5) + 16
             d.ellipse([x - 4, y - 4, x + 4, y + 4], fill=(150, 130, 86, 255)); d.ellipse([x - 2, y - 2, x + 2, y + 2], fill=(214, 200, 160, 255))
     # campioni pieni per i frutti (angoli): arancio, rosso-viola, giallo
-    for (x, y, col) in [(0, 0, (232, 128, 24)), (S - 48, 0, (168, 52, 76)), (0, S - 48, (222, 160, 40))]:
+    for (x, y, col) in [(0, 0, (232, 128, 24)), (S - 48, 0, (84, 28, 60)), (0, S - 48, (222, 160, 40))]:
         q = np.clip(np.array(col, np.float32) * (1 + .07 * g.standard_normal((48, 48, 1))), 0, 255).astype(np.uint8); T.paste(Image.fromarray(q), (x, y))
     return T
 

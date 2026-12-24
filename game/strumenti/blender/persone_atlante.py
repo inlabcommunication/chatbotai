@@ -117,6 +117,10 @@ ix = nd.distance_transform_edt(~cop, return_distances=False, return_indices=True
 stessa = idp[pieno] == idp; pm = pm[pieno]; am = nd.gaussian_filter(np.where(stessa, am[pieno], 1), 1); cm = np.where(stessa, cm[pieno], 0); alto = alto[pieno]
 # ---------- colori
 def lin(c): return np.array(c, 'f4') ** (1 / 2.2)
+# sul petto della camicia da uomo le ombre delle tasche sembravano quelle di un seno: li' si schiarisce
+for k, p in enumerate(P):
+    if p.get('id') != 'elvs_male_shirt_untucked_bd1': continue
+    ls = lambda q: (lambda s: s * s * (3 - 2 * s))(np.clip(q, 0, 1)); w = (idp == k) * (pm[..., 1] < O['spine_02'][1]) * ls((pm[..., 2] - O['spine_01'][2] - .03) / .05) * ls((O['neck_01'][2] - .02 - pm[..., 2]) / .05) * ls((.22 - np.abs(pm[..., 0])) / .05); am = am * (1 - w) + w * np.maximum(am, .95)
 COLC = C.get('colore_capelli', (.05, .035, .025)); TINGE = C.get('tinge_capelli', True)
 for k, p in enumerate(P):
     q = idp == k; t = p['tipo']; v = q & cop

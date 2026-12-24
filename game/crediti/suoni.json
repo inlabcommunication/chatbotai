@@ -781,7 +781,7 @@
 "licenza": "Apache 2.0",
 "url": "https://huggingface.co/hexgrad/Kokoro-82M",
 "modifiche": "battute scritte da noi, altezza variata",
-"file": "suoni/voci.mp3"
+"file": "suoni/voci.mp3, suoni/voci2.mp3"
 },
 {
 "nome": "Voce sintetica: Piper, paola",
@@ -789,7 +789,7 @@
 "licenza": "CC0",
 "url": "https://huggingface.co/rhasspy/piper-voices",
 "modifiche": "battute scritte da noi",
-"file": "suoni/voci.mp3"
+"file": "suoni/voci.mp3, suoni/voci2.mp3"
 },
 {
 "nome": "Voce sintetica: Piper, serena (dati: serena-synthetic-it-27h)",
@@ -797,6 +797,6 @@
 "licenza": "CC-BY 4.0",
 "url": "https://huggingface.co/datasets/committa/serena-synthetic-it-27h",
 "modifiche": "battute scritte da noi",
-"file": "suoni/voci.mp3"
+"file": "suoni/voci.mp3, suoni/voci2.mp3"
 }
 ]

@@ -220,6 +220,34 @@ for p in parti:
             z = v.co.z
             if abs(v.co.x) > xm + max(0, zs - z) * .25: continue
             k = max(0, 1 - (z - zv) / (zs - zv)) if z > zv else max(.45, 1 - (zv - z) / (zv - zb) * .55); k = k * k * (3 - 2 * k); d = Vector((v.co.x, v.co.y - ay, 0)); d.normalize(); v.co += Vector((d.x * 1.25, d.y, 0)) * L_ * k
+PETTO = {}
+# la camicia da uomo ha taschini spessi in rilievo che con la luce sembrano un seno: davanti si adagia tutto su una superficie liscia (il rilievo resta al 12%)
+for p in parti:
+    if p['id'] != 'elvs_male_shirt_untucked_bd1': continue
+    me = p['o'].data; cy = O['spine_02'].y; zb, za = O['spine_01'].z + .05, O['neck_01'].z - .035; tela = bvh([p['o']]); lisc = lambda q: (lambda k: k * k * (3 - 2 * k))(max(0., min(1., q)))
+    def davanti(t_, x, z): h = t_.ray_cast(Vector((x, cy - .6, z)), Vector((0, 1, 0)), .6); return h[0].y if h[0] else None
+    X_, Y_ = [], []
+    for a in range(-19, 20):
+        for c in range(0, 34):
+            x, z = a * .01, zb - .05 + (za - zb + .07) * c / 33; y = davanti(tela, x, z)
+            if y is not None and y < cy - .02: X_.append((x, z)); Y_.append(y)
+    X_ = np.array(X_); Y_ = np.array(Y_); zc = (za + zb) / 2; base_ = lambda x, z: np.stack([(x / .2) ** i * ((z - zc) / .2) ** j for i in (0, 2) for j in range(3)], -1); w_ = np.ones(len(Y_))  # una gobba sola, come un torace
+    for _ in range(12): q_ = np.linalg.lstsq(base_(X_[:, 0], X_[:, 1]) * w_[:, None], Y_ * w_, rcond=None)[0]; r_ = Y_ - base_(X_[:, 0], X_[:, 1]) @ q_; w_ = 1 / (1 + (r_ / .006) ** 2)
+    n = 0; piu = 0
+    for v in me.vertices:
+        c = v.co
+        if c.y > cy: continue
+        k = lisc((c.z - zb) / .06) * lisc((za - c.z) / .05) * lisc((.185 - abs(c.x)) / .05)
+        if k <= 0: continue
+        s = float(base_(np.array(c.x), np.array(c.z)) @ q_); y = s + (c.y - s) * .12
+        piu = max(piu, abs(y - c.y) * k); c.y += (y - c.y) * k; n += 1
+    for v in di('pelle')[0].data.vertices: # il corpo sotto si ritira dietro la stoffa (li' non si vede mai)
+        c = v.co
+        if c.y > cy: continue
+        k = lisc((c.z - zb) / .06) * lisc((za - c.z) / .05) * lisc((.185 - abs(c.x)) / .05)
+        if k > 0: c.y += (max(c.y, float(base_(np.array(c.x), np.array(c.z)) @ q_) + .009) - c.y) * k
+    PETTO[p['id']] = (base_, q_, zb, za, cy, lisc)
+    me.update(); log('petto liscio', n, 'spostato al piu', round(piu, 3), 'scarto', round(float(np.abs(r_).mean()), 4))
 # il cappuccio segue la schiena e il collo, non le braccia
 for p in parti:
     if p['id'] != 'elvs_hooded_sweat_jacket1': continue
@@ -356,6 +384,14 @@ for p in parti:
         o.data.attributes.remove(o.data.attributes['zona']); bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.triangulate(bm, faces=bm.faces); bm.to_mesh(o.data); bm.free()
     if p['tipo'] != 'pelle': decima(o, p['meta_tri'])
     normali_da(o, V, F, N, p['tipo'] == 'capelli')
+    if p['id'] in PETTO: # i bordi dei taschini, ormai piatti, piegherebbero ancora la luce: qui le normali sono quelle della superficie liscia
+        base_, q_, zb, za, cy, lisc = PETTO[p['id']]; a_ = o.data.attributes['nor']; S_ = lambda x, z: float(base_(np.array(x), np.array(z)) @ q_)
+        for v in o.data.vertices:
+            c = v.co
+            if c.y > cy: continue
+            k = lisc((c.z - zb + .02) / .05) * lisc((za + .01 - c.z) / .04) * lisc((.20 - abs(c.x)) / .06)
+            if k <= 0: continue
+            n = Vector((S_(c.x + .004, c.z) - S_(c.x - .004, c.z), -.008, S_(c.x, c.z + .004) - S_(c.x, c.z - .004))).normalized(); w = Vector(a_.data[v.index].vector); w = (w * (1 - k) + n * k).normalized(); a_.data[v.index].vector = w
 log('triangoli', {p['id'][:14]: tri(p['o']) for p in parti if tri(p['o']) > 150}, sum(tri(p['o']) for p in parti))
 
 # ---------- unione, ombre negli angoli, atlante

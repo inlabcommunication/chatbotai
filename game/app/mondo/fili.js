@@ -1,4 +1,5 @@
 // I fili della luce: lungo le facciate del centro, da una casa all'altra sopra la strada, e fra i pali di campagna. Nastri sottili nella stessa tela delle case: nessun disegno in piu'.
+import * as THREE from 'three';
 import { S as ST } from './strati.js';
 const NERO = [.13, .13, .14], caso = n => { const s = Math.sin(n * 91.7 + 13.1) * 43758.5453; return s - Math.floor(s); };
 /** nastro visibile dai due lati, da A a B [x,y,z], con la pancia p (m) e largo l */
@@ -30,4 +31,10 @@ export function filiPali(cose, attacchi, T) {
   const W = (o, p) => [o.x + Math.cos(o.r) * p[0] + Math.sin(o.r) * p[2], o.y + p[1], o.z - Math.sin(o.r) * p[0] + Math.cos(o.r) * p[2]];
   for (const l of per.values()) { l.sort((a, b) => a.d - b.d); for (let i = 1; i < l.length; i++) { const a = l[i - 1], b = l[i]; if (b.d - a.d > 90) continue; const id = T.pezzoDi((a.x + b.x) / 2, (a.z + b.z) / 2); let q = tratti.get(id); if (!q) tratti.set(id, q = []); for (const p of attacchi || []) q.push([W(a, p), W(b, p)]); } } return tratti;
 }
-export const tira = (t, tratti, ox, oz) => { for (const [A, B] of tratti || []) nastro(t, A, B, .35 + Math.hypot(B[0] - A[0], B[2] - A[2]) * .012, .045, ox, oz, 6); };
+/** tutti i fili lontani dalle case (pali di campagna e linea aerea del treno) in un disegno solo: righe vere, che da lontano restano intere invece di spezzettarsi */
+export function filiSottili(tratti, F) {
+  const v = [], arco = (A, B, p, n) => { let a = A; for (let i = 1; i <= n; i++) { const k = i / n, b = [A[0] + (B[0] - A[0]) * k, A[1] + (B[1] - A[1]) * k - p * 4 * k * (1 - k), A[2] + (B[2] - A[2]) * k]; v.push(...a, ...b); a = b; } };
+  for (const l of tratti.values()) for (const [A, B] of l) arco(A, B, .35 + Math.hypot(B[0] - A[0], B[2] - A[2]) * .012, 6);
+  if (F) { const a = {}, P = (s, l, h) => { F.punto(s, a); return [a.x + a.dz * l, a.y + h, a.z - a.dx * l]; }; for (let s = 20; s < F.l - 50; s += 50) for (const l of [-2.1, 2.1]) { arco(P(s, l, 5.74), P(s + 50, l, 5.74), 0, 1); arco(P(s, l, 6.72), P(s + 50, l, 6.72), .75, 6); for (const k of [.2, .4, .6, .8]) v.push(...P(s + 50 * k, l, 5.74), ...P(s + 50 * k, l, 6.72 - .75 * 4 * k * (1 - k))); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); const m = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#2b2c30', transparent: true, opacity: .62 })); m.frustumCulled = false; m.matrixAutoUpdate = false; m.name = 'fili'; return m;
+}
