@@ -103,4 +103,7 @@ for r in sorted(RIGHE,key=lambda r:(not r['sicuro'],not r['punto'],r['tipo'] not
     if not B: print('SENZA POSTO',r['insegna'],r['via'],r['civico']); continue
     c,w,x,l,m=B; w['pieno'].append((x-l/2,x+l/2)); out.append(dict(n=r['insegna'],t=r['tipo'],s=r['sotto'],civ=r['civico'],via=r['via'],casa=w['u']['id'],muro=w['j'],x=round(x,2),l=round(l,2),p=[round(m.x+w['nx'],1),round(m.y+w['nz'],1)],r=round(math.atan2(w['nx'],w['nz']),3)))
     if c>22: print('lontano',round(c),r['insegna'],r['via'],r['civico'])
+# negozi sui corpi aggiunti a mano nelle schede (la pianta non li conosce): casa, muro, x, punto davanti, verso
+AMANO={'LA VENEZIANA':dict(casa=9200,muro=3,x=5.9,l=3.2,p=[-223.6,-232.4],r=1.712)}
+for a in out: a.update(AMANO.get(a['n'],{}))
 out.sort(key=lambda a:a['n']); f=open(QUI+'/../../app/mondo/attivita-dati.js','w',encoding='utf8'); f.write('// Scritto da strumenti/mondo/attivita.py: non si tocca a mano. n insegna, t tipo, s seconda riga, casa/muro della pianta, x centro dal bordo sinistro, l larghezza, p punto a 1 m dal muro, r verso della strada\nexport const ATTIVITA = [\n'+''.join('  '+json.dumps(a,ensure_ascii=False)+',\n' for a in out)+'];\n'); print(len(out),'attivita')

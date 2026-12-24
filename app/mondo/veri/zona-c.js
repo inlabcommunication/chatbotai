@@ -7,11 +7,8 @@ export default {
   },
   case: {
     442: { piani: 1, pt: .9, par: 0 },
-    9200: { piani: 2, pt: 6.1, pi: 5, par: .5 },
-    433: { piani: 2, pt: 5.7, pi: 5, par: .5 },
-    432: { piani: 2, pt: 5.4, pi: 4.8, par: .8 },
     438: { piani: 2, pt: 4.6, pi: 3.6, par: .8 },
-    909: { piani: 2, pt: 5, pi: 3.6, par: .9 }, 886: { piani: 2, pt: 5, pi: 3.6, par: .9 }, 922: { piani: 2, pt: 4.4, pi: 3.8, par: .6 },
+    886: { piani: 2, pt: 5, pi: 3.6, par: .9 }, 922: { piani: 2, pt: 4.4, pi: 3.8, par: .6 },
     927: { piani: 5, pt: 4.4, pi: 3.1, par: .6 }, 924: { piani: 5, pt: 4.4, pi: 3.1, par: .6 },
     // foto 1 e 4 della piazza: palazzina chiara ottocentesca, poi quella grigia col balconcino sull'arco
     943: { piani: 2, pt: 5, pi: 4.6, par: .7, muro: 'intonaco', tinta: '#f5f1e6', sporco: .28, cornici: '#e4d8bf', marca: '#e9dfca', cornicione: 2, zoccolo: { h: .8, tinta: '#d8cfbc' }, persiana: '#6e5a44', porta: '#5b4632' }, 951: { piani: 2, pt: 5, pi: 4.6, par: .7, muro: 'intonaco', tinta: '#f5f1e6', sporco: .28, cornici: '#e4d8bf', marca: '#e9dfca', cornicione: 2, zoccolo: { h: .8, tinta: '#d8cfbc' }, persiana: '#6e5a44', porta: '#5b4632' },
