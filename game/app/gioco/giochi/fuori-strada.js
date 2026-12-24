@@ -9,7 +9,7 @@ export async function monta(G, v) { const P = G.giocatore; await v.pronta; if (P
 function sorveglia(G, U) { const s = { preso: false }; U.poi(G.bus.su('arrestato', () => { s.preso = true; })); U.poi(G.bus.su('ko', () => { s.preso = true; })); return s; }
 
 // ------------------------------------------------------------------ consegne
-const FERMATE = ['mixo', 'capone', 'arteoro', 'diram', 'paresteta', 'sublime', 'comune', 'stazione', 'castello', 'padel', 'chiesa_madre'], NOMI = { comune: 'Comune', stazione: 'Stazione', castello: 'Castello', padel: 'Pala Padel', chiesa_madre: 'Chiesa Madre' };
+const FERMATE = ['mixo', 'capone', 'arteoro', 'diram', 'paresteta', 'sublime', 'comune', 'stazione', 'castello', 'padel', 'chiesa_madre'], NOMI = { comune: 'Comune', stazione: 'Vecchia stazione', castello: 'Castello', padel: 'Pala Padel', chiesa_madre: 'Chiesa di San Pietro' };
 const puntoFermata = (G, id) => { const L = G.citta.locali?.[id], q = L ? L.davanti : G.citta.posti[id]; if (!q) return null; const v = G.rete.vicina(q.x, q.z, 5, a => a.c >= 3.6 && a.k !== 'vicolo') || G.rete.vicina(q.x, q.z, 8); return v && { id, nome: L?.nome || NOMI[id] || id, x: v.x, z: v.z }; };
 const lungo = (G, a, b) => { const p = G.rete.percorso(a, b); let s = 0; for (let i = 1; i < p.length; i++) s += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return p.length > 1 ? s : Math.hypot(a.x - b.x, a.z - b.z) * 1.4; };
 export async function consegne(G, ctx = {}) {

@@ -126,9 +126,9 @@ def costruisci(B):
     # marciapiede basso lungo la strada (diagonale) e muretto con siepi a nord
     dv=(HE[0]-HW[0],HE[1]-HW[1]); L=math.hypot(*dv); dv=(dv[0]/L,dv[1]/L); fu=(-dv[1],dv[0]); n=6
     for k in range(n):
-        t0,t1=L*k/n,L*(k+1)/n; q=[(HW[0]+dv[0]*t+fu[0]*w,HW[1]+dv[1]*t+fu[1]*w) for t,w in ((t0,0),(t1,0),(t1,1.35),(t0,1.35))]; y=lambda t:18.98-.0325*t
+        t0,t1=L*k/n,L*(k+1)/n; q=[(HW[0]+dv[0]*t+fu[0]*w,HW[1]+dv[1]*t+fu[1]*w) for t,w in ((t0,0),(t1,0),(t1,1.35),(t0,1.35))]; y=lambda t:18.85-.0325*t
         B.f([p3(q[0],y(t0)),p3(q[1],y(t1)),p3(q[2],y(t1)-.02),p3(q[3],y(t0)-.02)],'ch_lastre',SU); B.f([p3(q[3],y(t0)-.02),p3(q[2],y(t1)-.02),p3(q[2],y(t1)-.6),p3(q[3],y(t0)-.6)],'ch_cemento',(fu[0],0,fu[1]))
-        if k<3: B.calpesta(q,y((t0+t1)/2)); B.calpesta([q[0],q[1],(q[1][0]+fu[0]*.35,q[1][1]+fu[1]*.35),(q[0][0]+fu[0]*.35,q[0][1]+fu[1]*.35)],F-.68)
+        if k<3: B.calpesta(q,y((t0+t1)/2))
     def aiuola(q,yt,h,cesp=(),tipo=0):   # q: rettangolo (a,b lato strada; c,d interno)
         inn=rientra(q,.22); B.parete(giro_(q),16.9,yt,'ch_cemento',True); 
         for i in range(4): j=(i+1)%4; B.f([p3(q[i],yt),p3(q[j],yt),p3(inn[j],yt),p3(inn[i],yt)],'ch_cemento',SU,tono=1.08)

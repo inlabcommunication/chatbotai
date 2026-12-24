@@ -52,7 +52,10 @@ vec3 piega(vec3 N,vec3 p,vec2 uv,vec3 m){ vec3 q0=dFdx(p),q1=dFdy(p); vec2 a=dFd
     c=mix(c,vec3(1.04,1.02,.97)*max(ar,ar*.6+.2),g*.6*smoothstep(.36,.24,pa.r+(pb.b-.45)*.12));
     float gri=smoothstep(.40,.72,pa.r*.62+p1.r*.42),cola=clamp((.46-p1.g)*2.2+(.46-p2.g)*1.6,0.,1.)*(.25+.75*gri),cima=smoothstep(.45,1.05,max(vPes.z,min(h*.075,.62))+(p1.r-.5)*.5+(.5-p1.g)*.3+(.5-p2.g)*.2);
     c*=1.-g*clamp(gri*.36+(.47-pb.r)*.3+cola*.75+cima*.55,0.,.8)*vec3(1.,.98,.95); c*=1.-g*vec3(.26,.30,.36)*(1.-smoothstep(.15+p1.r*.8,.6+p2.r*1.7,h)); } }
-  else { float a=nuvola(vMondo.xz*.031),b=nuvola(vMondo.zx*.0097+.4); c*=vTin.rgb*1.275*(.62+.42*a+.34*b); if(vStr<${S.asfalto_rattoppato + .5}) c*=1.16; }
+  else { float a=nuvola(vMondo.xz*.031),b=nuvola(vMondo.zx*.0097+.4);
+   if(vStr<${S.asfalto + .5}){ // strade vecchie: a tratti rattoppate e crepate, piu chiare dove passano le ruote
+    float k=nuvola(vMondo.xz*.019+.13)*.6+nuvola(vMondo.zx*.0083)*.4,t=smoothstep(.342,.352,k); if(t>.02){ vec3 c2=vec3(0.),n2=vec3(0.); strato_(${S.asfalto_rattoppato}.,vM,dx,dy,c2,n2,1.); c=mix(c,c2*1.34,t); n=mix(n,n2,t); } c*=1.+(k-.336)*5.; }
+   c*=vTin.rgb*1.275*(.62+.42*a+.34*b); if(vStr<${S.asfalto_rattoppato + .5}) c*=1.16; }
   gN=n;
  }
  if(uBagnato>.01){ float su=smoothstep(.5,.85,dot(normalize(vNormal),(viewMatrix*vec4(0.,1.,0.,0.)).xyz)); float nn=texture(tP,vMondo.xz*.043).r*.6+nuvola(vMondo.zx*.017)*.5; gW=uBagnato*(vStr<-.5?su*.45:${eTerra('vStr')}?su:su*.6); gPz=${eTerra('vStr')}?gW*smoothstep(.46,.53,nn):0.; c*=1.-gW*.4-gPz*.2; }

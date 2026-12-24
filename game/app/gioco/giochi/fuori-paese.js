@@ -7,7 +7,7 @@ function belvedere(G) { const c = G.citta.posti.castello; if (!c) return null; l
 /** i sette soggetti dell'album: p = punto da inquadrare, d = da quanto lontano vale, l = quanto e' grande il soggetto */
 export function soggetti(G) {
   if (G.soggettiFoto) return G.soggettiFoto; const Q = G.citta.posti, L = [], met = (id, nome, q, alto, d, l, extra) => { if (q) L.push({ id, nome, x: q.x, z: q.z, y: (q.y ?? G.T.altezza(q.x, q.z)) + alto, d, l, ...extra }); };
-  met('castello', 'Castello', Q.castello, 7, [14, 170], 34); met('chiesa_madre', 'Chiesa Madre', Q.chiesa_madre, 7, [8, 110], 26); met('locomotiva', 'Locomotiva', Q.locomotiva, 2, [4, 45], 8); met('viadotto', 'Viadotto della gravina', Q.viadotto, -3, [20, 330], 120); met('santuario', 'Santuario', { x: -225, z: -715 }, 5, [8, 90], 26); met('masseria', 'Masseria Sacramento', Q.masseria, 4, [10, 130], 32); const b = belvedere(G); if (b) met('belvedere', 'Belvedere sulla gravina', b, 0, [30, 260], 400, { sopra: 14 }); return G.soggettiFoto = L;
+  met('castello', 'Castello', Q.castello, 7, [14, 170], 34); met('chiesa_madre', 'Chiesa di San Pietro', Q.chiesa_madre, 7, [8, 110], 26); met('locomotiva', 'Locomotiva', Q.locomotiva, 2, [4, 45], 8); met('viadotto', 'Viadotto della gravina', Q.viadotto, -3, [20, 330], 120); met('santuario', 'Santuario', { x: -225, z: -715 }, 5, [8, 90], 26); met('masseria', 'Masseria Sacramento', Q.masseria, 4, [10, 130], 32); const b = belvedere(G); if (b) met('belvedere', 'Belvedere sulla gravina', b, 0, [30, 260], 400, { sopra: 14 }); return G.soggettiFoto = L;
 }
 const _p = new THREE.Vector3();
 /** cosa c'e' davvero nell'inquadratura: soggetto davanti, abbastanza al centro, alla giusta distanza e non coperto dai muri */

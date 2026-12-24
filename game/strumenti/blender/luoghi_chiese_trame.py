@@ -16,14 +16,14 @@ rig=rum(26,.8); fin=rum(3,.7); co=rum(70,5); ma=rum(45)
 salva('ch_crema',col([.865,.822,.765],.005*rig+.010*fin+.010*co+.012*ma),.12*rig+.5*fin,.3)
 # intonaco bianco invecchiato (4 m)
 g=rum(1.2); co=rum(80,4); ma=rum(40)
-c=col([.945,.935,.915],.012*g+.014*co+.015*ma); c-=np.clip(co-1.7,0,2)[...,None]*np.array([.03,.035,.045]); salva('ch_bianco',c,.6*g+.4*rum(4),.35)
+c=col([.915,.9,.875],.012*g+.014*co+.015*ma); c-=np.clip(co-1.7,0,2)[...,None]*np.array([.03,.035,.045]); salva('ch_bianco',c,.6*g+.4*rum(4),.35)
 # cemento da intonaco grigio con riprese di getto ogni 60 cm, scrostature bianche (3 m)
 g=rum(1.); ma=rum(28); co=rum(60,6); c=col([.75,.725,.685],.018*g+.022*ma+.02*co); h=.35*g
 for k in range(5):
     y=(k+.5)/5+.004*np.sin(X*6.28*2+k); d=np.abs(Y-y)*N; w=np.exp(-(d/1.3)**2); c*=(1-.16*w*(.5+.5*np.clip(rum(2,18),-1,1)))[...,None]; h-=1.8*w
 s=rum(7); s2=rum(2.2); m=np.clip((s+.45*s2-2.45)*6,0,1); c=c*(1-m[...,None])+np.array([.87,.86,.84])*m[...,None]*(1+.02*g[...,None]); h-=1.2*m; salva('ch_cemento',c,h,.35)
 # lastre bianche del sagrato e dei gradini (2,4 m: file da 60 cm, lastre da 1,2)
-g=rum(1.); ma=rum(20); v=rum(3,30); c=col([.86,.835,.79],.02*g+.025*ma+.018*v); h=.3*g
+g=rum(1.); ma=rum(20); v=rum(3,30); c=col([.785,.758,.712],.02*g+.025*ma+.018*v); h=.3*g
 for f in range(4):
     y0=f/4; F=(Y>=y0)&(Y<y0+.25); d=np.minimum(Y-y0,y0+.25-Y)*N
     for j in range(2):
@@ -36,7 +36,7 @@ for f in range(4):
 salva('ch_rivest',c,h,.9)
 # intonaco rosso mattone (3 m) e cemento bronzato della vela (4 m)
 g=rum(1.); ma=rum(35); co=rum(70,4); salva('ch_rosso',col([.545,.39,.335],.015*g+.02*ma+.008*co),g,.4)
-g=rum(1.); ma=rum(30); co=rum(90,3); fi=rum(3,60); salva('ch_vela',col([.425,.402,.372],.012*g+.016*ma+.012*co),.5*g,.2)
+g=rum(1.); ma=rum(30); co=rum(90,3); fi=rum(3,60); salva('ch_vela',col([.405,.372,.343],.012*g+.016*ma+.012*co),.5*g,.2)
 # pannelli scolpiti (pietra bronzata): atlante 1024x1024. A sinistra (0-.5) raggi, in alto; in basso a sinistra archi a squame; a destra colonna di archi e raggi. Nervature chiare su fondo scavato
 S=2; W=1024*S; H=Image.new('L',(W,W),0); D=ImageDraw.Draw(H); rr=np.random.default_rng(4)
 def linea(p,w,t=255): D.line([(a*S,b*S) for a,b in p],fill=t,width=int(w*S),joint='curve')
