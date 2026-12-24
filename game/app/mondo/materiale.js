@@ -15,7 +15,7 @@ async function pila(tipo, n, colore, aniso) {
 }
 /** q: {texture:256|512|1024, aniso, dettaglio:bool} */
 export async function creaMateriale(q) {
-  const [tC, tN] = await Promise.all([pila('c', q.texture, true, q.aniso), pila('n', q.texture, false, Math.max(1, q.aniso / 2))]);
+  const [tC, tN] = await Promise.all([pila('c', q.texture, true, q.aniso), pila('n', q.telefono ? Math.max(256, q.texture / 2) : q.texture, false, Math.max(1, q.aniso / 2))]);
   const tP = new THREE.Texture(await img('kit/patina.webp')); tP.wrapS = tP.wrapT = THREE.RepeatWrapping; tP.generateMipmaps = true; tP.minFilter = THREE.LinearMipmapLinearFilter; tP.flipY = false; tP.needsUpdate = true;
   const lati = [...STRATI.map(([, l]) => LATO / Math.round(LATO / l)), 1];
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }); m.name = 'paese'; if (q.dettaglio) m.defines = { ...m.defines, DETTAGLIO: 1 };

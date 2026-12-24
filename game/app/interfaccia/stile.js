@@ -114,8 +114,15 @@ position:fixed;inset:0;font:500 calc(var(--z,1)*clamp(13px,.45vw + 1.05vh,24px))
 #gui.dita.tel-su:not(.in-telefono)>.hud .alto-sx{top:calc(var(--m) + var(--st) + 16.8em)}
 @media (orientation:landscape){#gui.dita .tel:has(.chiam){top:calc(var(--m) + var(--st));left:calc(var(--m)*2 + 11em + var(--sl));right:calc(var(--m)*2 + 10em + var(--sr))!important;max-width:26em}#gui.dita.tel-su:not(.in-telefono)>.hud .alto-sx{top:calc(var(--m) + var(--st) + 5em)}#gui.dita.in-telefono>.hud .alto-dx{visibility:hidden}}
 /* telefono sdraiato: velocita' e via sotto la cartina, cosi in basso al centro restano sottotitoli e barre */@media (orientation:landscape){#gui.dita .hud .basso-dx{left:calc(var(--m) + var(--sl));right:auto;bottom:auto;top:calc(var(--m) + var(--st) + 10em);transform:none;align-items:flex-start;max-width:11em}#gui.dita .hud .tachi{font-size:.6em}#gui.dita .hud .basso-dx:has(.tachi:not([hidden])) .via-n{display:none}#gui.dita .hud .via-n{text-align:left;max-width:11em}#gui.dita .hud .via-n b{font-size:1.1em}#gui.dita .hud.parlano .via-n{opacity:1!important;visibility:visible}}
+/* telefono in piedi, in auto: consigli e messaggi si fermano prima del contachilometri; se qualcuno parla e c'e' un messaggio, il consiglio aspetta */@media (orientation:portrait){#gui.dita .hud:has(.tachi:not([hidden])) .alto-sx.alto-sx{max-width:calc(100vw - 9.4em - 2*var(--m) - var(--sl) - var(--sr))}#gui.dita .hud:has(.tachi:not([hidden])) .alto-sx .notifiche{width:100%}#gui.dita .hud.parlano:has(.tachi:not([hidden])) .alto-sx:has(.no) .ai{display:none}}
 @media (orientation:portrait){.mapp:has(.leg.si) .piede,#gui.dita .hud.parlano .alto-sx:has(.no + .no) .ai{display:none}}
 .men .avv{margin:.8em 0 0;padding:.6em .9em;background:rgba(150,26,20,.85);border-radius:.4em;font-size:1.15em;line-height:1.3}
 #gui .toc button{text-shadow:0 1px 3px #000a}#gui .toc button.oro,#gui .toc .az{text-shadow:none}
+/* telefono grande: tutto cio' che contiene e' in em, basta ingrandire il carattere. PC: quasi tutta l'altezza; telefono in piedi: quasi tutta la larghezza; sdraiato: piu' largo, con piu' colonne */
+.tel{font-size:min(1.25em,2.3vh)}
+@media (orientation:portrait){#gui.dita .tel:not(:has(.chiam)){font-size:min(4.7vw,2.2vh);width:20em;right:50%!important;margin-right:-10em!important}#gui.dita.in-telefono>.hud .alto-sx.alto-sx{width:min(94vw,30em);max-width:none}#gui.dita.in-telefono>.hud .alto-sx .notifiche{width:100%}#gui.dita.in-telefono>.hud .notifiche .no:not(:last-child){display:none}}
+@media (orientation:landscape){#gui.dita .tel:not(:has(.chiam)){font-size:1.12em;width:min(36em,64vw);height:calc(100% - .6em - var(--st))}#gui.dita .tel:not(:has(.chiam)) .app{grid-template-columns:repeat(6,1fr)}#gui.dita .tel .grande-ora{font-size:2.4em;margin-top:.1em}#gui.dita .tel .giorno{margin-bottom:.4em}#gui.dita .tel .pag .foto{grid-template-columns:repeat(4,1fr)}}
+#gui.dita .tel:has(.chiam){font-size:1em}
+/* sul PC l'ora sta gia' sul telefono e i soldi nell'app: il riquadro non resta tagliato dietro */#gui.tel-su:not(.dita)>.hud .alto-dx{opacity:0}
 @media (prefers-reduced-motion:reduce){#gui *{animation-duration:.01s!important}}
 `;

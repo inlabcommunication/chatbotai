@@ -75,7 +75,7 @@ export async function creaCitta(scena, q, avviso = () => { }) {
     L.filari = filari; verdi.set(id, L); return L; }
   const cavetti = filiSottili(cavi, ponti.ferrovia), lumeFili = cavetti.material.color.clone(); rad.add(cavetti);
   // --- la campagna vista da lontano: mappa dipinta coi dati veri + chiome a una sola chiamata
-  { const A = mappaAerea(T, rete, campi, alb, dati.case.map(u => u.p), muri, ponti.ferrovia, q.nome === 'bassa' ? 1536 : 2048); comuni.tMappa.value = A.tex; comuni.uRiq.value.copy(A.riq); } const chiome = chiomeLontane(T, campi, alb, { bassa: 1600, media: 2800 }[q.nome] || 9000, coperta); chiome.visible = false; rad.add(chiome);
+  { const A = mappaAerea(T, rete, campi, alb, dati.case.map(u => u.p), muri, ponti.ferrovia, q.nome === 'bassa' || q.telefono ? 1536 : 2048); comuni.tMappa.value = A.tex; comuni.uRiq.value.copy(A.riq); } const chiome = chiomeLontane(T, campi, alb, { bassa: 1600, media: 2800 }[q.nome] || 9000, coperta); chiome.visible = false; rad.add(chiome);
   // --- versione lontana di tutte le case, sempre pronta
   const pezzi = new Map(), P = id => { let p = pezzi.get(id); if (!p) { const [ox, oz] = T.origine(id); pezzi.set(id, p = { id, ox, oz, suolo: null, case: null, solidi: false, lontane: null, alberi: false, lumi: [] }); } return p; };
   const rete3 = (g, m, p, ombre = true) => { const o = new THREE.Mesh(g, m); o.position.set(p.ox, 0, p.oz); o.matrixAutoUpdate = false; o.updateMatrix(); o.castShadow = ombre; o.receiveShadow = true; rad.add(o); return o; };

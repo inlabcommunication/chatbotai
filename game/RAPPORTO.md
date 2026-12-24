@@ -16,6 +16,9 @@
 - Auto che attraversavano alberi e muri: ora tutto è solido (case, alberi, pali, panchine, auto, persone). Provato a 80–120 km/h contro ogni tipo di ostacolo.
 - Paese che sembrava vuoto e luoghi che non combaciavano: rifatto sulla carta vera, coi locali al loro civico.
 - Non si risaliva sull'auto dopo averla lasciata: ora si sale sempre, dal lato libero.
+- Schermo nero all'improvviso: il gioco occupava troppa memoria della scheda grafica e il telefono la chiudeva. Ora sul telefono ne usa circa la metà (da 670 a 365 MB al massimo, stima). Se il telefono la chiude lo stesso, il gioco si riapre da solo dove eri, con la grafica più leggera. In più è stato tolto un lampo nero che capitava quando il gioco cambiava risoluzione da solo, e nessuna schermata nera può restare su più di 15 secondi.
+- Retromarcia: il pulsante del freno da fermi diventa RETRO e fa marcia indietro; si può anche tirare indietro la levetta. Provato su berlina, Ape, SUV e col muso contro un muro.
+- Telefono del gioco: ora riempie quasi tutto lo schermo del cellulare, e sul PC è molto più grande.
 
 **Trovati nella revisione**
 - Persone: camminavano sollevate da terra di 8–28 cm; sui telefoni si muovevano a scatti; comparivano davanti agli occhi; petto sbagliato su tre uomini; Nico di profilo sembrava avere una gran pancia (era la felpa).
@@ -50,12 +53,40 @@ Volti somiglianti di Nico e dei titolari (con liberatoria), loghi e insegne uffi
 Three.js, Rapier (fisica), N8AO (ombre), meshoptimizer: codice libero, già dentro il gioco. A gioco acceso non si collega a niente. Dati e modelli presi da altri: elenco completo in "Crediti" e in `crediti/`.
 
 ## 7. Prove fatte
-@@PROVE@@
+Fatte il 24 dicembre 2026, da programmi che giocano davvero il gioco e controllano il risultato.
+
+| Prova | Esito |
+|---|---|
+| Schianti a 80–120 km/h contro alberi, muri, pali, panchine, auto | niente attraversato |
+| Storia dall'inizio alla fine, in 4 modi (ospite, personaggio nuovo, con gli amici, salvataggio vecchio) | 10 capitoli su 10 |
+| 9 giochi nei locali: vinti, persi e annullati | tutti a posto, soldi giusti |
+| 6 attività all'aperto (padel, consegne, gara, foto, oggetti, rigori) e garage: portati a termine | tutti a posto |
+| 8 interni: entrare, girare, uscire | tutti a posto |
+| 42 ingressi raggiungibili a piedi dalla strada, parcheggio della Masseria in auto | 42 su 42 |
+| Traffico: passante o auto fermi in mezzo alla strada | 0 investiti, le auto si fermano |
+| Carabinieri: arrivo, inseguimento, arresto | a posto |
+| Gente in piazza, corsa, rissa, furto d'auto | a posto; 0 passanti bloccati in 4 giri |
+| Partita dal telefono, solo col dito: caffè, consegna, guida di 2,6 km fino alla Masseria, 5 attività all'aperto | completata, nessun errore |
+| Partita da PC con tastiera e mouse | completata, nessun errore |
+| Menu, mappa, telefono, salvataggi su 3 schermi (telefono dritto e girato, PC) | a posto |
+| Limiti delle schede grafiche dei telefoni, qualità bassa, media e alta | dentro i limiti |
+| Schermo nero provocato apposta 4 volte: a piedi, in auto, dentro un negozio, gioco chiuso dal telefono | riparte da dove eri |
+| Retromarcia col dito, telefono dritto e girato | a posto |
+
+Dopo le prove della storia, dei giochi e degli urti ho cambiato solo il passo dei passanti, e l'ho riprovato.
 
 Non provato: telefoni veri, schede grafiche vere, persone vere ai comandi. Le prove girano su un computer senza scheda video.
 
 ## 8. Problemi aperti
-@@APERTI@@
+- Capitolo 9 (fuga) e capitolo 10 (viaggio col furgone): completati solo dalla prova veloce, che salta la guida. Mai guidati per intero.
+- Picchiare la gente nelle strade strette porta quasi subito all'arresto: può sembrare troppo severo.
+- Di notte, tra l'una e le tre, in giro ci sono da 1 a 8 persone. Di giorno, in qualche punto, per alcuni secondi se ne vedono poche.
+- I percorsi a piedi ogni tanto cominciano con uno o due metri avanti e indietro.
+- Una striscia di sentiero attraversa il campo da calcio vicino a una porta.
+- In qualità bassa i prati lontani, visti dall'alto, sembrano marroni.
+- Qualità alta provata poco.
+- Suoni: controllati dai programmi (volume, durata), mai ascoltati da una persona.
+- Memoria video stimata sul telefono: al massimo circa 365 MB. I telefoni vecchi possono faticare. La cura per lo schermo nero va confermata su un telefono vero.
 
 ## 9. Che cosa serve per andare avanti
 - **Nome:** "GTA" è un marchio di Take-Two/Rockstar. Va cambiato prima di pubblicare o fare pubblicità (si cambia in un file solo).

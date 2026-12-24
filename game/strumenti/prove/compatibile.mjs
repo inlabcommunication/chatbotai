@@ -1,7 +1,7 @@
 // I limiti delle schede grafiche dei telefoni: node strumenti/prove/compatibile.mjs [bassa,media] -> per ogni programma conta texture, uniformi, varying e attributi e li confronta coi minimi garantiti da WebGL2; stima anche la memoria video.
-import { pagina } from './pagina.mjs'; const quali = (process.argv[2] || 'bassa').split(','), LIM = { texture: 16, uniformi: 224, varying: 15, attributi: 16, lato: 4096 }; let male = 0;
+import { pagina } from './pagina.mjs'; const quali = (process.argv[2] || 'bassa').split(','), tel = process.argv[3] === 'telefono', LIM = { texture: 16, uniformi: 224, varying: 15, attributi: 16, lato: 4096 }; let male = 0;
 for (const q of quali) {
-  const p = await pagina('app/prova-gioco.js', { w: q === 'bassa' ? 390 : 1280, h: q === 'bassa' ? 844 : 720, attesa: 250000, prima: () => {
+  const p = await pagina('app/prova-gioco.js', { w: tel || q === 'bassa' ? 440 : 1280, h: tel || q === 'bassa' ? 956 : 720, telefono: tel, dpr: tel ? 2 : 1, attesa: 250000, prima: () => {
     const V = window.VRAM = { tex: new Map(), buf: new Map(), rb: new Map(), max: 0, lati: new Set(), ferma: 0 }, W = WebGL2RenderingContext.prototype, su = (n, f) => { const o = W[n]; W[n] = function (...a) { f.call(this, a, this); return o.apply(this, a); }; };
     const bpp = f => ({ 0x8229: 1, 0x822B: 2, 0x8051: 3, 0x8C41: 3, 0x8058: 4, 0x8C43: 4, 0x8D62: 2, 0x8056: 2, 0x8057: 2, 0x881A: 8, 0x8814: 16, 0x822D: 2, 0x822F: 4, 0x8230: 8, 0x822E: 4, 0x8C3A: 4, 0x8C3D: 4, 0x81A5: 2, 0x81A6: 4, 0x8CAC: 4, 0x88F0: 4, 0x8059: 4, 0x8D7C: 4, 0x8D70: 16, 0x8236: 4, 0x823C: 8, 0x1908: 4, 0x1907: 3 })[f] || 4;
     const lega = new Map(); let rb = null; su('bindTexture', a => lega.set(a[0], a[1])); su('bindRenderbuffer', a => { rb = a[1]; }); const nome = t => (t >= 0x8515 && t <= 0x851A ? 0x8513 : t), tot = () => { let s = 0; for (const m of [V.tex, V.buf, V.rb]) for (const v of m.values()) s += v; if (s > V.max) V.max = s; };
