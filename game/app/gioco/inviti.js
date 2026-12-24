@@ -1,0 +1,11 @@
+// Gli inviti "E ...": un solo elenco di punti con cui si puo fare qualcosa, condiviso da interni, attivita e garage.
+// G.inviti.metti({x,z,y,r,testo,quando,fa,auto}) -> funzione che lo toglie. auto: 'si' solo in auto, 'anche' in tutti e due i casi.
+export function inviti(G) {
+  if (G.inviti) return G.inviti; const L = new Set(); let t = 0, detto = '', etichetta = null; const P = () => G.giocatore;
+  const mostra = testo => { if (testo === detto) return; detto = testo; if (G.hud?.interazione) { G.hud.interazione(testo ? { tasto: 'E', testo } : null); if (etichetta) etichetta.style.display = 'none'; return; } if (!etichetta) { etichetta = document.createElement('div'); etichetta.style.cssText = 'position:absolute;right:22px;bottom:96px;font:600 17px Inter,system-ui,sans-serif;color:#fff;background:rgba(12,13,16,.78);border-radius:10px;padding:9px 14px;display:none;pointer-events:auto;cursor:pointer'; etichetta.onclick = () => { G.comandi.premi('azione'); G.comandi.molla('azione'); }; G.ui.append(etichetta); } etichetta.style.display = testo ? '' : 'none'; if (testo) { etichetta.textContent = testo + '  '; const k = document.createElement('b'); k.textContent = 'E'; k.style.cssText = 'background:#fff;color:#111;border-radius:5px;padding:1px 7px;margin-left:4px'; etichetta.append(k); } };
+  const I = G.inviti = { ora: null, metti(o) { L.add(o); return () => { L.delete(o); if (I.ora === o) { I.ora = null; mostra(''); } }; }, silenzio: 0,
+    aggiorna(dt) {
+      const p = P(); if ((t -= dt) < 0) { t = .12; let m = 1e9, b = null; const inAuto = p.stato === 'auto'; if (!I.silenzio && !p.bloccato && !p.ko && (inAuto || p.stato === 'piedi')) for (const o of L) { if (inAuto ? !o.auto : o.auto === 'si') continue; const dx = o.x - p.pos.x, dz = o.z - p.pos.z, d = Math.hypot(dx, dz), R = o.r || 1.6; if (d > R || Math.abs((o.y ?? p.pos.y) - p.pos.y) > 3) continue; const da = d / R + (o.dopo || 0); if (da < m && (!o.quando || o.quando())) { m = da; b = o; } } I.ora = b; mostra(b ? (typeof b.testo === 'function' ? b.testo() : b.testo) : ''); }
+      if (I.ora && !p.bloccato && G.comandi.colpo('azione')) { const o = I.ora; I.ora = null; mostra(''); t = .3; o.fa(o); }
+    } }; G.aggiungi(I); return I;
+}

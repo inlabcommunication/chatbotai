@@ -1,8 +1,8 @@
-// Apre Chromium con al massimo 2 istanze insieme su tutta la macchina (4 processori soli): usalo in ogni prova.
+// Apre Chromium con al massimo 3 istanze insieme su tutta la macchina (4 processori soli): usalo in ogni prova.
 import { createRequire } from 'node:module'; import { mkdirSync, openSync, writeSync, closeSync, unlinkSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http'; import { readFile } from 'node:fs/promises'; import { extname, join, normalize } from 'node:path';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const D = '/tmp/posti-browser', POSTI = 2; mkdirSync(D, { recursive: true });
+const D = "/tmp/posti-browser", POSTI = 3; mkdirSync(D, { recursive: true });
 const vivo = p => { try { process.kill(p, 0); return true; } catch { return false; } };
 async function posto() { for (;;) { for (let i = 0; i < POSTI; i++) { const f = `${D}/${i}`; try { const h = openSync(f, 'wx'); writeSync(h, String(process.pid)); closeSync(h); return () => { try { unlinkSync(f); } catch { } }; } catch { try { const p = +readFileSync(f, 'utf8'); if (p && !vivo(p)) unlinkSync(f); } catch { } } } await new Promise(r => setTimeout(r, 300 + Math.random() * 300)); } }
 const TIPI = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.wasm': 'application/wasm', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };

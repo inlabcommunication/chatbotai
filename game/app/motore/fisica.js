@@ -19,6 +19,8 @@ export async function creaFisica(citta) {
   function terra(id) { let c = terre.get(id); if (c !== undefined) return; const t = T.triangoli(id); if (!t || !t.i.length) { terre.set(id, null); return; } c = W.createCollider(R.ColliderDesc.trimesh(t.v, t.i).setFriction(.7).setRestitution(.05).setCollisionGroups(G_TERRA)); di.set(c.handle, { tipo: 'terra' }); terre.set(id, c); }
   F.terraVicino = (x, z, r = 12) => { for (const [a, b] of [[-r, -r], [r, -r], [-r, r], [r, r]]) terra(T.pezzoDi(x + a, z + b)); };
   F.pulisci = (x, z, R2 = 420) => { for (const [id, c] of terre) { const [ox, oz] = T.origine(id); if (Math.hypot(ox + 60 - x, oz + 60 - z) > R2) { if (c) { di.delete(c.handle); W.removeCollider(c, false); } terre.delete(id); } } };
+  // --- impalcati dei ponti e piani rialzati: ci si guida sopra
+  F.piani = () => { for (const m of citta.meshFisse || []) { if (m.fatta) continue; m.fatta = true; const c = W.createCollider(R.ColliderDesc.trimesh(m.v, m.i).setFriction(.7).setRestitution(.05).setCollisionGroups(G_TERRA)); di.set(c.handle, { tipo: 'terra' }); } }; F.piani();
   // --- oggetti leggeri che volano via
   const F0 = [], geoDi = new Map();
   F.lancia = (o, vx, vy, vz, extra = {}) => { // o: cosa del paese (n,x,y,z,r) gia staccata

@@ -1,0 +1,70 @@
+// Ponti, sottopassi, ferrovia e strade troppo ripide: cio' che la carta delle quote da sola non sa.
+import * as THREE from 'three';
+import { pacco } from '../motore/caricatore.js';
+import { S as ST } from './strati.js';
+const cl = THREE.MathUtils.clamp, CEM = [1.02, 1, .95], CEM2 = [.86, .84, .8], FERRO = [.5, .52, .54], liscio = t => t * t * (3 - 2 * t);
+const lunghezze = p => { const s = [0]; for (let i = 1; i < p.length; i++) s.push(s[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); return s; };
+const vicinoA = (P, s, x, z) => { let m = 1e9, r = null; for (let i = 1; i < P.length; i++) { const [ax, az] = P[i - 1], [bx, bz] = P[i], L = s[i] - s[i - 1] || 1e-6, t = cl(((x - ax) * (bx - ax) + (z - az) * (bz - az)) / L / L, 0, 1), X = ax + (bx - ax) * t, Z = az + (bz - az) * t, d = Math.hypot(X - x, Z - z); if (d < m) { m = d; r = { d, s: s[i - 1] + L * t, t }; } } return r; };
+/** abbassa o alza il terreno sotto una linea: quote y(s), piano fino a 'piatto' metri dal centro, poi raccorda fino a 'fine' */
+function modella(T, P, y, piatto, fine) {
+  const s = lunghezze(P), x0 = Math.min(...P.map(p => p[0])) - fine, x1 = Math.max(...P.map(p => p[0])) + fine, z0 = Math.min(...P.map(p => p[1])) - fine, z1 = Math.max(...P.map(p => p[1])) + fine;
+  for (let j = Math.max(0, Math.floor((z0 - T.Z0) / T.S)); j <= Math.min(T.NZ - 1, (z1 - T.Z0) / T.S); j++) for (let i = Math.max(0, Math.floor((x0 - T.X0) / T.S)); i <= Math.min(T.NX - 1, (x1 - T.X0) / T.S); i++) { const q = vicinoA(P, s, T.X0 + i * T.S, T.Z0 + j * T.S); if (!q || q.d >= fine) continue; const w = q.d <= piatto ? 1 : 1 - liscio((q.d - piatto) / (fine - piatto)), n = j * T.NX + i; T.H[n] += (y(q.s) - T.H[n]) * w; }
+}
+/** strade con salti di quota: pendenza massima 14% */
+function addolcisci(T, rete, max = .135) {
+  let n = 0; for (const A of rete.archi) { if (A.l < 12 || A.ponte) continue; const N = Math.max(3, Math.round(A.l / 3)), h = [], o = {}; let ripida = 0; for (let i = 0; i <= N; i++) { rete.lungo(A, A.l * i / N, o); h.push(T.quota(o.x, o.z)); if (i) ripida = Math.max(ripida, Math.abs(h[i] - h[i - 1]) / (A.l / N)); } if (ripida < .175) continue;
+    const passo = A.l / N, lim = Math.max(max, Math.abs(h[N] - h[0]) / A.l * 1.05), v = [...h]; for (let g = 0; g < 400; g++) { let e = 0; for (let i = 1; i <= N; i++) { const d = v[i] - v[i - 1], k = Math.abs(d) - lim * passo; if (k > 1e-3) { const c = Math.sign(d) * k / 2; if (i - 1 > 0) v[i - 1] += c * (i === N ? 2 : 1); if (i < N) v[i] -= c * (i === 1 ? 2 : 1); e = Math.max(e, k); } } if (e < .01) break; }
+    const P = [], tocca = v.some((q, i) => Math.abs(q - h[i]) > .05); if (!tocca) continue; for (let i = 0; i <= N; i++) { rete.lungo(A, A.l * i / N, o); P.push([o.x, o.z]); } modella(T, P, s => { const f = cl(s / passo, 0, N), i = Math.min(N - 1, f | 0); return v[i] + (v[i + 1] - v[i]) * (f - i); }, A.c / 2 + 3.5, A.c / 2 + 11); n++; }
+  return n;
+}
+export async function creaPonti(T, rete) {
+  const opere = [], B = { opere, mesh: [], ripide: addolcisci(T, rete) };
+  // --- sottopasso dell'autostrada A14 sulla provinciale per la Masseria
+  { const A = [[13, 1130.5], [90, 1130.5]].map(([x]) => [x, 1126 + (x - 13) * .09]), via = []; const P = rete.percorso({ x: 60, z: 1060 }, { x: 88, z: 1215 }); for (const p of P) if (!via.length || Math.hypot(p[0] - via.at(-1)[0], p[1] - via.at(-1)[1]) > .5) via.push(p); const s = lunghezze(via), L = s.at(-1), ya = T.quota(...via[0]), yb = T.quota(...via.at(-1)), yp = [T.quota(8, 1123), T.quota(94, 1139)], X = [10, 92];
+    modella(T, via, q => { const f = q / L; return ya + (yb - ya) * f - 1.75 * Math.sin(Math.PI * cl((f - .12) / .76, 0, 1)) ** 1.0; }, 15, 33);
+    // due impalcati: carreggiata nord e sud, larghe 12,5 m
+    for (const lato of [-1, 1]) { const P2 = X.map((x, i) => { const z = 1130.5 + (x - 51) * .0865 + lato * 7.4; return [x, z]; }); opere.push({ tipo: 'strada', p: P2, y: s => yp[0] + (yp[1] - yp[0]) * cl(s / 82, 0, 1) + .06, larga: 12.6, spess: 1.15, pile: [20, 60], strisce: 1, guard: 1, evita: via }); } }
+  // --- ponte della strada sulla lama
+  for (const A of rete.archi) if (A.ponte && A.l > 60) { const y0 = T.quota(...A.p[0]), y1 = T.quota(...A.p.at(-1)); opere.push({ tipo: 'strada', p: A.p.map(p => [...p]), y: s => y0 + (y1 - y0) * s / A.l + .05, larga: A.c + 2.2, spess: .9, pile: [14, 34, 54, 74, 94], parapetto: 1 }); }
+  // --- ferrovia
+  const F = await pacco('mondo/ferrovia'), as = F.asse, sf = lunghezze(as), y = new Float32Array(as.length), iv = as.findIndex(p => !p[2]); for (let i = iv; i < as.length; i++) { let q = 0, n = 0; for (let k = -4; k <= 4; k++) { const p = as[cl(i + k, iv, as.length - 1)]; q += T.quota(p[0], p[1]); n++; } y[i] = q / n + .55; } for (let i = iv - 1; i >= 0; i--) { const d = sf[iv] - sf[i]; y[i] = y[iv] + d * .0115 + Math.min(1, d / 150) * 1.6; }
+  B.ferrovia = { p: as, s: sf, y, iv, punto(d, o = {}) { d = cl(d, 0, sf.at(-1)); let i = Math.min(as.length - 2, Math.floor(d / 15)); while (i > 0 && sf[i] > d) i--; while (i < as.length - 2 && sf[i + 1] < d) i++; const t = (d - sf[i]) / (sf[i + 1] - sf[i]); o.x = as[i][0] + (as[i + 1][0] - as[i][0]) * t; o.z = as[i][1] + (as[i + 1][1] - as[i][1]) * t; o.y = y[i] + (y[i + 1] - y[i]) * t; const l = sf[i + 1] - sf[i]; o.dx = (as[i + 1][0] - as[i][0]) / l; o.dz = (as[i + 1][1] - as[i][1]) / l; o.ponte = i + 1 < iv; return o; }, l: sf.at(-1) };
+  for (const n of rete.nodi) n.y = T.suolo(n.x, n.z);
+  // --- impalcati calpestabili (persone) e triangoli (ruote)
+  for (const O of opere) { O.s = lunghezze(O.p); const h = O.larga / 2, v = [], ix = []; O.p.forEach((p, i) => { const a = O.p[Math.max(0, i - 1)], b = O.p[Math.min(O.p.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = (b[1] - a[1]) / l, nz = -(b[0] - a[0]) / l, Y = O.y(O.s[i]); v.push(p[0] + nx * h, Y, p[1] + nz * h, p[0] - nx * h, Y, p[1] - nz * h); if (i) { const k = i * 2; ix.push(k - 2, k - 1, k, k - 1, k + 1, k); } }); B.mesh.push({ v: new Float32Array(v), i: new Uint32Array(ix) });
+    const xs = O.p.map(p => p[0]), zs = O.p.map(p => p[1]); T.ponti.push({ x0: Math.min(...xs) - h, x1: Math.max(...xs) + h, z0: Math.min(...zs) - h, z1: Math.max(...zs) + h, opera: O, alto: (x, z) => { const q = vicinoA(O.p, O.s, x, z); return q && q.d <= h && q.s > .01 && q.s < O.s.at(-1) - .01 ? O.y(q.s) : null; } }); }
+  /** pezzi di opere che cadono in un quadrato di mondo: disegno + solidi */
+  B.disegna = (t, x0, z0, L, pieno) => {
+    const ox = x0, oz = z0, dentro = (x, z) => x >= x0 && x < x0 + L && z >= z0 && z < z0 + L, V = (p, l, h, nx, ny, nz, u, v, s, c) => t.punto(p.x + p.lx * l - ox, p.y + h, p.z + p.lz * l - oz, nx, ny, nz, u % 60, v, s, c, 220);
+    // sezione estrusa fra due punti: [lato, alto] in senso antiorario visto da dietro
+    const tratto = (a, b, sez, st, c, chiusa = false) => { for (let i = 0; i < sez.length - (chiusa ? 0 : 1); i++) { const [l0, h0] = sez[i], [l1, h1] = sez[(i + 1) % sez.length], q = Math.hypot(l1 - l0, h1 - h0) || 1, nl = -(h1 - h0) / q, nh = (l1 - l0) / q, nx = a.lx * nl, nz = a.lz * nl; let k = 0; for (let e = 0; e < i; e++) k += Math.hypot(sez[e + 1][0] - sez[e][0], sez[e + 1][1] - sez[e][1]); t.quad(V(a, l0, h0, nx, nh, nz, a.s, k, st, c), V(b, l0, h0, nx, nh, nz, b.s, k, st, c), V(b, l1, h1, nx, nh, nz, b.s, k + q, st, c), V(a, l1, h1, nx, nh, nz, a.s, k + q, st, c)); } };
+    const cassa = (x, y, z, dx, dz, a, b, h, st, c) => { const nx = -dz, nz = dx, W = (p, q, k, n, u, v) => t.punto(x + dx * p + nx * q - ox, y + k, z + dz * p + nz * q - oz, n[0], n[1], n[2], u, v, st, c, 220); for (const [n, p, q] of [[[nx, 0, nz], [-a, b], [a, b]], [[dx, 0, dz], [a, b], [a, -b]], [[-nx, 0, -nz], [a, -b], [-a, -b]], [[-dx, 0, -dz], [-a, -b], [-a, b]]]) { const l = Math.hypot(p[0] - q[0], p[1] - q[1]); t.quad(W(p[0], p[1], 0, n, 0, 0), W(q[0], q[1], 0, n, l, 0), W(q[0], q[1], h, n, l, -h), W(p[0], p[1], h, n, 0, -h)); } const U = [0, 1, 0]; t.quad(W(-a, b, h, U, 0, 0), W(a, b, h, U, 2 * a, 0), W(a, -b, h, U, 2 * a, 2 * b), W(-a, -b, h, U, 0, 2 * b)); };
+    const solidi = [];
+    for (const O of opere) { const H = O.larga / 2, N = Math.ceil(O.s.at(-1) / 8), pt = s => { let i = 1; while (i < O.s.length - 1 && O.s[i] < s) i++; const l = O.s[i] - O.s[i - 1], k = (s - O.s[i - 1]) / l, a = O.p[i - 1], b = O.p[i], dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l; return { x: a[0] + (b[0] - a[0]) * k, z: a[1] + (b[1] - a[1]) * k, y: O.y(s), dx, dz, lx: dz, lz: -dx, s }; };
+      for (let i = 0; i < N; i++) { const a = pt(O.s.at(-1) * i / N), b = pt(O.s.at(-1) * (i + 1) / N); if (!dentro((a.x + b.x) / 2, (a.z + b.z) / 2)) continue;
+        tratto(a, b, [[-H + .3, 0], [H - .3, 0]].reverse().map(([l, h]) => [-l, h]), ST.asfalto, [1, 1, 1]); const e = O.parapetto ? .95 : .3; tratto(a, b, [[H, -O.spess * .45], [H, e], [H - .3, e], [H - .3, 0]].map(([l, h]) => [l, h]).reverse(), ST.cemento, CEM); tratto(a, b, [[-H, -O.spess * .45], [-H, e], [-H + .3, e], [-H + .3, 0]], ST.cemento, CEM);
+        tratto(a, b, [[-H, -O.spess * .45], [-H * .62, -O.spess * .6], [-H * .5, -O.spess], [H * .5, -O.spess], [H * .62, -O.spess * .6], [H, -O.spess * .45]].reverse(), ST.cemento, CEM2);
+        if (O.guard) for (const f of [1, -1]) { const l = f * (H - .45), z = [[l, .5], [l - f * .05, .62], [l, .74]]; tratto(a, b, f > 0 ? z : [...z].reverse(), ST.lamiera, [.95, .97, 1]); tratto(a, b, f > 0 ? [...z].reverse() : z, ST.lamiera, [.7, .72, .74]); }
+        if (O.strisce) for (const l of [-H + .9, H - .9]) { const p = l - .08, q = l + .08; tratto({ ...a, y: a.y + .015 }, { ...b, y: b.y + .015 }, [[-q, 0], [-p, 0]], ST.cemento, [1.25, 1.25, 1.2]); }
+        for (const f of [1, -1]) solidi.push({ k: 's', x1: a.x + a.lx * (H - .15) * f, z1: a.z + a.lz * (H - .15) * f, x2: b.x + b.lx * (H - .15) * f, z2: b.z + b.lz * (H - .15) * f, r: .16, y0: a.y - .4, y1: a.y + (O.guard ? .8 : e) }); }
+      for (const s of O.pile || []) { if (s > O.s.at(-1) - 3) continue; const p = pt(s); if (!dentro(p.x, p.z)) continue; if (O.evita && vicinoA(O.evita, lunghezze(O.evita), p.x, p.z).d < 6) continue; for (const l of [-H * .55, H * .55]) { const x = p.x + p.lx * l, z = p.z + p.lz * l, g = T.quota(x, z); if (p.y - O.spess - g < 1) continue; cassa(x, g - .5, z, p.dx, p.dz, .45, .75, p.y - O.spess * .7 - g + .5, ST.cemento, CEM2); solidi.push({ k: 'b', x, z, ux: p.dx, uz: p.dz, a: .5, b: .8, y0: g - 1, y1: p.y }); } }
+      // spalle: chiudono la scarpata sotto le due teste
+      for (const s of [0, O.s.at(-1)]) { const p = pt(s); if (dentro(p.x, p.z)) cassa(p.x, p.y - 6.5, p.z, p.dx, p.dz, .6, H - .05, 6.5 - O.spess * .5, ST.cemento, CEM2); } }
+    // ferrovia
+    const R = B.ferrovia, o1 = {}, o2 = {}, Pt = (s, o) => { R.punto(s, o); o.lx = o.dz; o.lz = -o.dx; o.s = s; return o; };
+    for (let s = 0; s < R.l - 1; s += 10) { const a = Pt(s, {}), b = Pt(Math.min(R.l, s + 10), {}), mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2; if (!dentro(mx, mz)) continue;
+      if (a.ponte) { tratto(a, b, [[-5, 1], [-5, -.4], [-3.1, -.9], [-2.6, -2.5], [2.6, -2.5], [3.1, -.9], [5, -.4], [5, 1], [4.75, 1], [4.75, 0]].reverse(), ST.cemento, CEM); tratto(a, b, [[-4.75, 0], [-4.75, 1], [-5, 1]].reverse(), ST.cemento, CEM); }
+      tratto(a, b, [[4.7, a.ponte ? -.02 : -1.6], [3.9, .32], [-3.9, .32], [-4.7, a.ponte ? -.02 : -1.6]], ST.ghiaia, [.82, .78, .74]);
+      if (pieno) { for (let k = 0; k < 16; k++) for (const l of [-2.1, 2.1]) { Pt(s + k * .625, o1); const x = o1.x + o1.lx * l, z = o1.z + o1.lz * l; cassa(x, o1.y + .3, z, o1.lx, o1.lz, 1.2, .13, .1, ST.cemento, [.8, .78, .74]); } }
+      for (const l of [-2.1, 2.1]) for (const g of [-.75, .75]) tratto(a, b, [[l + g + .04, .4], [l + g + .035, .56], [l + g - .035, .56], [l + g - .04, .4]], ST.lamiera, FERRO); }
+    for (let s = 20, k = 0; s < R.l; s += 50, k++) { const p = Pt(s, o2); if (!dentro(p.x, p.z)) continue; for (const f of [1, -1]) { const x = p.x + p.lx * 4.45 * f, z = p.z + p.lz * 4.45 * f, y0 = p.ponte ? p.y : T.quota(x, z) - .3; cassa(x, y0, z, p.dx, p.dz, .1, .12, p.y + 7.4 - y0, ST.lamiera, FERRO); if (pieno) { cassa(x - p.lx * 1.2 * f, p.y + 6.7, z - p.lz * 1.2 * f, p.lx, p.lz, 1.25, .035, .07, ST.lamiera, FERRO); cassa(x - p.lx * 1.2 * f, p.y + 5.75, z - p.lz * 1.2 * f, p.lx, p.lz, 1.15, .025, .05, ST.lamiera, FERRO); } if (!p.ponte) solidi.push({ k: 'c', x, z, r: .16, y0: y0 - 1, y1: p.y + 7 }); } }
+    for (let s = 14; s < R.l; s += 28) { let p = Pt(s, o2); if (!p.ponte) continue; for (const e of [0, 7, -7, 11, -11]) { p = Pt(s + e, o2); if (!['asfalto', 'basole', 'marciapiede', 'cordolo'].includes(T.tipo(p.x, p.z)) && !['asfalto', 'basole'].includes(T.tipo(p.x + p.dx * 2, p.z + p.dz * 2)) && !['asfalto', 'basole'].includes(T.tipo(p.x - p.dx * 2, p.z - p.dz * 2))) break; } if (!dentro(p.x, p.z)) continue; const g = T.quota(p.x, p.z), H = p.y - 2.5 - g; if (H < .8) continue; cassa(p.x, g - 1, p.z, p.lx, p.lz, 1.7, .85, H + .1 + 1 - .9, ST.cemento, CEM); cassa(p.x, p.y - 2.5 - .9, p.z, p.lx, p.lz, 2.5, 1, .92, ST.cemento, CEM); solidi.push({ k: 'b', x: p.x, z: p.z, ux: p.lx, uz: p.lz, a: 1.7, b: .85, y0: g - 1.5, y1: p.y - 2 }); }
+    // massicciata: non si attraversa in auto, a piedi si scavalca
+    return solidi;
+  };
+  /** solo i solidi (senza disegnare) e se un quadrato di mondo contiene opere */
+  const muto = { punto: () => 0, quad() { }, tri() { } }; B.solidi = (x0, z0, L) => B.tocca(x0, z0, L) ? B.disegna(muto, x0, z0, L, false) : [];
+  const toccati = new Set(), kk = (x, z) => Math.floor((x - T.X0) / 120) + ',' + Math.floor((z - T.Z0) / 120); for (let s = 0; s <= B.ferrovia.l; s += 6) { const q = B.ferrovia.punto(s); toccati.add(kk(q.x, q.z)); } for (const O of opere) for (let i = 0; i <= 40; i++) { const s = O.s.at(-1) * i / 40; let j = 1; while (j < O.s.length - 1 && O.s[j] < s) j++; const k = (s - O.s[j - 1]) / (O.s[j] - O.s[j - 1]); toccati.add(kk(O.p[j - 1][0] + (O.p[j][0] - O.p[j - 1][0]) * k, O.p[j - 1][1] + (O.p[j][1] - O.p[j - 1][1]) * k)); }
+  B.tocca = (x0, z0) => toccati.has(kk(x0 + 1, z0 + 1));
+  return B;
+}

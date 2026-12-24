@@ -2,7 +2,7 @@
 // Funzioni pure: nessuna scena, cosi si provano anche fuori dal browser.
 import * as THREE from 'three';
 import { pacco, vettori } from '../motore/caricatore.js';
-import { S as ST, LONTANO } from './strati.js';
+import { S as ST, LONTANO } from './strati.js'; import { localeDi, montaggio } from './locali.js';
 const lin = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
 const TINTE = {
   antico: ['#f6f1e6', '#f3ecdc', '#f8f4ea', '#eee3cc', '#f1e8d3', '#f7f2e8', '#ecdfc4', '#f4eee2'], anni50: ['#f0e4c8', '#ead3ad', '#f3dfbf', '#e8dcc6', '#e3d0b2', '#ecd0a8', '#f2e9da', '#e0bd97', '#f5efe2', '#dfc9a0'],
@@ -38,7 +38,7 @@ export class Tela {
 const UNO = [1, 1, 1], PIETRA = [1.06, 1.02, .95];
 export const INSEGNE = ['ALIMENTARI', 'PANIFICIO', 'MERCERIA', 'FERRAMENTA', 'BARBIERE', 'TABACCHI', 'FRUTTA E VERDURA', 'MACELLERIA', 'CARTOLERIA', 'FIORI', 'LAVANDERIA', 'ELETTRICITÀ', 'CALZATURE', 'PIZZERIA', 'ACCONCIATURE', 'APERTO'];
 /** Decide com'e' fatta una casa: pareti, fori, pezzi. M = meta.moduli del kit, T = terreno. Il risultato vale sia da vicino che da lontano. */
-export function progetta(u, M, T) {
+export function progetta(u, M, T, pronti = {}) {
   const r = dado(u.id + 11), casuale = (a, b) => a + (b - a) * r(), scegli = l => l[r() * l.length | 0], pareti = [], pezzi = [], n = u.p.length, st = u.stile, povera = ['baracca', 'tettoia', 'capannone', 'serra'].includes(st);
   const gronda = u.y + u.pt + (u.piani - 1) * u.pi, alto = gronda + u.par, pal = TINTE[st] || TINTE.rurale, tinta = lin(pal[Math.min(pal.length - 1, u.tinta * pal.length | 0)]);
   let strato = ST.intonaco; if (st === 'antico') strato = r() < .13 ? ST.tufo : r() < .16 ? ST.intonaco_scrostato : ST.intonaco; else if (st === 'rurale') strato = r() < .16 ? ST.pietra_secco : r() < .14 ? ST.tufo : r() < .2 ? ST.intonaco_scrostato : ST.intonaco; else if (st === 'baracca') strato = scegli([ST.cemento, ST.tufo, ST.lamiera, ST.intonaco_scrostato]); else if (st === 'tettoia' || st === 'serra') strato = ST.lamiera; else if (st === 'capannone') strato = scegli([ST.lamiera, ST.cemento]);
@@ -54,14 +54,16 @@ export function progetta(u, M, T) {
   function pezzo(w, m, x, y, z = 0, t = UNO, o = {}) { pezzi.push({ m, w, x, y, z, t, ...o }); }
   const strade = pareti.filter(w => w.k === 3 && w.L > 1.55), campagna = u.zona === 'campagna', fronti = strade.length ? strade : pareti.filter(w => w.k === 2 && w.L > 2.4), prin = [...fronti].sort((a, b) => b.L - a.L)[0], nobile = st === 'antico' || st === 'anni50';
   casa.zoccolo = nobile ? (r() < .72 ? casuale(.5, .85) : 0) : st === 'moderno' && r() < .4 ? .5 : 0; casa.marca = nobile && u.piani > 1 && r() < .6; casa.cornice = u.tetto === 'coppi' ? .5 : st === 'antico' ? 1 : st === 'anni50' ? (r() < .7 ? 1 : .5) : .35; casa.cantonali = st === 'antico' && strato !== ST.pietra_secco && r() < .5;
-  const negozio = u.princ && u.piani > 0 && r() < (u.zona === 'campagna' ? 0 : .42) && u.pt > 3.25, tipoCol = [];
+  const loc = localeDi(u); const negozio = !loc && u.princ && u.piani > 0 && r() < (u.zona === 'campagna' ? 0 : .42) && u.pt > 3.25, tipoCol = [];
   for (const w of fronti) {
     const princ = w === prin, passo = nobile ? 3.05 : 3.3, mg = w.L > 4 ? .4 : .15; let nb = Math.max(1, Math.round((w.L - 2 * mg) / passo)); while (nb > 1 && (w.L - 2 * mg) / nb < 2.35) nb--; const c = (w.L - 2 * mg) / nb, X = i => mg + c * (i + .5), terra = Array(nb).fill(null), H0 = u.pt;
-    // --- piano terra
+    // --- piano terra (se qui c'e' il locale di un cliente: un foro solo, lo riempie la sua facciata)
+    if (loc && w.j === loc.muro) { const m = casa.locale = montaggio(loc.n, w, T); if (pronti[loc.n]) w.fori.push({ x: w.L / 2, y: m.y, l: loc.l, h: loc.h, locale: 1 }); casa.porta = { x: m.davanti.x, z: m.davanti.z, y: m.y, r: m.r }; casa.negozio = loc.insegna; }
+    const vuoto = loc && w.j === loc.muro;
     const larga = m => M[m].spazio[0] <= c + .12 && M[m].foro[1] + M[m].foro[2] < H0 - .22;
     if (negozio && (princ || r() < .5)) { const v = larga('vetrina') ? 'vetrina' : null, k = r() * nb | 0; for (let i = 0; i < nb; i++) { if (i === k && larga('vetrina_porta')) terra[i] = 'vetrina_porta'; else if (v && Math.abs(i - k) === 1 && r() < .85) terra[i] = 'vetrina'; else if (r() < .3 && larga('saracinesca')) terra[i] = 'saracinesca'; } if (nb === 1 && w.L > 4.55) { terra[0] = 'coppia'; } }
-    if (princ || (r() < .22 && nb > 1)) { const lib = terra.map((t, i) => t ? -1 : i).filter(i => i >= 0); if (lib.length) { const i = nobile ? lib[lib.length >> 1] : scegli(lib), op = st === 'antico' ? ['portone_arco', 'portone_arco', 'portone_legno', 'portoncino_verde'] : st === 'anni50' ? ['portone_legno', 'portone_legno', 'portone_arco', 'portoncino_verde'] : ['portone_legno', 'porta_vetro', 'porta_vetro', 'portone_legno'], v = op.filter(larga); terra[i] = v.length ? scegli(v) : w.L > 1.35 && H0 > 2.55 ? 'portoncino_verde' : null; if (princ && terra[i]) casa.iPorta = i; } }
-    for (let i = 0; i < nb; i++) { if (terra[i]) continue; const q = r(); if (!nobile && q < .4 && larga('garage')) terra[i] = 'garage'; else if (st === 'anni50' && q < .22 && larga('garage')) terra[i] = 'garage'; else if (q < .5 && larga('finestra_inferriata')) terra[i] = 'finestra_inferriata'; else if (q < .72 && c > 2.1) terra[i] = nobile ? (c > 2.2 && r() < .5 ? 'finestra_persiane_aperte' : 'finestra_persiane_chiuse') : 'finestra_tapparella'; else if (q < .88) terra[i] = 'finestrino'; }
+    if (vuoto) terra.fill(null); else if (princ || (r() < .22 && nb > 1)) { const lib = terra.map((t, i) => t ? -1 : i).filter(i => i >= 0); if (lib.length) { const i = nobile ? lib[lib.length >> 1] : scegli(lib), op = st === 'antico' ? ['portone_arco', 'portone_arco', 'portone_legno', 'portoncino_verde'] : st === 'anni50' ? ['portone_legno', 'portone_legno', 'portone_arco', 'portoncino_verde'] : ['portone_legno', 'porta_vetro', 'porta_vetro', 'portone_legno'], v = op.filter(larga); terra[i] = v.length ? scegli(v) : w.L > 1.35 && H0 > 2.55 ? 'portoncino_verde' : null; if (princ && terra[i]) casa.iPorta = i; } }
+    for (let i = 0; i < nb; i++) { if (terra[i] || vuoto) continue; const q = r(); if (!nobile && q < .4 && larga('garage')) terra[i] = 'garage'; else if (st === 'anni50' && q < .22 && larga('garage')) terra[i] = 'garage'; else if (q < .5 && larga('finestra_inferriata')) terra[i] = 'finestra_inferriata'; else if (q < .72 && c > 2.1) terra[i] = nobile ? (c > 2.2 && r() < .5 ? 'finestra_persiane_aperte' : 'finestra_persiane_chiuse') : 'finestra_tapparella'; else if (q < .88) terra[i] = 'finestrino'; }
     for (let i = 0; i < nb; i++) {
       const m = terra[i]; if (!m) continue; const x = X(i);
       if (m === 'coppia') { const y = base(w, x, 1); foro(w, 'vetrina', w.L / 2 - .75, y, null, { ins: 1 }); foro(w, 'vetrina_porta', w.L / 2 + 1.55, y, null, { ins: 1 }); insegna(w, w.L / 2, y); continue; }
@@ -129,7 +131,7 @@ export function vicino(t, c, M, ox, oz) {
   tetto(t, c, ox, oz, true); const cima = c.falde ? c.gronda : c.alto;
   for (const w of c.pareti) {
     parete(t, c, w, w.fori, w.y0, cima, ox, oz); if (w.k < 2 || w.L < .5) continue; const u = c.u, sv = w.k === 3 || c.u.zona === 'campagna';
-    { const d = .62, V = (x, y) => t.punto(w.x + w.dx * x - w.nx * d - ox, y, w.z + w.dz * x - w.nz * d - oz, w.nx, 0, w.nz, x, -y, ST.intonaco, [.2, .18, .16], 200); /* fondoScuro */ t.quad(V(.1, w.y0), V(w.L - .1, w.y0), V(w.L - .1, cima - .1), V(.1, cima - .1)); }
+    { const d = .62, V = (x, y) => t.punto(w.x + w.dx * x - w.nx * d - ox, y, w.z + w.dz * x - w.nz * d - oz, w.nx, 0, w.nz, x, -y, ST.intonaco, [.2, .18, .16], 200); /* fondoScuro */ const Q = (a, b, y0, y1) => { if (b - a > .05 && y1 - y0 > .05) t.quad(V(a, y0), V(b, y0), V(b, y1), V(a, y1)); }, f = w.fori.find(f => f.locale); if (f) { const a = f.x - f.l / 2, b = f.x + f.l / 2; Q(.1, a - .02, w.y0, cima - .1); Q(b + .02, w.L - .1, w.y0, cima - .1); Q(a - .02, b + .02, f.y + f.h + .02, cima - .1); } else Q(.1, w.L - .1, w.y0, cima - .1); }
     if (c.zoccolo && sv) { let x = 0; const y0 = Math.min(w.ga, w.gb) - .1, yt = Math.max(u.y, (w.ga + w.gb) / 2) + c.zoccolo; for (const f of [...w.fori.filter(f => f.y < yt - .02).sort((a, b) => a.x - b.x), null]) { const b = f ? f.x - f.l / 2 - .16 : w.L; if (b > x) fascia(t, c, w, x, b, y0, yt, .045, ox, oz); x = f ? f.x + f.l / 2 + .16 : 0; } }
     if (c.marca && sv) for (let i = 1; i < u.piani; i++) fascia(t, c, w, 0, w.L, u.y + u.pt + (i - 1) * u.pi - .2, u.y + u.pt + (i - 1) * u.pi - .02, .07, ox, oz, undefined, undefined, false);
     if (sv && !c.falde && c.cornice) { const y = c.gronda; if (c.cornice === 1) { fascia(t, c, w, -.02, w.L + .02, y - .34, y - .2, .08, ox, oz); fascia(t, c, w, -.02, w.L + .02, y - .2, y - .08, .17, ox, oz); fascia(t, c, w, -.02, w.L + .02, y - .08, y + .02, .27, ox, oz); } else fascia(t, c, w, -.02, w.L + .02, y - .14, y + .02, c.cornice * .5, ox, oz, c.strato, c.col.map(v => v * 1.03)); }
@@ -137,7 +139,7 @@ export function vicino(t, c, M, ox, oz) {
     if (c.cantonali && w.k === 3 && w.L > 2.5) for (const lato of [0, 1]) { const y0 = Math.min(lato ? w.gb : w.ga, u.y) , H = c.gronda - .34; for (let k = 0, y = y0; y < H - .1; k++, y += .34) { const l = (k + (lato ? 0 : 1)) % 2 ? .5 : .3, a = lato ? w.L - l : 0; fascia(t, c, w, a, a + l, y + .012, Math.min(H, y + .328), .03, ox, oz, undefined, undefined, true); } }
     if (c.pluviale === w.j) { const x = w.L - .12, dx = w.dx, dz = w.dz; scatola(t, c, w.x + dx * x + w.nx * .08, w.gb - .05, w.z + dz * x + w.nz * .08, dx, dz, .045, .045, c.gronda - w.gb, ox, oz, ST.cotto, [.85, .8, .76]); }
     // gradini davanti alle porte rialzate
-    for (const f of w.fori) { if (f.y > u.y + .1 || f.l < .85) continue; const px = w.x + w.dx * f.x, pz = w.z + w.dz * f.x, g = w.ga + (w.gb - w.ga) * f.x / w.L, h = f.y - g; if (h < .1) continue; const k = Math.min(6, Math.ceil(h / .19)); for (let i = 0; i < k; i++) { const d = .3 * (k - i); scatola(t, c, px + w.nx * d / 2, g - .1, pz + w.nz * d / 2, w.dx, w.dz, f.l / 2 + .18, d / 2, .1 + h * (i + 1) / k, ox, oz, ST.pietra_liscia, PIETRA); } }
+    for (const f of w.fori) { if (f.y > u.y + .1 || f.l < .85 || f.locale) continue; const px = w.x + w.dx * f.x, pz = w.z + w.dz * f.x, g = w.ga + (w.gb - w.ga) * f.x / w.L, h = f.y - g; if (h < .1) continue; const k = Math.min(6, Math.ceil(h / .19)); for (let i = 0; i < k; i++) { const d = .3 * (k - i); scatola(t, c, px + w.nx * d / 2, g - .1, pz + w.nz * d / 2, w.dx, w.dz, f.l / 2 + .18, d / 2, .1 + h * (i + 1) / k, ox, oz, ST.pietra_liscia, PIETRA); } }
   }
 }
 /** la stessa casa vista da lontano: muri pieni + un rettangolo dipinto per ogni finestra (q = tela dei rettangoli, con trasparenza) */

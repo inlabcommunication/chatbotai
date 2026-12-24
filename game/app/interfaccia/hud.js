@@ -1,2 +1,64 @@
-// (segnaposto) indicatori a schermo
-export async function creaHud(G) { return { aggiorna() { } }; }
+// Gli indicatori a schermo: ora, soldi, stelle, obiettivo, consigli, notifiche, banner, sottotitoli, tachimetro, nome della via.
+import { interfaccia, el, icona, scrivi, scriviH, classe, euro, orario, metri, sicuro } from './base.js';
+const arco = (r, a0, a1) => { const p = a => [(50 + r * Math.sin(a)).toFixed(2), (50 - r * Math.cos(a)).toFixed(2)], [x0, y0] = p(a0), [x1, y1] = p(a1); return `M${x0} ${y0}A${r} ${r} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${x1} ${y1}`; }, A0 = -2.25, A1 = 2.25;
+export async function creaHud(G) {
+  const I = interfaccia(G), h = I.hud, S = () => G.stato, B = G.bus, vie = [];
+  const dolore = el('<div class="dolore"></div>', h), dx = el(`<div class="alto-dx pan"><div class="ora"><span></span><i></i></div><div class="soldi"></div><div class="stelle" hidden>${icona('stella', true).repeat(5)}</div><div class="delta"></div></div>`, h), [eOra, eSole] = dx.querySelector('.ora').children, eSoldi = dx.querySelector('.soldi'), eStelle = dx.querySelector('.stelle'), eDelta = dx.querySelector('.delta');
+  const sx = el(`<div class="alto-sx"><div class="ob pan" hidden><i class="r"></i><div><small>Obiettivo</small><b></b><span></span></div></div><div class="ai pan" hidden></div></div>`, h), eOb = sx.querySelector('.ob'), eObT = eOb.querySelector('b'), eObD = eOb.querySelector('span'), eObM = eOb.querySelector('small'), eAi = sx.querySelector('.ai');
+  const bdx = el('<div class="basso-dx"><div class="via-n"><b></b><span>Palagianello, Puglia</span></div><div class="inter pan" hidden><span></span><i class="tasto"></i></div></div>', h), eVia = bdx.querySelector('.via-n'), eViaN = eVia.querySelector('b'), eViaL = eVia.querySelector('span'), eInt = bdx.querySelector('.inter'), [eIntT, eIntK] = eInt.children;
+  const tac = el(`<div class="tachi" hidden><svg class="q" viewBox="0 0 100 100"><path d="${arco(45, A0, A1)}" fill="none" stroke="rgba(12,14,17,.55)" stroke-width="7.5"/><path d="${arco(45, A0, A1 * .62)}" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="1.6"/><path d="${arco(45, A1 * .66, A1)}" fill="none" stroke="#ff564c" stroke-width="1.6"/><path class="giri" d="${arco(45, A0, A1)}" pathLength="100" fill="none" stroke="#fff" stroke-width="4.6" stroke-dasharray="0 200"/>${Array.from({ length: 9 }, (_, i) => { const a = A0 + (A1 - A0) * i / 8, s = Math.sin(a), c = -Math.cos(a); return `<path d="M${(50 + s * 41).toFixed(1)} ${(50 + c * 41).toFixed(1)}L${(50 + s * 37).toFixed(1)} ${(50 + c * 37).toFixed(1)}" stroke="${i > 6 ? '#ff564c' : 'rgba(255,255,255,.8)'}" stroke-width="1"/>`; }).join('')}</svg><div class="v"><b>0</b><span>km/h</span></div><div class="sotto"><span class="liv ben">${icona('benzina')}<i></i></span><span class="marcia">1</span><span class="liv dan">${icona('chiave')}<i></i></span></div></div>`, bdx), eGiri = tac.querySelector('.giri'), eVel = tac.querySelector('.v b'), eMar = tac.querySelector('.marcia'), eBen = tac.querySelector('.ben'), eDan = tac.querySelector('.dan');
+  const eNot = el('<div class="notifiche"></div>', h), eSot = el('<div class="sottot"></div>', h), eBar = el('<div class="barre"></div>', h); let eBan = null;
+  const H = { elemento: h }, su = (e, f) => vie.push(B.su(e, f)); let coda = [], soldiVisti = null, tDelta = 0, tVia = 2, viaOra = '', luogoOra = '', tNome = 0, tLento = 0, obiettivo = null, tAi = 0, tSot = 0, stelle = 0, ferita = 0, tBan = 0; const barre = new Map(), banner = [];
+  // ---- interazione: piu moduli possono parlare nello stesso fotogramma, vince chi ha qualcosa da dire
+  let intOra = null, intNuova = null, intTolta = false;
+  /** scritta con il tasto ("Prendi un caffe", 'E'); null la toglie */
+  H.interazione = (testo, tasto = 'E', azione = 'azione') => { if (testo) intNuova = { testo, tasto, azione }; else intTolta = true; };
+  Object.defineProperty(H, 'interazioneOra', { get: () => intOra });
+  function interazioni() { if (intNuova) { intOra = intNuova; intNuova = null; } else if (intTolta) intOra = null; intTolta = false; let m = intOra; if (!m && suggerita) m = suggerita; eInt.hidden = !m; if (m) { scrivi(eIntT, m.testo); scrivi(eIntK, m.tasto); } }
+  let suggerita = null; H.autoVicina = null;
+  function vicino() { const P = G.giocatore; H.autoVicina = P.stato === 'piedi' && !P.bloccato && !P.ko ? G.veicoli.vicina(P.pos, 2.6, v => Math.abs(v.v) < 6) : null; const v = H.autoVicina, moto = v && (v.meta.tipo === 'moto' || v.meta.tipo === 'bici'); suggerita = v && !P.guardia && P.v < 4.5 ? { testo: moto ? 'Sali' : v.guidatore ? 'Ruba l’auto' : 'Sali in auto', tasto: 'F', azione: 'auto' } : null; }
+  // ---- obiettivo, consigli
+  /** testo dell'obiettivo; o = {titolo:'Consegna', distanza:true} */
+  H.obiettivo = (testo, o = {}) => { obiettivo = testo || null; eOb.hidden = !testo; if (!testo) return; scrivi(eObM, o.titolo || 'Obiettivo'); scrivi(eObT, testo); eOb.classList.remove('nuovo'); void eOb.offsetWidth; eOb.classList.add('nuovo'); };
+  const tasti = t => sicuro(t).replace(/\[([^\]]{1,9})\]/g, '<i class="tasto" style="font-style:normal">$1</i>').replace(/\*([^*]+)\*/g, '<b>$1</b>');
+  /** consiglio in alto a sinistra: [E] diventa un tasto, *parola* e' in evidenza; null lo toglie */
+  H.aiuto = (testo, s = 6) => { eAi.hidden = !testo; tAi = testo ? s : 0; if (testo) { scriviH(eAi, tasti(testo)); eAi.style.animation = 'none'; void eAi.offsetWidth; eAi.style.animation = ''; } };
+  // ---- notifiche e banner
+  /** notifica(testo) oppure notifica({titolo,testo,icona,tempo}) oppure notifica(titolo,testo,icona,tempo) */
+  H.notifica = (a, testo, ic, tempo) => { const n = typeof a === 'object' && a ? { ...a } : testo !== undefined ? { titolo: a, testo, icona: ic, tempo } : { testo: a }; if (!n.testo && !n.titolo) return; const uguale = coda.find(c => c.testo === n.testo && c.titolo === n.titolo); if (uguale) { uguale.t = Math.max(uguale.t, 3); return; } while (coda.length > 2) coda.shift().e.remove(); const e = el(`<div class="no pan">${n.icona ? icona(n.icona) : ''}<div>${n.titolo ? `<b>${sicuro(n.titolo)}</b>` : ''}${sicuro(n.testo || '')}</div></div>`, eNot); coda.push({ ...n, e, t: n.tempo || 3 + String(n.testo || '').length * .045 }); };
+  const COL = { oro: 'var(--oro)', verde: 'var(--verde)', rosso: 'var(--rosso)', blu: 'var(--blu)', bianco: '#fff' };
+  /** scritta grande al centro; colore: nome o #esadecimale */
+  H.banner = (titolo, sotto = '', colore = 'oro', s = 4) => { banner.push([titolo, sotto, COL[colore] || colore || COL.oro, s]); };
+  function mostraBanner(dt) { if (eBan) { tBan -= dt; if (tBan < .5) eBan.classList.add('via'); if (tBan <= 0) { eBan.remove(); eBan = null; } return; } const b = banner.shift(); if (!b) return; tBan = b[3]; eBan = el(`<div class="banner"><b>${sicuro(b[0])}</b><span>${sicuro(b[1])}</span></div>`, h); eBan.style.setProperty('--c', b[2]); }
+  /** sottotitolo: chi parla (facoltativo), testo, secondi */
+  H.sottotitolo = (chi, testo, s) => { if (testo === undefined) { testo = chi; chi = ''; } scriviH(eSot, testo ? (chi ? `<em>${sicuro(chi)}:</em> ` : '') + sicuro(testo) : ''); tSot = testo ? s || 2 + testo.length * .05 : 0; };
+  /** barra con nome per i minigiochi: val 0..1 oppure {v,colore}; null la toglie */
+  H.barra = (nome, val, colore) => { let b = barre.get(nome); if (val === null || val === undefined) { b?.remove(); barre.delete(nome); return; } if (!b) { b = el(`<div class="ba pan"><span>${sicuro(nome)}</span><i></i></div>`, eBar); barre.set(nome, b); } if (typeof val === 'object') { colore = val.colore; val = val.v; } const v = Math.max(0, Math.min(1, val)).toFixed(3); if (b._v !== v) { b._v = v; b.lastChild.style.setProperty('--v', v); } if (colore && b._co !== colore) { b._co = colore; b.lastChild.style.setProperty('--c', COL[colore] || colore); } };
+  /** nasconde tutto (scene, foto) */
+  H.nascondi = si => { h.classList.toggle('via', !!si); };
+  H.stelle = (n, cerca = false) => { stelle = Math.max(0, Math.min(5, n | 0)); eStelle.hidden = !stelle; [...eStelle.children].forEach((e, i) => e.classList.toggle('si', i >= 5 - stelle)); classe(eStelle, 'cerca', cerca); };
+  // ---- eventi del gioco
+  su('obiettivo', o => { H.obiettivo(o?.testo, o); }); su('aiuto', a => H.aiuto(a?.testo ?? a, a?.tempo)); su('avviso', t => H.notifica({ testo: t?.testo ?? t })); su('notifica', n => H.notifica(n)); su('salvato', () => H.notifica({ testo: 'Partita salvata', icona: 'salva', tempo: 2.2 }));
+  su('ricercato', r => { const l = r?.livello ?? 0; if (l > stelle && !stelle) H.notifica({ titolo: 'Sei ricercato', testo: 'I carabinieri ti stanno cercando.', icona: 'sirena' }); H.stelle(l, r?.cerca); }); su('ferito', f => { ferita = Math.min(1, ferita + .25 + (f?.d || 5) / 45); });
+  su('ko', () => H.banner('K.O.', 'Ti portano in ospedale', 'rosso', 4.5)); su('arrestato', () => H.banner('Arrestato', 'Finisci in caserma', 'blu', 4.5));
+  su('missione', m => { if (!m) return; if (m.fase === 'riuscita') H.banner('Missione compiuta', m.nome || '', 'oro', 5); else if (m.fase === 'fallita') H.banner('Missione fallita', m.perche || m.nome || '', 'rosso', 4.5); else if (m.fase === 'inizio' && m.nome) H.banner(m.nome, m.sotto || '', 'bianco', 3.2); });
+  su('soldi', s => { if (!s?.delta) return; const p = s.delta > 0; eDelta.className = 'delta'; void eDelta.offsetWidth; eDelta.className = 'delta ' + (p ? 'su' : 'giu'); eDelta.innerHTML = (p ? '+' : '−') + euro(Math.abs(s.delta)) + (s.perche ? `<small>${sicuro(s.perche)}</small>` : ''); });
+  let daZona = false; su('zona', z => { if (z?._hud) return; daZona = true; nome(z?.via || '', z?.luogo || ''); });
+  function nome(via, luogo) { const n = luogo || via; if (!n || n === (luogoOra || viaOra)) { viaOra = via; luogoOra = luogo; return; } viaOra = via; luogoOra = luogo; scrivi(eViaN, n); scrivi(eViaL, luogo && via ? via + ', Palagianello' : 'Palagianello, Puglia'); eVia.classList.add('si'); tNome = 6; }
+  H.nomeLuogo = nome;
+  const LUOGHI = { castello: ['Il Castello', 45], chiesa_madre: ['Chiesa Madre', 32], chiesa_rosario: ['Chiesa del Rosario', 36], comune: ['Municipio', 32], locomotiva: ['La Locomotiva', 22], masseria: ['Masseria Sacramento', 70], padel: ['Pala Padel', 45], stazione: ['La Stazione', 32], viadotto: ['Il Viadotto', 60] };
+  function dove() { const f = G.fuoco, via = G.rete.nomeVia(f.x, f.z); let l = '', m = 1e9; for (const [k, [n, R]] of Object.entries(LUOGHI)) { const p = G.citta.posti?.[k]; if (!p) continue; const d = Math.hypot(p.x - f.x, p.z - f.z); if (d < R && d < m) { m = d; l = n; } } if (!via && !l) return; const nuova = (l || via) !== (luogoOra || viaOra); nome(via, l); if (nuova) B.di('zona', { via, luogo: l, _hud: true }); }
+  // ---- ogni fotogramma: solo scritture leggere, e solo se qualcosa e' cambiato
+  let tT = 0, vPrima = -1;
+  function tachimetro(dt) { const v = G.giocatore.auto, t = v?.telaio; if (tac.hidden === !!t) { tac.hidden = !t; vPrima = -1; } if (!t || (tT -= dt) > 0) return; tT = .05; const k = Math.round(Math.abs(t.v) * 3.6); if (k !== vPrima) { vPrima = k; scrivi(eVel, String(k)); } const bici = v.meta.tipo === 'bici'; eGiri.setAttribute('stroke-dasharray', `${(Math.min(1, bici ? k / 32 : t.giri || 0) * 100).toFixed(1)} 200`); scrivi(eMar, bici ? 'B' : t.v < -.6 ? 'R' : Math.abs(t.v) < .3 && !G.comandi.mov.y ? 'N' : String(Math.max(1, t.marcia))); const b = Math.min(1, t.carburante / 50), d = Math.max(0, 1 - t.danni); eBen.style.setProperty('--v', b.toFixed(2)); eDan.style.setProperty('--v', d.toFixed(2)); classe(eBen, 'poco', b < .14); classe(eDan, 'poco', d < .35); eBen.style.visibility = bici ? 'hidden' : ''; }
+  H.aggiorna = dt => {
+    const s = S(); interazioni(); mostraBanner(dt); tachimetro(dt);
+    if (soldiVisti === null) soldiVisti = s.soldi || 0; const m = s.soldi || 0; if (soldiVisti !== m) { const d = m - soldiVisti, p = d * Math.min(1, dt * 7); soldiVisti = Math.abs(d) < .6 ? m : soldiVisti + p; } scrivi(eSoldi, euro(soldiVisti === m ? m : Math.round(soldiVisti)));
+    if ((tLento -= dt) < 0) { tLento = .25; scrivi(eOra, orario(s.ora)); const notte = s.ora < 6.3 || s.ora > 20; if (eSole._n !== notte) { eSole._n = notte; eSole.innerHTML = icona(notte ? 'luna' : 'sole', true); } vicino(); eOb.classList.contains('nuovo'); const dm = obiettivo ? G.radar?.distanza?.() : null; scrivi(eObD, dm > 12 ? metri(dm) : ''); }
+    if ((tVia -= dt) < 0) { tVia = .9; if (!daZona) dove(); } if (tNome > 0 && (tNome -= dt) <= 0) eVia.classList.remove('si');
+    if (tAi > 0 && (tAi -= dt) <= 0) eAi.hidden = true; if (tSot > 0 && (tSot -= dt) <= 0) scriviH(eSot, '');
+    for (let i = coda.length - 1; i >= 0; i--) { const c = coda[i]; c.t -= dt; if (c.t < .35) c.e.classList.add('via'); if (c.t <= 0) { c.e.remove(); coda.splice(i, 1); } }
+    ferita = Math.max(0, ferita - dt * .9); const P = G.giocatore, basso = P.ko ? .8 : P.salute < 28 ? .35 + .15 * Math.sin(G.tempo.vero * 5) : 0, o = Math.max(ferita, basso).toFixed(2); if (dolore._o !== o) { dolore._o = o; dolore.style.opacity = o; }
+  };
+  H.via = () => { vie.forEach(f => f()); h.replaceChildren(); }; return H;
+}

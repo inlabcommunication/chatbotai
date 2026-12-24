@@ -1,0 +1,6 @@
+[
+ {"nome": "Barlow Condensed (carattere)", "autore": "The Barlow Project Authors", "licenza": "SIL Open Font License 1.1", "url": "https://github.com/jpt/barlow", "modifiche": "solo i segni latini, formato woff2 (pacchetto @fontsource/barlow-condensed)", "file": "risorse/caratteri/barlow-*.woff2"},
+ {"nome": "Anton (carattere)", "autore": "The Anton Project Authors", "licenza": "SIL Open Font License 1.1", "url": "https://github.com/googlefonts/AntonFont", "modifiche": "solo i segni latini, formato woff2 (pacchetto @fontsource/anton)", "file": "risorse/caratteri/titoli.woff2"},
+ {"nome": "Cartina del gioco: dati cartografici", "autore": "Regione Puglia - SIT; contributori OpenStreetMap (ODbL); TINITALY, INGV (CC BY 4.0)", "licenza": "vedi autori", "url": "https://www.openstreetmap.org/copyright", "modifiche": "disegnata da noi con strumenti/mondo/cartina.py", "file": "risorse/mappa/*.webp"},
+ {"nome": "Tabler Icons (icone)", "autore": "Paweł Kuna", "licenza": "MIT", "url": "https://github.com/tabler/tabler-icons", "modifiche": "scelte alcune icone, riscritte come tracciati", "file": "app/interfaccia/icone-dati.js"}
+]
