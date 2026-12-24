@@ -34,7 +34,13 @@ Ogni guasto è stato riprodotto con `strumenti/prove/nero.mjs` sulla versione di
 ### Prove
 Tutte **simulate**, in un browser senza scheda grafica. **Nessuna su telefoni o PC veri.**
 
-__LUNGA__
+- **Partita di 32 minuti** (versione telefono, qualità bassa): guida, auto, tutti i negozi, notte, pioggia, arresti, sconfitte, sonno e una caduta della grafica. La pagina non si è mai ricaricata e non ci sono stati errori. La grafica è stata riaccesa in 4,7 secondi. Le foto scure trovate erano dissolvenze di porte, arresto, sconfitta e sonno: la scena 3D sotto era illuminata.
+- Immagini in memoria stabili (circa 335). Gli oggetti grafici salgono da 210 a 1.423, sempre più piano. Ripetendo le stesse azioni (auto, negozi visitati di nuovo, spostamenti, sonno) non crescono in modo apprezzabile. Da tenere d'occhio nelle sessioni molto lunghe.
+- Caduta della grafica: a piedi (bassa, media, alta), in auto, dentro un negozio, due volte di fila e senza ritorno.
+- `gente` segnala a volte pochi passanti a una certa ora: succede anche con la versione di prima, è una soglia casuale della prova.
+
+### Giro libero da ospite
+Da ospite non partono missioni, telefonate o incontri. Parlando con chi sta nei negozi si può chiedere un lavoretto (`app/gioco/lavoretti.js`): si lavora e basta (4, 6 o 9 €), oppure si mettono 5, 10 o 20 € per il materiale, che tornano con un guadagno se il lavoro riesce e si perdono se va male. La storia resta in «Nuova partita». Prova: `strumenti/prove/ospite.mjs`.
 
 ## 1. Che cosa c'è
 **Il paese vero.** Palagianello in scala 1:1 dalla carta della Regione Puglia: 3.322 case, 109 vie coi loro nomi, oltre 20 km di strade, 2.186 alberi più gli uliveti, gravina, viadotto, ferrovia, campagna fino alla Masseria Sacramento. Giorno e notte, lampioni, finestre accese, pioggia ogni tanto, il treno regionale che passa sul viadotto.

@@ -17,7 +17,7 @@ export function stato(G) {
   return `<div class="stati"><div><h4>Come stai</h4>${Object.entries(B).map(([k, n]) => riga(n, livello(k === 'salute' ? G.giocatore.salute : s[k] ?? 80))).join('')}</div><div><h4>Abilità</h4>${Object.entries(A).map(([k, n]) => riga(n, `${V.livello(k)} / 10`)).join('')}</div><div><h4>In breve</h4>${riga('Soldi', `<b style="color:var(--verde)">${euro(s.soldi || 0)}</b>`)}${V?.livelloTotale ? riga('Livello', V.livelloTotale()) : ''}${riga('Giorno', (V?.giornoNome?.() || '') + ' ' + (s.giorno || 1))}${riga('Persone conosciute', Object.keys(s.relazioni || {}).length)}${riga('Foto nell’album', (s.album || []).length)}</div></div>`;
 }
 export function missioni(G) {
-  const M = G.missioni, c = M?.capitoli || []; if (!c.length) return '<p>Nessuna missione per ora.</p>'; const n = c.findIndex(x => !x.fatto), ora = Number.isFinite(M.capitolo) ? M.capitolo : n;
+  const M = G.missioni, c = M?.capitoli || []; if (M?.libero?.()) return '<p>Da ospite giri libero, senza missioni. Per vivere la storia scegli «Nuova partita» dal menu.</p>'; if (!c.length) return '<p>Nessuna missione per ora.</p>'; const n = c.findIndex(x => !x.fatto), ora = Number.isFinite(M.capitolo) ? M.capitolo : n;
   return (M.obiettivo ? `<h4>Adesso</h4><p style="font-size:1.15em;font-weight:600">${sicuro(M.obiettivo?.testo ?? M.obiettivo)}</p>` : '') + '<h4>Storia</h4>' + c.map((x, i) => riga(`<span class="${x.fatto || i === ora ? '' : 'gr'}">${i + 1}. ${sicuro(x.titolo)}</span>`, x.fatto ? icona('spunta') : i === ora ? '<b style="color:var(--oro)">in corso</b>' : icona('chiuso'))).join('');
 }
 /** crediti veri: quelli raccolti in risorse/crediti.json piu le fonti dei dati */

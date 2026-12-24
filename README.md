@@ -32,7 +32,7 @@ Serve un browser recente (Chrome, Edge, Firefox, Safari 16 o più nuovo) con la 
 
 ## Modalità
 - **Nuova partita:** crei il personaggio e vivi la storia in 10 capitoli; Nico è la tua guida. Finita la storia la vita continua libera.
-- **Gioca come ospite:** sei Nico. Provi tutto, ma niente resta salvato.
+- **Gioca come ospite:** sei Nico e giri libero per il paese, senza missioni né telefonate. Puoi guidare, entrare nei negozi e, se vuoi, chiedere un lavoretto a chi ci lavora: fai il lavoro e ti pagano. Niente resta salvato.
 - Si salva in un posto solo: dormendo nella stanza alla Masseria Sacramento. Il salvataggio resta sul dispositivo.
 
 ## Dove sono le cose
