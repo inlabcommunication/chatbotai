@@ -78,6 +78,8 @@ Trucchi per tarare: la macchina fotografica sta a circa 2,05 m da terra; le foto
 **Chi guida**: vicino persone vere (3 sul telefono, 5 media, 9 alta), piu' lontano la loro sagoma ferma (`app/attori/sagoma.js`, una mesh in comune). Nessun mezzo in marcia resta vuoto. Prova: `node strumenti/prove/guidatori.mjs bassa|media`.
 
 ## Attivita' del paese
+
+Posti: in `attivita.csv` `punto` = x z nel gioco, `sicuro` = 1 se preso dalla mappa (vale piu' del civico e corregge anche i vicini). Facciate vere (rifatte guardando le foto, senza copiarle): `app/mondo/attivita-facciate.js`. Chi non e' li' usa l'entrata del suo mestiere. DIRAM si rifa' con `node strumenti/blender/locali_fai.mjs diram` (caratteri liberi @fontsource in /opt/lavoro/locali/font).
 `strumenti/mondo/attivita.csv` = elenco (insegna, seconda riga, tipo, via, civico, punto facoltativo `x z` se si sa dov'e'). `$PY -I strumenti/mondo/attivita.py` sceglie casa e muro e scrive `app/mondo/attivita-dati.js`; `app/mondo/attivita.js` monta porta, vetrina e insegna secondo il tipo (`TIPI`). `civici.json` = numeri civici esistenti per via (ANNCSU, Agenzia delle Entrate): senza coordinate, quindi la posizione lungo la via e' stimata. Per spostarne una: scrivere il punto nel csv e rilanciare. Prova: `node strumenti/prove/attivita.mjs`. I clienti restano in `app/mondo/locali.js`.
 
 ## Schede del paese vero
