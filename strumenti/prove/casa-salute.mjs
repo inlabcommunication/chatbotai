@@ -1,0 +1,10 @@
+// Chi finisce K.O. si rialza davanti alla Casa della Salute, in fondo a Via Roma, da qualunque punto del paese, in piedi, libero, e puo' camminare. node strumenti/prove/casa-salute.mjs
+import { pagina } from './pagina.mjs'; const p = await pagina('app/prova-gioco.js', { attesa: 110000 }); let male = 0;
+await p.P.evaluate(() => window.avvia({ q: 'bassa', x: -170, z: -226, stato: { ora: 15, giorno: 1, soldi: 500 } }));
+for (const [nome, x, z, soldi] of [['dalla piazza', -170, -226, 500], ['da lontano, senza soldi', -129, 238, 0]]) {
+  const a = await p.P.evaluate(async ([x, z, soldi]) => { const P = G.giocatore, C = G.comandi, resp = () => new Promise(r => setTimeout(r, 0)); G.stato.soldi = soldi; P.metti(x, z, 0); await G.citta.prepara?.(x, z); for (let i = 0; i < 20; i++) G.passo(1 / 30); let testo = ''; const via = G.bus.su('notifica', e => { if (/in piedi/.test(e.titolo)) testo = e.testo; }); let curato = false; const v2 = G.bus.su('curato', () => { curato = true; });
+    P.tInv = 0; P.ferisci(500, null, 'pugno'); const ko = P.ko; let t = 0; for (; t < 40 && !curato; t += 1 / 30) { G.passo(1 / 30); await resp(); } for (let i = 0; i < 40; i++) { G.passo(1 / 30); await resp(); }
+    const pos = [P.pos.x, P.pos.y, P.pos.z].map(v => +v.toFixed(1)), suolo = G.T.tipo(P.pos.x, P.pos.z), stato = P.stato; G.camera.yaw = P.r; C.premi('su'); for (let i = 0; i < 60; i++) G.passo(1 / 30); C.molla('su'); via(); v2(); return { ko, curato, testo, pos, suolo, stato, passi: +Math.hypot(P.pos.x - pos[0], P.pos.z - pos[2]).toFixed(1), soldi: G.stato.soldi, bloccato: !!P.bloccato, salute: P.salute }; }, [x, z, soldi]);
+  const ok = a.ko && a.curato && Math.hypot(a.pos[0] - 396, a.pos[2] + 208.2) < 3 && /Casa della Salute/.test(a.testo) && a.suolo === 'piazza' && a.stato === 'piedi' && !a.bloccato && a.salute === 100 && a.passi > 1.5 && a.soldi >= 0; male += !ok; console.log(ok ? 'bene' : 'MALE', nome, JSON.stringify(a));
+}
+console.log(male ? male + ' COSE NON VANNO' : 'TUTTO BENE'); process.exit(male ? 1 : 0);
