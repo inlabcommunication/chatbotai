@@ -37,7 +37,7 @@ export class Pedone {
   sciogli(alza = true) {
     const s = this.scena; this.scena = null; this.capo = null; this.meta = null; this.occhi = null; this.persona.guarda = null; this.posaTutto(); if (this.stato === 'siede' && alza) this.#inPiedi(); this.persona.smetti(.2, true); this.persona.smetti(.22); this.persona.guardia = false; if (s) this.M.escono(s, this);
   }
-  #inPiedi() { const s = this.sedile, a = s.r; this.pos.set(s.x + Math.sin(a) * .5, 0, s.z + Math.cos(a) * .5); this.pos.y = this.M.quota(this.pos.x, this.pos.z, s.y + .3); this.r = a; s.preso = null; this.sedile = null; const g = this.persona.g; g.position.copy(this.pos); netto(this.persona, this.persona.base.fermo); this.persona.smetti(.05); }
+  #inPiedi() { const s = this.sedile; if (!s) return; /* gia' in piedi: panchina travolta e poi spavento */ const a = s.r; this.pos.set(s.x + Math.sin(a) * .5, 0, s.z + Math.cos(a) * .5); this.pos.y = this.M.quota(this.pos.x, this.pos.z, s.y + .3); this.r = a; s.preso = null; this.sedile = null; const g = this.persona.g; g.position.copy(this.pos); netto(this.persona, this.persona.base.fermo); this.persona.smetti(.05); }
   // ---------- sedersi
   siede(s, clip, subito) {
     this.sedile = s; s.preso = this; this.stato = 'siede'; this.vel.x = this.vel.z = 0; this.vm = 0; this.r = s.r; this.clipSeduto = clip; const P = this.persona, a = s.r, o = [s.x + Math.sin(a) * .414, s.z + Math.cos(a) * .414]; this.pos.set(s.x, s.y - .47, s.z); P.muovi(0);
