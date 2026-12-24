@@ -5,7 +5,7 @@ export const LOCALI = {
   mixo2: { nome: 'Mixò Lounge Bar', insegna: 'MIXÒ', sotto: 'Lounge Bar', via: 'Via Roma 5', titolare: 'Antonio Bazzano', tipo: 'bar', parte: 'mixo', casa: 924, muro: 0, x: 2, l: 1.86, h: 2.8 } /* seconda meta' della stessa facciata: solo da vedere, si entra da mixo */,
   capone: { nome: 'VisionOttica Capone', insegna: 'VISIONOTTICA CAPONE', via: 'Corso della Repubblica 4', titolare: 'Mariangela', tipo: 'ottica', casa: 433, muro: 2, x: 2.9, l: 2.16, h: 3.5 },
   arteoro: { nome: 'Arte Oro', insegna: 'ARTE ORO', sotto: 'Laboratorio orafo', via: 'Corso della Repubblica 46', titolare: 'Stefano', tipo: 'gioielleria', casa: 881, muro: 3, x: 4.6, l: 1.62, h: 3.15 },
-  sublime: { nome: 'Sublime Tentazione', insegna: 'SUBLIME TENTAZIONE', via: 'Corso Antonio Gramsci 29', titolare: '', tipo: 'dolci', casa: 990, muro: 2, l: 6, h: 3.1 },
+  sublime: { nome: 'Sublime Tentazione', insegna: 'SUBLIME TENTAZIONE', via: 'Corso Antonio Gramsci 29', titolare: 'Angelo', tipo: 'dolci', casa: 990, muro: 2, l: 6, h: 3.1 },
   diram: { nome: 'DIRAM Ricambi', insegna: 'DIRAM', sotto: 'Ricambi auto e moto', via: 'Piazza Regina del Santo Rosario 10', titolare: 'Gianmarco', tipo: 'ricambi', casa: 1881, muro: 3, l: 5.5, h: 3 },
   paresteta: { nome: 'Paresteta', insegna: 'PARESTETA', sotto: 'Prodotti per capelli ed estetica', via: 'Via Giacomo Matteotti 91', titolare: '', tipo: 'bellezza', casa: 1837, muro: 5, l: 6, h: 2.85 }
 };

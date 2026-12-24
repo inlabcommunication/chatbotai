@@ -65,7 +65,7 @@ export const STANZE = {
       A.faretti(S, -2.6, 1.0, 2.2, 5, { rx: .5, i: 12 }); for (const x of [-1.7, -.75, .2]) A.pendente(S, x, -.72, 2.1, { mat: m.ottone, i: 5 }); A.tappeto(S, .3, 1.6, 2.6, 1.6, '#5a2430', '#d9bb7a');
     } },
   sublime: { l: 7, p: 8, h: 3.2, porta: 2.1, luce: [0, .3], esp: 0.62, amb: .7, aperture: [{ lato: 'f', x: 2.1, w: 1.3, y: 0, h: 2.4, passa: 1 }, { lato: 'f', x: -1.1, w: 3.6, y: .6, h: 1.85 }],
-    gente: [['T', 'donna03', -.3, -1.6, 0, 'fermo_donna'], ['c1', 'donna06', -2.55, 1.32, 0, 'mangia_seduto'], ['c2', 'uomo01', .4, .55, PI, 'fermo_2']],
+    gente: [['T', 'uomo05', -.3, -1.6, 0, 'fermo'], ['c1', 'donna06', -2.55, 1.32, 0, 'mangia_seduto'], ['c2', 'uomo01', .4, .55, PI, 'fermo_2']],
     punti: { titolare: [-.3, -1.6, 0], banco: [1.2, .3, PI], gioco: [2.35, -1.75, PI, [3.2, 1.7, -.95], [2.35, 1.08, -2.15], 46] },
     fa(S) {
       const m = A.MATERIALI(S), cio = S.M('legno', { c: '#5a3222', r: .5 }), cr = S.M(null, { c: '#f7ead2', r: .4 }), ros = S.M(null, { c: '#e9b8b0', r: .6 }); S.guscio({ pav: ['cementine', { r: .5, c: '#f0e2cc' }], muri: ['intonaco', { c: '#f6e6c8' }], soff: ['intonaco', { c: '#fffaf0' }], zoccolo: ['legno', { c: '#4a2a1c', r: .5 }], cornice: [null, { c: '#fdf6e6', r: .5 }] }).infissi(null, '#4a2a1c');
