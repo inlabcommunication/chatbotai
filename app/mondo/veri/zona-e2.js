@@ -5,7 +5,12 @@ const pf = (x, p, m = 'pf_persiane', o = {}) => [m, x, p, o], bal = (a, b, p, o 
 const palazzo = (muro, m) => ({ cornici: 0, marca: 0, cornicione: .35, sporco: .22, muro: 'intonaco', ...m, muri: muro });
 const lungo = (tinta, m) => palazzo(m.muri, { tinta, infissi: '#2a2724', zoccolo: T(.75, '#a5a59e'), soletta: '#aeaba4', ringhiera: '#b23a34', ...m, muri: undefined }); // il palazzo bianco lungo coi balconi grigi tondi
 const grigio = L => ({ d: 1.3, pieno: { h: .55, tinta: '#a9a69f' }, ring: 'dritta', tondo: .45 });
-export default { case: {
+const MATT = { tinta: '#d9a48e', sp: .07, mat: 'mattoni' }; // cornici di mattoni di Ottica Dettoli
+export default {
+  suoli: [{ base: 'marciapiede', tipo: 'masselli', tinta: '#ecd3c4', p: [[-99.3, 303.6], [-97, 313.8], [-89.7, 313.8], [-92.1, 303.6]] }], // davanti a Ottica Dettoli
+  via: { muri: [[[-99.3, 303.6], [-97, 313.8], [-89.7, 313.8], [-92.1, 303.6]]], alberi: [[[-99.3, 303.6], [-97, 313.8], [-89.7, 313.8], [-92.1, 303.6]]] },
+  case: {
+  1604: { piani: 1, pt: 3.9, muro: 'intonaco', tinta: '#efe8d8', cornici: 0, zoccolo: T(1.05, '#cfa093'), muri: { 2: { fasce: [[2.25, 2.55, 0, 2.85, MATT], [4.55, 4.85, 0, 2.85, MATT], [2.55, 4.55, 2.6, 2.85, MATT], [5.75, 6.05, 0, 2.85, MATT], [7.25, 7.55, 0, 2.85, MATT], [6.05, 7.25, 2.6, 2.85, MATT]] } } },
   // --- fra la piazza e Via Giulio Cesare, lato ovest
   455: palazzo({ 1: { fori: [pf([2.2, 6.2], 1)], balconi: [bal(1.2, 3.3, 1, { ring: 'rombi', d: .9 }), bal(5.2, 7.3, 1, { ring: 'rombi', d: .9 })] } }, { piani: 2, pt: 4.1, pi: 3.9, tinta: '#ecd3b0', persiana: '#6b4a34', ringhiera: '#e4e0d6', soletta: '#d9d3c6', zoccolo: T(1), cornicione: 1, sporco: .5 }),
   454: palazzo({ 1: { fori: [pf([2.4, 7.4], 1), ['portone_arco', 1.4, 0, {}]], balconi: [bal(1.2, 3.6, 1, { ring: 'rombi', d: .9 })] } }, { piani: 2, pt: 4.1, pi: 3.9, tinta: '#ead0a8', persiana: '#8a6b45', porta: '#7a3f2c', ringhiera: '#e4e0d6', soletta: '#d9d3c6', zoccolo: T(1), cornicione: 1, sporco: .6 }),
