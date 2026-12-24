@@ -1,3 +1,4 @@
+# I colori veri (campi azzurri, bordo rosso vivo, prato oliva) si danno dopo con strumenti/ritocca_colori.py
 # Due campi da padel 10x20 (locale: lato lungo lungo z), casetta con insegna, recinzione. Posizione vera dalla foto est.
 import sys; sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 from luoghi_base import *
