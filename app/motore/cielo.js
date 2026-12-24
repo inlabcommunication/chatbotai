@@ -1,20 +1,21 @@
 // Cielo, sole, luna, luce d'ambiente, nebbia e ora del giorno. Unita: ore 0-24; il sole di Palagianello d'estate.
-import * as THREE from 'three';
+import * as THREE from 'three'; import { Diario } from './diario.js';
 const mix = THREE.MathUtils.lerp, sm = THREE.MathUtils.smoothstep;
 const VERT = `varying vec3 vD; void main(){ vD=(modelMatrix*vec4(position,0.0)).xyz; vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.0); gl_Position=p.xyww; }`;
 const FRAG = `precision highp float; varying vec3 vD;
 uniform vec3 uSole,uZenit,uOriz,uCaldo,uLuna; uniform float uNotte,uDisco,uNuvole,uTempo,uForza,uCop;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);} float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.03+17.;a*=.5;}return s;}
-void main(){ vec3 d=normalize(vD); float y=max(d.y,0.), c=dot(d,uSole);
+void main(){ vec3 d=normalize(vD); float y=clamp(d.y,0.,1.), c=clamp(dot(d,uSole),-1.,1.); // mai una potenza di un numero negativo: certe schede danno un numero impossibile
  float o=pow(1.-y,3.4); vec3 col=mix(uZenit,uOriz,o);
- float verso=.5+.5*dot(normalize(vec3(d.x,0.0001,d.z)),normalize(vec3(uSole.x,0.0001,uSole.z)));
+ float verso=clamp(.5+.5*dot(normalize(vec3(d.x,0.0001,d.z)),normalize(vec3(uSole.x,0.0001,uSole.z))),0.,1.);
  col=mix(col,uCaldo,pow(1.-y,7.)*pow(verso,2.2)*.95*(1.-uNotte));
  col+=uCaldo*(pow(max(c,0.),24.)*.35+pow(max(c,0.),180.)*.9)*(1.-uNotte);
  if(d.y>0.015){ vec2 q=d.xz/(d.y+.12)*1.15+vec2(uTempo*.004,uTempo*.002); float f=smoothstep(1.-uNuvole,1.35-uNuvole*.6,fbm(q)+.25*fbm(q*3.1)); float bordo=pow(max(c,0.),6.);
   float gonfio=smoothstep(.1,.75,f+.35*(fbm(q*2.3+4.)-.5)); vec3 nu=mix(mix(uOriz*.95,vec3(1.04),.3+.5*gonfio),uCaldo*1.35,.18+.55*bordo)*(1.-uNotte*.93); nu*=1.-uCop*(.2+.34*fbm(q*1.7+9.)); col=mix(col,nu,f*smoothstep(.015,.16,d.y)*.85); }
  if(uNotte>.02&&uCop<.6){ vec3 s=floor(d*230.); float st=step(.9972,h(s.xy+s.z*7.))*smoothstep(.02,.25,d.y); col+=vec3(.8,.88,1.)*st*uNotte*(.35+.65*h(s.zy)); float l=dot(d,uLuna); col+=vec3(.95,.97,1.)*(smoothstep(.99955,.9997,l)*1.6+pow(max(l,0.),900.)*.25)*uNotte; }
  col+=vec3(1.,.86,.66)*smoothstep(.99985,.99994,c)*uDisco*18.*(1.-uCop);
+ if(!(col.r>=0.&&col.g>=0.&&col.b>=0.&&col.r<1e3&&col.g<1e3&&col.b<1e3)) col=uOriz;
  gl_FragColor=vec4(col*uForza,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
@@ -49,7 +50,16 @@ export function creaCielo(scena, renderer, opz = {}) {
   let pm = new THREE.PMREMGenerator(renderer); const sfera = new THREE.Scene(), v2 = new THREE.Mesh(volta.geometry, mat.clone()); const zAmb = { value: C('#000') }, oAmb = { value: C('#000') }, grigio = (d, s, k, f) => { const l = .2126 * s.r + .7152 * s.g + .0722 * s.b; d.setRGB(s.r + (l - s.r) * k, s.g + (l - s.g) * k, s.b + (l - s.b) * k).multiplyScalar(f); }; v2.material.uniforms = { ...u, uZenit: zAmb, uOriz: oAmb, uDisco: { value: 0 }, uForza: { value: 1 } }; v2.material.toneMapped = false; sfera.add(v2);
   const terra = new THREE.Mesh(new THREE.CircleGeometry(40, 32), new THREE.MeshBasicMaterial({ color: '#8d7f6a' })); terra.rotation.x = -Math.PI / 2; terra.position.y = -2.5; sfera.add(terra);
   let amb = null, ultima = 99, cop0 = 0; const DENSA = scena.fog.density, velo = (c, k, f) => { const l = (.2126 * c.r + .7152 * c.g + .0722 * c.b) * f; c.setRGB(c.r + (l * .96 - c.r) * k, c.g + (l - c.g) * k, c.b + (l * 1.05 - c.b) * k); }; const dir = new THREE.Vector3(), k = {};
-  const cielo = {
+  /* La luce d'ambiente illumina terra, case, auto e persone, ma non il cielo: se dentro ci finisce un numero impossibile resta tutto nero sotto un cielo normale. Ogni luce nuova si controlla (il fondo, dove c'e' la media di tutto il cielo); finche' non e' promossa si tiene da parte l'ultima buona */
+  let buona = null; function cambiaLuce(n) {
+    if (amb && amb !== buona) amb.dispose(); amb = n; scena.environment = n.texture; const w = n.width, d = new Uint16Array(w * 64 * 4);
+    renderer.readRenderTargetPixelsAsync(n, 0, n.height - 64, w, 64, d).then(() => {
+      if (amb !== n) return; let rotti = 0, luce = 0; for (let i = 0; i < d.length; i++) { if ((i & 3) === 3) continue; if ((d[i] & 0x7c00) === 0x7c00) rotti++; else if (d[i] & 0x7fff) luce++; }
+      if (!rotti && luce) { if (buona && buona !== n) buona.dispose(); buona = n; return; }
+      cielo.guasti++; Diario.scrivi('luce', rotti ? `luce d'ambiente con ${rotti} numeri impossibili: scartata` : 'luce d\'ambiente vuota: scartata'); amb = buona; scena.environment = buona?.texture || null; n.dispose();
+    }).catch(() => { });
+  }
+  const cielo = { /** quante luci d'ambiente rotte sono state scartate */ guasti: 0,
     sole, riemp, volta, notte: 0, altezza: 0, /** 0..1: cielo coperto, lo muove il meteo */ coperto: 0, direzione: dir, ora: 12, esposizione: 1,
     /** ora 0-24; sfondo (0-1): quanto e' nuvoloso */
     imposta(ora, nuvole = .42) {
@@ -60,11 +70,12 @@ export function creaCielo(scena, renderer, opz = {}) {
       const lunare = a < -1; sole.color.lerpColors(A.sole, B.sole, f); sole.intensity = lunare ? .35 * notte : mix(A.i, B.i, f); if (lunare) sole.color.set('#9db8ff');
       k.d = lunare ? u.uLuna.value : dir; k.alto = Math.max(k.d.y, .09);
       const giorno = sm(a, 3, 26); riemp.intensity = mix(A.amb, B.amb, f) * .28 * (1 + 1.5 * giorno); riemp.color.copy(u.uZenit.value).lerp(C('#fff4e4'), .72); riemp.groundColor.set('#bfb09a').multiplyScalar(mix(A.amb, B.amb, f));
-      scena.fog.color.lerpColors(A.neb, B.neb, f); cielo.esposizione = mix(A.esp, B.esp, f); if (cop > 0) { velo(scena.fog.color, cop * .85, .74); sole.intensity *= 1 - .9 * cop; riemp.intensity *= 1 + .8 * cop; } scena.fog.density = DENSA * (1 + 2.2 * cop); renderer.toneMappingExposure = cielo.esposizione;
-      if (Math.abs(ora - ultima) > .12 || Math.abs(cop - cop0) > .09) { ultima = ora; cop0 = cop; grigio(zAmb.value, u.uZenit.value, .78, 1.5); grigio(oAmb.value, u.uOriz.value, .55, 1.1); zAmb.value.r *= 1.06; zAmb.value.b *= .97; terra.material.color.set('#a89b88').multiplyScalar(Math.max(.02, mix(A.amb, B.amb, f) * 1.05)); const n = pm.fromScene(sfera, .03, .1, 100); amb?.dispose(); amb = n; scena.environment = n.texture; scena.environmentIntensity = 1 + .25 * giorno; }
+      scena.fog.color.lerpColors(A.neb, B.neb, f); cielo.esposizione = mix(A.esp, B.esp, f); if (cop > 0) { velo(scena.fog.color, cop * .85, .74); sole.intensity *= 1 - .9 * cop; riemp.intensity *= 1 + .8 * cop; } scena.fog.density = DENSA * (1 + 2.2 * cop); renderer.toneMappingExposure = cielo.esposizione; /* di notte cambia il cielo, ma il paese deve restare visibile: luce minima di luna e d'ambiente, nebbia non nera */ if (notte > 0) { riemp.intensity = Math.max(riemp.intensity, .62 * notte); if (lunare) { sole.intensity = Math.max(sole.intensity, 1.1 * notte); sole.color.set('#b8c8ff'); } scena.fog.color.lerp(C('#3a4566'), .7 * notte); }
+      /* se questa scheda non riesce a fare la luce d'ambiente si illumina con quella semplice: meno bella, mai nera */ if (cielo.guasti && !scena.environment) riemp.intensity = Math.max(riemp.intensity * 4, 1.6);
+      if (Math.abs(ora - ultima) > .12 || Math.abs(cop - cop0) > .09) { ultima = ora; cop0 = cop; grigio(zAmb.value, u.uZenit.value, .78, 1.5); grigio(oAmb.value, u.uOriz.value, .55, 1.1); zAmb.value.r *= 1.06; zAmb.value.b *= .97; terra.material.color.set('#a89b88').multiplyScalar(Math.max(.02, mix(A.amb, B.amb, f) * 1.05)); cambiaLuce(pm.fromScene(sfera, .03, .1, 100)); scena.environmentIntensity = 1 + .25 * giorno + 1.2 * cielo.notte; }
       cielo.segui(cielo.centro); return cielo;
     },
-    /** la luce d'ambiente sta solo nella scheda video: dopo una caduta si rifa' */ rinasci() { try { pm.dispose(); amb?.dispose(); } catch { } pm = new THREE.PMREMGenerator(renderer); amb = null; ultima = 99; cielo.imposta(cielo.ora, u.uNuvole.value); sole.shadow.needsUpdate = true; },
+    /** la luce d'ambiente sta solo nella scheda video: dopo una caduta si rifa' */ rinasci() { try { pm.dispose(); amb?.dispose(); buona?.dispose(); } catch { } pm = new THREE.PMREMGenerator(renderer); amb = buona = null; scena.environment = null; ultima = 99; cielo.imposta(cielo.ora, u.uNuvole.value); sole.shadow.needsUpdate = true; },
     centro: new THREE.Vector3(),
     /** sposta la zona delle ombre: chiamala a ogni fotogramma con la posizione del giocatore */
     segui(p, dt = 0) {

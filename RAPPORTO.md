@@ -39,6 +39,13 @@ Tutte **simulate**, in un browser senza scheda grafica. **Nessuna su telefoni o 
 - Caduta della grafica: a piedi (bassa, media, alta), in auto, dentro un negozio, due volte di fila e senza ritorno.
 - `gente` segnala a volte pochi passanti a una certa ora: succede anche con la versione di prima, è una soglia casuale della prova.
 
+### Terra, case e persone nere sotto un cielo normale
+Caso fotografato dal titolare su PC e riprodotto uguale mettendo numeri impossibili (NaN) nella luce d'ambiente: tutto ciò che prende luce diventa nero e non torna. Il calcolo del cielo elevava a potenza valori che per arrotondamento potevano essere negativi: il risultato dipende dalla scheda grafica. Non è stato possibile vedere nascere il numero impossibile sulla scheda del titolare.
+- Il calcolo non può più dare numeri impossibili; ogni luce nuova si controlla e, se è rotta, si tiene l'ultima buona o una luce semplice.
+- L'occhio del salvagente riconosce «terra nera, cielo normale» e rimedia da solo.
+- Immagini dei materiali lette un quadrato alla volta e ricontrollate; immagini ed edifici persi per la rete si richiedono (prima una volta sola).
+- Prova: `strumenti/prove/terra.mjs`.
+
 ### Giro libero da ospite
 Da ospite non partono missioni, telefonate o incontri. Parlando con chi sta nei negozi si può chiedere un lavoretto (`app/gioco/lavoretti.js`): si lavora e basta (4, 6 o 9 €), oppure si mettono 5, 10 o 20 € per il materiale, che tornano con un guadagno se il lavoro riesce e si perdono se va male. La storia resta in «Nuova partita». Prova: `strumenti/prove/ospite.mjs`.
 

@@ -19,5 +19,7 @@ export function creaDiagnosi(G) {
     box = document.createElement('div'); box.id = 'diagnosi'; box.style.cssText = 'position:fixed;left:8px;top:8px;z-index:70;max-width:min(92vw,430px);background:rgba(8,10,13,.82);color:#d8f5d0;font:11px/1.45 ui-monospace,Menlo,Consolas,monospace;padding:8px 10px;border-radius:6px;pointer-events:none;white-space:pre-wrap'; testo = document.createElement('div'); testo.textContent = 'misuro…'; const b = document.createElement('div'); b.style.cssText = 'margin-top:6px;display:flex;gap:6px;pointer-events:auto';
     for (const [n, f] of [['Scarica il registro', D.esporta], ['Svuota', () => Diario.svuota()], ['Chiudi', () => D.metti(false)]]) { const k = document.createElement('button'); k.textContent = n; k.style.cssText = 'all:unset;cursor:pointer;background:#ffffff22;color:#fff;padding:4px 8px;border-radius:4px'; k.onclick = e => { e.stopPropagation(); f(); }; b.append(k); } box.append(testo, b); document.body.append(box);
   }
+  // un materiale che la scheda grafica rifiuta (edifici neri) finisce nel registro col suo perche'
+  G.renderer.debug.checkShaderErrors = true; G.renderer.debug.onShaderError = (gl, prog, vs, fs) => { const l = gl.getProgramInfoLog(prog) || gl.getShaderInfoLog(fs) || gl.getShaderInfoLog(vs) || 'errore sconosciuto'; console.error('materiale rifiutato', l); Diario.scrivi('materiale', String(l).slice(0, 200)); };
   addEventListener('keydown', e => { if (e.code === 'F8') { e.preventDefault(); D.metti(!box); } }); if (accesa()) apri(); return D;
 }

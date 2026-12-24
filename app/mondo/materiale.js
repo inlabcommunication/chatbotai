@@ -1,21 +1,26 @@
 // Il materiale unico del paese: terra, strade, muri e tetti con texture a strati, sporco, macchie e finestre accese di notte.
 import * as THREE from 'three'; import { applica } from '../motore/lucistrada.js';
-import { arrivato, indirizzo, progresso, serve } from '../motore/caricatore.js';
+import { arrivato, foto, progresso, serve } from '../motore/caricatore.js';
 import { STRATI, LONTANO, S, eMuro, eTerra } from './strati.js';
-import { LATO } from './terreno.js';
+import { LATO } from './terreno.js'; import { Diario } from '../motore/diario.js';
 export const comuni = { uNotte: { value: 0 }, uTempo: { value: 0 }, uBagnato: { value: 0 }, tMappa: { value: null }, uRiq: { value: new THREE.Vector4(0, 0, 1, 1) } }; // valori condivisi da tutti i materiali del paese
-const TIPO = f => f.endsWith('png') ? 'png' : 'webp';
-function img(file) { return new Promise((ok, no) => { const d = globalThis.__PACCHI?.[file], i = new Image(); progresso.chiesti++; const f = () => { progresso.fatti++; progresso.ascolta.forEach(g => g(progresso)); }; serve([file]); i.onload = () => { arrivato(file, 1e12); f(); ok(i); }; i.onerror = () => { f(); progresso.errori.push('immagine ' + file); no(new Error('immagine ' + file)); }; i.src = d ? `data:image/${TIPO(file)};base64,${d}` : indirizzo(file); }); }
+async function img(file) { progresso.chiesti++; serve([file]); try { const i = await foto(file, 4); arrivato(file, 1e12); return i; } finally { progresso.fatti++; progresso.ascolta.forEach(g => g(progresso)); } }
 function leggi(i, w, h, sx, sy, sw, sh) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(i, sx ?? 0, sy ?? 0, sw ?? i.naturalWidth, sh ?? i.naturalHeight, 0, 0, w, h); const d = x.getImageData(0, 0, w, h).data; c.width = c.height = 0; return d; }
+/** Taglia una striscia in quadrati, uno alla volta su una tela piccola: con la tela unica (fino a 15872 punti) un telefono con poca memoria restituiva tutto vuoto, cioe' strade e muri neri. Le immagini sono piene: se un quadrato torna trasparente la lettura e' fallita e si rifa' */
+async function strisce(i, n, q, dati, da) {
+  const c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d', { willReadFrequently: true });
+  for (let k = 0; k < q; k++) for (let volta = 0; ; volta++) { x.clearRect(0, 0, n, n); x.drawImage(i, 0, k * n, n, n, 0, 0, n, n); const d = x.getImageData(0, 0, n, n).data; if (d[3] && d[d.length - 1] && d[(n * n / 2 + n / 2 | 0) * 4 + 3]) { dati.set(d, (da + k) * n * n * 4); break; } if (volta >= 4) throw new Error('immagine dei materiali illeggibile'); Diario.scrivi('materiale', 'lettura vuota, riprovo'); await new Promise(r => setTimeout(r, 200 * (volta + 1))); await i.decode?.().catch(() => { }); }
+  c.width = c.height = 0;
+}
 const pile = [];
 async function datiPila(tipo, n) {
   const P = STRATI.length + 1, dati = new Uint8Array(n * n * 4 * P), file = n === 1024 ? Array.from({ length: Math.ceil(STRATI.length / 8) }, (_, k) => [`materiali/strati_${tipo}_1024_${k}.webp`, k * 8, Math.min(8, STRATI.length - k * 8)]) : [[`materiali/strati_${tipo}_${n}.webp`, 0, STRATI.length]];
-  const lon = img(`kit/lontano_${tipo}.webp`); lon.catch(() => { }); await Promise.all(file.map(async ([f, da, q]) => { const i = await img(f); dati.set(leggi(i, n, n * q), da * n * n * 4); }));
+  const lon = img(`kit/lontano_${tipo}.webp`); lon.catch(() => { }); await Promise.all(file.map(async ([f, da, q]) => { const i = await img(f); await strisce(i, n, q, dati, da); }));
   const u = LONTANO * n * n * 4; try { dati.set(leggi(await lon, n, n), u); } catch { for (let i = 0; i < n * n * 4; i += 4) { dati[u + i] = tipo === 'c' ? 70 : 128; dati[u + i + 1] = tipo === 'c' ? 78 : 128; dati[u + i + 2] = tipo === 'c' ? 84 : 120; dati[u + i + 3] = 255; } }
   return dati;
 }
 /** dopo una caduta della grafica: i dati, buttati appena arrivati alla scheda video, si rileggono */
-export async function rifaiPile() { for (const p of pile) { p.t.image.data = await datiPila(p.tipo, p.n); p.t.onUpdate = () => { p.t.image.data = null; p.t.onUpdate = null; }; p.t.needsUpdate = true; } }
+/** piccole: se la scheda video non ha memoria per quelle grandi */ export async function rifaiPile(piccole) { for (const p of pile) { if (piccole && p.n > 256) { p.n = 256; p.t.dispose(); p.t.image = { data: null, width: 256, height: 256, depth: STRATI.length + 1 }; } p.t.image.data = await datiPila(p.tipo, p.n); p.t.onUpdate = () => { p.t.image.data = null; p.t.onUpdate = null; }; p.t.needsUpdate = true; } }
 async function pila(tipo, n, colore, aniso) {
   const P = STRATI.length + 1, dati = await datiPila(tipo, n), t = new THREE.DataArrayTexture(dati, n, n, P); pile.push({ t, tipo, n }); t.colorSpace = colore ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; t.needsUpdate = true; return t;
 }

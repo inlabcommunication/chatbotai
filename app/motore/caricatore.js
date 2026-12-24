@@ -12,9 +12,9 @@ export const progresso = { chiesti: 0, fatti: 0, byte: 0, errori: [], ascolta: [
 /** questi file servono per cominciare: contano per la barra */ export function serve(file) { for (const f of file) if (PESI[f] && !piano.has(f)) { piano.set(f, PESI[f][0]); attesi += PESI[f][0]; progresso.byte += arrivati.get(f) || 0; } }
 export function arrivato(f, n) { if (!PESI[f]) return; n = Math.min(n, PESI[f][0]); const d = n - (arrivati.get(f) || 0); if (d <= 0) return; arrivati.set(f, n); if (piano.has(f)) { progresso.byte += d; avvisa(); } }
 /** scarica contando i byte; se per 20 secondi non arriva niente si smette e si riprova: mai fermi per sempre a meta' */
-async function scarica(f) {
+async function scarica(f, daCapo) {
   const C = new AbortController(); let t; const vivo = () => { clearTimeout(t); t = setTimeout(() => C.abort(), 20000); }; vivo(); try {
-    const r = await fetch(indirizzo(f), { signal: C.signal }); if (!r.ok) throw new Error(r.status + ' ' + f); const tot = PESI[f]?.[0]; if (!tot || !r.body?.getReader) return await r.arrayBuffer();
+    const r = await fetch(indirizzo(f), { signal: C.signal, /* se la prima volta e' arrivato rotto non ci si fida della copia del browser */ cache: daCapo ? 'reload' : 'default' }); if (!r.ok) throw new Error(r.status + ' ' + f); const tot = PESI[f]?.[0]; if (!tot || !r.body?.getReader) return await r.arrayBuffer();
     let b = new Uint8Array(tot), n = 0; const l = r.body.getReader(); for (; ;) { const { done, value } = await l.read(); if (done) break; vivo(); if (n + value.length > b.length) { const g = new Uint8Array((n + value.length) * 2); g.set(b.subarray(0, n)); b = g; } b.set(value, n); n += value.length; arrivato(f, n); } arrivato(f, tot); return n === b.length ? b.buffer : b.buffer.slice(0, n);
   } finally { clearTimeout(t); }
 }
@@ -33,11 +33,16 @@ async function prendi(percorso, come) {
     if (dentro !== undefined) return come === 'json' ? (typeof dentro === 'string' ? JSON.parse(dentro) : dentro) : daBase64(dentro).buffer;
     for (let volta = 0; ; volta++) {
       try {
-        const b = await scarica(percorso); return come === 'json' ? JSON.parse(new TextDecoder().decode(b)) : b;
+        const b = await scarica(percorso, volta > 0); return come === 'json' ? JSON.parse(new TextDecoder().decode(b)) : b;
       } catch (e) { if (volta >= 2) throw e; await attesa(400 * (volta + 1)); }
     }
   } catch (e) { progresso.errori.push(String(e.message || e)); throw e; }
   finally { progresso.fatti++; avvisa(); }
+}
+/** Un'immagine che non arriva si richiede: dopo mezzo secondo, poi sempre piu' di rado. Prima si chiedeva una volta sola, e quella superficie restava nera per tutta la partita. Se una richiesta non risponde per 25 secondi si considera persa */
+export function foto(file, volte = 7) {
+  const d = globalThis.__PACCHI?.[file], tipo = file.endsWith('png') ? 'png' : file.endsWith('jpg') ? 'jpeg' : 'webp'; let n = 0;
+  return new Promise((si, no) => { const prova = () => { const i = new Image(); let chiusa = false; const male = () => { if (chiusa) return; chiusa = true; clearTimeout(t); i.onload = i.onerror = null; if (++n >= volte) { progresso.errori.push('immagine ' + file); return no(new Error('immagine ' + file)); } setTimeout(prova, Math.min(20000, 500 * 2.2 ** (n - 1))); }, t = setTimeout(male, 25000); i.onload = () => { if (chiusa) return; if (!i.naturalWidth) return male(); chiusa = true; clearTimeout(t); si(i); }; i.onerror = male; const u = d ? `data:image/${tipo};base64,${d}` : indirizzo(file); i.src = !d && n ? u + (u.includes('?') ? '&' : '?') + 'r=' + n : u; }; prova(); });
 }
 const cache = new Map(), unaVolta = (k, f) => { if (!cache.has(k)) cache.set(k, f().catch(e => { cache.delete(k); throw e; })); return cache.get(k); };
 /** Contenuto di risorse/<nome>.json */
@@ -95,9 +100,9 @@ const immagini = new Map();
 /** Texture da risorse/<file>. opzioni: {colore:true, ripeti:true, aniso:8} */
 export function immagine(file, o = {}) {
   const k = file + JSON.stringify(o); if (immagini.has(k)) return immagini.get(k);
-  const dentro = globalThis.__PACCHI?.[file], tipo = file.endsWith('png') ? 'png' : file.endsWith('jpg') ? 'jpeg' : 'webp';
   progresso.chiesti++; const fine = () => { progresso.fatti++; avvisa(); };
-  const t = new THREE.TextureLoader().load(dentro ? `data:image/${tipo};base64,${dentro}` : indirizzo(file), fine, undefined, () => { progresso.errori.push('immagine ' + file); fine(); });
+  /* finche' l'immagine non c'e' si mette una tinta di mezzo: senza, la scheda video disegna nero */ const tinta = document.createElement('canvas'); tinta.width = tinta.height = 4; { const x = tinta.getContext('2d'); x.fillStyle = o.colore ? '#a89e90' : /_n\.\w+$/.test(file) ? '#8080ff' : '#ffe000'; x.fillRect(0, 0, 4, 4); } tinta.complete = false;
+  const t = new THREE.Texture(tinta); t.needsUpdate = true; foto(file).then(i => { t.dispose(); t.image = i; t.needsUpdate = true; fine(); }, fine);
   t.colorSpace = o.colore ? THREE.SRGBColorSpace : THREE.NoColorSpace; if (o.ripeti !== false) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = o.aniso || 4; t.flipY = false;
   immagini.set(k, t); return t;
 }
