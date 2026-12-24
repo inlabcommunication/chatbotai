@@ -19,6 +19,8 @@
 
 **Trovati nella revisione**
 - Persone: camminavano sollevate da terra di 8–28 cm; sui telefoni si muovevano a scatti; comparivano davanti agli occhi; petto sbagliato su tre uomini; Nico di profilo sembrava avere una gran pancia (era la felpa).
+- Mezzi e persone sembravano un poco sollevati: l'ombra delle auto era bucata e mancava lo scuro sotto le ruote. Ora ogni mezzo e ogni persona ha la sua ombra di contatto, anche di notte e in qualità bassa.
+- Le auto tranquille fumavano a ogni partenza: ora il fumo si vede solo in derapata, col freno a mano o coi motori potenti.
 - Moto: chi guidava stava piegato sul manubrio. Ora sulla Vespa si sta dritti, sulla Milwaukee Custom con braccia tese e piedi avanti; il cavalletto si alza quando si parte.
 - Telefono: i vigneti verso la Masseria caricavano fino a 24.000 piante. Ora si disegnano a pezzi di filare: circa cinque volte meno lavoro, stesso aspetto. Meno memoria occupata dalle immagini.
 - Botte: K.O. senza colpo, pugni che non arrivavano, telecamera dentro i muri.
