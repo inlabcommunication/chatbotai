@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { pacco, vettori } from '../motore/caricatore.js';
 import { S as ST, LONTANO } from './strati.js'; import { localeDi, montaggio } from './locali.js';
-import { abito, tinta as colora, descrivi, balcone, cornice, vano, piatta, cella, civico, INSEGNE, APERTO, MURI } from './vera.js'; // le case descritte guardando le foto vere
+import { attivitaDi, bottega } from './attivita.js'; import { abito, tinta as colora, descrivi, balcone, cornice, vano, piatta, cella, civico, INSEGNE, APERTO, MURI } from './vera.js'; // le case descritte guardando le foto vere
 const lin = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
 // colori dell'intonaco per zona del paese, presi guardando le foto vere: il centro e' tutto calce bianca, il corso mescola crema, ocra, salmone e grigi
 const TINTE = {
@@ -63,7 +63,7 @@ export function progetta(u, M, T, pronti = {}) {
   const loc = localeDi(u); /** un foro solo, lo riempie la facciata del cliente */ const vetrinaVera = w => { const m = casa.locale = montaggio(loc.n, w, T); if (pronti[loc.n]) w.fori.push({ x: loc.x ?? w.L / 2, y: m.y, l: loc.l, h: loc.h, locale: 1 }); casa.porta = { x: m.davanti.x, z: m.davanti.z, y: m.y, r: m.r }; casa.negozio = loc.insegna; };
   // --- muri descritti dalle foto: si montano come dice la scheda, gli altri a caso con gli stessi colori
   if (V) for (const w of pareti) if (w.D) { if (loc && w.j === loc.muro) vetrinaVera(w); descrivi(w, { u, V, M, casa, pezzi, base }); }
-  const negozio = !loc && u.princ && u.piani > 0 && r() < (u.zona === 'campagna' ? 0 : .42) && u.pt > 3.25, tipoCol = [];
+  const negozio = false && !loc && u.princ /* spenti: le botteghe inventate hanno lasciato il posto a quelle vere di attivita.js */ && u.piani > 0 && r() < (u.zona === 'campagna' ? 0 : .42) && u.pt > 3.25, tipoCol = [];
   for (const w of fronti) {
     if (w.D || (V && V.auto === false)) { if (!w.D && loc && w.j === loc.muro) vetrinaVera(w); continue; }
     const princ = w === prin, passo = nobile ? 3.05 : 3.3, mg = w.L > 4 ? .4 : .15; let nb = Math.max(1, Math.round((w.L - 2 * mg) / passo)); while (nb > 1 && (w.L - 2 * mg) / nb < 2.35) nb--; const c = (w.L - 2 * mg) / nb, X = i => mg + c * (i + .5), terra = Array(nb).fill(null), H0 = u.pt;
@@ -94,7 +94,8 @@ export function progetta(u, M, T, pronti = {}) {
   if (V?.auto !== false) for (const w of pareti) { if (fronti.includes(w) || w.D || w.k !== 2 || w.L < 3) continue; const nb = Math.max(1, Math.floor(w.L / 3.8)), c = w.L / nb; for (let f = 0; f < u.piani; f++) for (let i = 0; i < nb; i++) { const q = r(); if (q > .58) continue; const y = u.y + (f ? u.pt + (f - 1) * u.pi : 0), g = T.suolo(w.x + w.dx * (c * (i + .5)) + w.nx * .3, w.z + w.dz * (c * (i + .5)) + w.nz * .3); if (y + .9 < g + .5) continue; const m = q < .2 ? 'finestrino' : nobile ? 'finestra_persiane_chiuse' : 'finestra_tapparella'; foro(w, m, c * (i + .5), y + M[m].foro[2], nobile ? persiana : tapp, { luce: 1 }); if (q > .5 && f) pezzo(w, 'condizionatore', c * (i + .5) + 1.1, y + .7); } }
   // tetto: antenne, serbatoi, comignoli
   if (u.area > 34 && V?.tettoCose !== 0) { const pq = (m, k) => { if (r() < k) { const a = r() * 6.283, d = Math.sqrt(u.area) * .2 * r(); casa.pezzi.push({ m, tetto: 1, wx: u.cx + Math.cos(a) * d, wz: u.cz + Math.sin(a) * d, r: r() * 6.283, y: u.tetto === 'coppi' ? gronda + 1.1 : gronda, t: UNO }); } }; pq('antenna', .5); if (u.tetto !== 'coppi') { pq('serbatoio', .36); pq('pannelli_solari', .12); pq('parabola', .25); } pq('comignolo', .4); casa.torrino = u.tetto === 'piano' && u.area > 62 && u.piani > 1 && r() < .55; }
-  if (prin && !prin.D && r() < .7 && prin.L > 3) casa.pluviale = prin.j; if (V?.torrino !== undefined) casa.torrino = V.torrino; return casa;
+  if (prin && !prin.D && r() < .7 && prin.L > 3) casa.pluviale = prin.j; if (V?.torrino !== undefined) casa.torrino = V.torrino;
+  for (const a of attivitaDi(u) || []) { const w = pareti.find(w => w.j === a.muro); if (!w || !bottega(w, a, { u, M, casa, pezzi, base })) console.warn('attivita\' senza posto: ' + a.n); } return casa;
 }
 const TETTI = { [ST.guaina]: [.95, .94, .92], [ST.cemento]: [1.15, 1.12, 1.04], [ST.cotto]: [1, .97, .92] };
 const cod = v => (v + 4) / 8 * 255; // altezza del muro sul suolo, per lo sporco in basso

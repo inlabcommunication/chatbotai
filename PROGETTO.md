@@ -75,6 +75,9 @@ Trucchi per tarare: la macchina fotografica sta a circa 2,05 m da terra; le foto
 
 **Ponte vecchio**: il modello nasce piano; `node strumenti/ritocca_viadotto.mjs` lo adagia sulle due strade (30 m verso la piazza, 29 m in Contrada). Prova: `node strumenti/prove/ponte-caserma.mjs` (attraversata a piedi e rilascio davanti ai Carabinieri di Via Tateo).
 
+## Attivita' del paese
+`strumenti/mondo/attivita.csv` = elenco (insegna, seconda riga, tipo, via, civico, punto facoltativo `x z` se si sa dov'e'). `$PY -I strumenti/mondo/attivita.py` sceglie casa e muro e scrive `app/mondo/attivita-dati.js`; `app/mondo/attivita.js` monta porta, vetrina e insegna secondo il tipo (`TIPI`). `civici.json` = numeri civici esistenti per via (ANNCSU, Agenzia delle Entrate): senza coordinate, quindi la posizione lungo la via e' stimata. Per spostarne una: scrivere il punto nel csv e rilanciare. Prova: `node strumenti/prove/attivita.mjs`. I clienti restano in `app/mondo/locali.js`.
+
 ## Schede del paese vero
 `app/mondo/veri/zona-X.js` (X = lettera della foto: A Piazza De Gasperi e castello, B Corso Repubblica e vicoli, C Piazza Locomotiva e Via Roma, D Gravina, E Corso Gramsci, F Piazza Rosario, scuola, campi, G Madonna delle Grazie, H Masseria, I Via Roma est e municipio, L stadio e stazione) dicono com'e' fatta davvero ogni casa vista nelle foto. Le case non descritte restano generate. Lettura in `veri/indice.js`, montaggio in `vera.js` e `case.js`. **Misure**: x = metri dal bordo SINISTRO del muro visto dalla strada (0…L), y = metri dal pavimento del piano terra della casa (0 = `u.y`), colori '#rrggbb' come si vedono al sole nella foto senza ombre (i muri di qui sono chiari: bianco calce '#fbf9f4', crema '#f6eeda', beige '#e9dcc3'; il gioco li scurisce un poco).
 ```js
@@ -108,7 +111,7 @@ export default {
 };
 ```
 Moduli per `fori`: finestre `fin_persiane`, `fin_persiane_aperte`, `fin_vetro`, `fin_arco`, `fin_nastro`, `grata_lunetta`, `finestra_tapparella`, `finestrino`, `finestra_inferriata`; balconi `pf_persiane`, `pf_persiane_aperte`, `pf_avvolgibile`, `pf_vetro`; porte `porta_vetri`, `porta_pannelli`, `porta_arco_vetri`, `portone_arco`, `portone_legno`, `portoncino_verde`, `portone_ferro`, `garage`; negozi `bottega_arco`, `vetrina_nera`, `vetrina_alluminio`, `vetrina`, `vetrina_porta`, `saracinesca`. I vecchi (`finestra_*`, `portafinestra_*`, `portone_*`) hanno gia' la cornice di pietra. Tutti si allargano e si alzano con `l` e `h`.
-**Come si fa una casa**: `sopra` (che case sono), `tara`, `muro` (misure), si scrive la scheda, `muro` di nuovo (i pezzi montati si vedono disegnati sulla foto), `node strumenti/prove/schede.mjs X` (errori in 1 secondo), `confronto.mjs` alla fine. Insegne di negozi che non sono clienti: generiche (FARMACIA, BAR…), mai nomi o marchi veri. Il suolo nuovo si rifa' con `$PY -I strumenti/mondo/suolo.py && $PY -I strumenti/mondo/esporta.py suolo` (2 minuti).
+**Come si fa una casa**: `sopra` (che case sono), `tara`, `muro` (misure), si scrive la scheda, `muro` di nuovo (i pezzi montati si vedono disegnati sulla foto), `node strumenti/prove/schede.mjs X` (errori in 1 secondo), `confronto.mjs` alla fine. Insegne delle attivita' che non sono clienti: solo il nome scritto (elenco del titolare in `strumenti/mondo/attivita.csv`), mai loghi. Il suolo nuovo si rifa' con `$PY -I strumenti/mondo/suolo.py && $PY -I strumenti/mondo/esporta.py suolo` (2 minuti).
 
 ## Elenco animazioni
 Muoversi: fermo, fermo_2, fermo_donna, cammina, cammina_donna, cammina_anziano, corri, corri_donna, scatta, indietro, passo_sx, passo_dx, gira_sx, gira_dx, salto_su, salto_aria, salto_giu, scappa, impaurito, mani_in_alto, spinge.

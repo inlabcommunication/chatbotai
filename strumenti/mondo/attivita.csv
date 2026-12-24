@@ -1,0 +1,92 @@
+insegna;sotto;tipo;via;civico;punto
+24.10 RESTAURANT;RISTORANTE;ristorante;Via Giuseppe Garibaldi;71;
+PAPAYA;RISTORANTE PIZZERIA;ristorante;Via Gaetano Salvemini;36;
+LA STREGA;RISTORANTE PIZZERIA;ristorante;Via Fratelli Bandiera;61;-30 130
+ESEDRA BISTROT;BISTROT PIZZERIA;ristorante;Via Tommaso Fiore;;212 -290
+IL GRIGLIATOR;BRACERIA;ristorante;Via Galileo Galilei;2;
+BRACERIA U MASSAFRES;BRACERIA;ristorante;Piazza Lorenzo Greco;;-112 48
+PIZZERIA IL QUADRIFOGLIO;PIZZERIA TRATTORIA;pizzeria;Via dello Sport;12;110 -58
+GIGANTE D'ITALIA;FOCACCERIA PIZZERIA;pizzeria;Via Fratelli Cairoli;70;-90 -67
+LA BOTTEGA DELLA PIZZA;PIZZERIA;pizzeria;Piazza Vittorio Emanuele II;9;-236 -275
+L'ISOLA VERDE;PIZZERIA;pizzeria;Via Giovanni Paisiello;28;
+AL POSTO GIUSTO;PIZZERIA DA ASPORTO;pizzeria;Corso Antonio Gramsci;36;
+HAPPY BURGER;HAMBURGERIA;pizzeria;Corso Repubblica;10;
+ALEPH CAFFÈ;BAR;bar;Piazza Vittorio Emanuele II;6;-232 -262
+AMARCORD CAFFÈ;BAR;bar;Piazza Lorenzo Greco;5;-148 56
+BAR GELATERIA FORTUNATO;BAR GELATERIA;bar;Via Giuseppe Garibaldi;33;
+BAR MADERA;BAR;bar;Corso Antonio Gramsci;;-146 122
+BAR NAMÌ;BAR;bar;Via Roma;28;
+CHIOCCIOLA CAFFÈ;BAR;bar;Corso Antonio Gramsci;131;
+CIN CIN;BAR;bar;Corso Antonio Gramsci;8;
+FASHION CAFÈ;CAFFETTERIA;bar;Via Roma;16;
+LA VENEZIANA;PASTICCERIA;bar;Piazza Vittorio Emanuele II;2;-226 -250
+AL DISCOUNT;SUPERMERCATO;supermercato;Via Giuseppe Garibaldi;65;
+BRIÓ DISCOUNT;SUPERMERCATO;supermercato;Corso Antonio Gramsci;160;
+DOK;SUPERMERCATO;supermercato;Via Giacomo Matteotti;;-136 -132
+GIACAR;SUPERMERCATO;supermercato;Via Giacomo Matteotti;;-130 -132
+LA SPESA CON MARGHERITA;SUPERMERCATO;supermercato;Via Giacomo Matteotti;71;
+SAPORI & TRADIZIONI;GASTRONOMIA ALIMENTARI;alimentari;Via Giulio Cesare;10;
+AL BUONGUSTAIO;MACELLERIA;macelleria;Corso Antonio Gramsci;112;
+D.R. CARNI;MACELLERIA;macelleria;Via Regina Margherita;50;
+LO SFIZIETTO;MACELLERIA CON CUCINA;macelleria;Via Regina Margherita;50;
+IL GUSTO;MACELLERIA;macelleria;Corso Antonio Gramsci;46;
+MACELLERIA MANISI PAOLO;MACELLERIA;macelleria;Corso Antonio Gramsci;95/101;
+PRINCIPE CARNI;MACELLERIA;macelleria;Via Giosuè Carducci;6;
+L'ANTICO FORNO;PANIFICIO;panificio;Via Giacomo Matteotti;56;
+PANIFICIO SANTA LUCIA;PANIFICIO;panificio;Via Giulio Cesare;9;
+FRANTOIO OLEARIO BENVENUTI;FRANTOIO;frantoio;Corso Antonio Gramsci;148;
+ABBIGLIAMENTO MARIANI;ABBIGLIAMENTO;negozio;Via Roma;23/24;
+LE SUITE;ABBIGLIAMENTO;negozio;Via Regina Margherita;80;
+PROPOSTE;ABBIGLIAMENTO DONNA;negozio;Via Mottola;35;
+RED ANGEL;ABBIGLIAMENTO;negozio;Piazza Lorenzo Greco;5;-140 56
+REROC;ABBIGLIAMENTO;negozio;Via Roma;31;
+TENERE EMOZIONI;ABBIGLIAMENTO;negozio;Via Nicola Mignogna;74;
+BIOECO SHOP;COSMETICI;negozio;Corso Antonio Gramsci;13;
+GIOIELLERIA NUOVA IDEA;GIOIELLERIA;gioielli;Via Mottola;31;
+ANTONICELLI;BOMBONIERE;negozio;Corso Antonio Gramsci;62;
+FUORI DI FESTA;CARTOLERIA;negozio;Piazza Vittorio Emanuele II;18;-205 -270
+CARTOLERIA EFATA;CARTOLERIA;negozio;Corso Antonio Gramsci;72;-158 22
+COPIA & INCOLLA;CARTOLERIA;negozio;Via Giacomo Matteotti;29;
+EDICOLA;EDICOLA;edicola;Via Giuseppe Garibaldi;2;-116.4 -252
+ANTICA TABACCHERIA;TABACCHI;tabacchi;Via Mottola;28/30;
+TABACCHI N. 1;TABACCHI;tabacchi;Corso Antonio Gramsci;122;
+DI PIERRO;TABACCHI BAR;tabacchi;Corso Antonio Gramsci;21;
+MURGIANO;FIORAIO;fiori;Corso Antonio Gramsci;16;
+MONDO CASA;DETERSIVI;negozio;Corso Antonio Gramsci;67;
+PUNTO CASALINGHI;CASALINGHI;negozio;Corso Antonio Gramsci;140;
+ROAN ELETTRONICA;ELETTRONICA;negozio;Piazza Lorenzo Greco;6;-130 50
+TECNO POINT;ELETTRONICA;negozio;Via Roma;13;
+SPEED BIKE;BICICLETTE;negozio;Corso Repubblica;21;
+STILCASA ARREDAMENTI;ARREDAMENTO;arredo;Via Roma;;208 -232
+TAPPEZZERIA DA ANTONIO;TAPPEZZERIA;negozio;Via Fratelli Cairoli;80;
+CARAGNANO;PARRUCCHIERE;capelli;Via Burrone;5;
+SP PARRUCCHIERI;PARRUCCHIERE;capelli;Via Giuseppe Garibaldi;22;
+STILE R;PARRUCCHIERE;capelli;Via Alessandro Manzoni;10;
+RED BARBER;BARBIERE;capelli;Via Regina Margherita;41;
+SUI GENERIS;BARBIERE;capelli;Via Mottola;23;
+NEW LINE;ESTETICA CORPO;capelli;Via Vito Sansonetti;18;
+ENJOY FITNESS;PALESTRA;palestra;Via dello Sport;;150 -45
+TEKNÈ;CENTRO SOCIO-CULTURALE;studio;Via Madre Teresa di Calcutta;;412 -293
+FARMACIA GRECO;FARMACIA;farmacia;Corso Antonio Gramsci;;-170 -30
+FARMACIA LOPERFIDO;FARMACIA;farmacia;Via Giuseppe Tateo;6;
+STUDIO DENTISTICO SERGIO;DENTISTA;studio;Via dello Sport;;90 -55
+CASA DELLA SALUTE;AMBULATORIO PUBBLICO;studio;Via Madre Teresa di Calcutta;;420 -228
+AUTOFFICINA MEG;OFFICINA;officina;Via dello Sport;;330 -20
+F.LLI SCHIAVONE;OFFICINA;officina;Corso Antonio Gramsci;111;
+FERRAMENTA DEL CORSO;FERRAMENTA;fai_da_te;Via Gaetano Salvemini;44;
+FERRAMENTA E COLORI D'ALENA;FERRAMENTA;fai_da_te;Via Cavour;26;
+TFM TECNOFORNITURE;FERRAMENTA;fai_da_te;Via Regina Margherita;25;
+GL EDILIZIA;MATERIALI EDILI;fai_da_te;Via dello Sport;;420 0
+DUEFFE;IMPRESA EDILE O IMPIANTI;fai_da_te;Via Massimo D'Azeglio;7;
+FEDELE;ELETTRICISTA;fai_da_te;Via Luigi Settembrini;2;
+BANCA POPOLARE PUGLIA E BASILICATA;BANCA;banca;Corso Antonio Gramsci;8;
+INPOST POINT;RITIRO PACCHI;agenzia;Piazza Vittorio Emanuele II;;-208 -285
+FACILE.IT STORE;ASSICURAZIONI;agenzia;Corso Antonio Gramsci;92/A;
+IMMOBILIARE ACTIVA;AGENZIA IMMOBILIARE;agenzia;Via Roma;20;
+NUOVA CASA IMMOBILIARE;AGENZIA IMMOBILIARE;agenzia;Via Cavour;36;
+D'ALENA;AGENZIA;agenzia;Via Giuseppe Mazzini;10;
+B&B LA RÈGIA;B&B;alloggio;Via Luigi Settembrini;72;
+B&B NAMÌ;B&B;alloggio;Via Giuseppe Pisanelli;37;
+IL COCCHIERE;B&B;alloggio;Via Forno;23;
+DORÓ LUXURY ROOMS;CAMERE;alloggio;Via Forno;15;
+GROTTA IMPERIALE;HOTEL;alloggio;Via Antico Santuario;5;

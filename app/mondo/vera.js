@@ -16,10 +16,10 @@ export function abito(D, b) { return { s: D.muro ? strato(D.muro) : b.s, col: D.
 /* --- cartelli: quelli generici di sempre piu' quelli scritti nelle schede; citta.js li dipinge tutti in una tela sola */
 export const INSEGNE = ['ALIMENTARI', 'PANIFICIO', 'MERCERIA', 'FERRAMENTA', 'BARBIERE', 'TABACCHI', 'FRUTTA E VERDURA', 'MACELLERIA', 'CARTOLERIA', 'FIORI', 'LAVANDERIA', 'ELETTRICITÀ', 'CALZATURE', 'PIZZERIA', 'ACCONCIATURE', 'APERTO'];
 const FONDI = [['#efe6d2', '#33231a'], ['#5c1f18', '#f0dcae'], ['#23382c', '#ecd9a8'], ['#f3efe4', '#23406b'], ['#2b2a28', '#e9dcc0']];
-export const CELLE = 256, POSTI = 48, NUMERI = 128, APERTO = 15; /** celle della tela: 48 cartelli da 512x128 e poi 128 numeri civici da 64x64 */
+export const CELLE = 512, POSTI = 192, NUMERI = 128, APERTO = 15; /** celle della tela: 192 cartelli da 512x128 e poi 128 numeri civici da 64x64 */
 export const SCRITTE = INSEGNE.map((t, i) => { const [f, k] = i === APERTO ? FONDI[0] : FONDI[i % 5]; return { t, f, k, c: 'grazie' }; });
 /** indice del cartello con quel testo e quei colori (c: 'grazie' | 'dritto' | 'corsivo') */
-export function scritta(t, f, k, c) { const b = SCRITTE.findIndex(s => s.t === t && (!f || s.f === f) && (!k || s.k === k) && (!c || s.c === c)); if (b >= 0) return b; if (SCRITTE.length >= POSTI) { console.warn('troppi cartelli: ' + t); return APERTO; } const [F, K] = FONDI[(t.length * 7 + t.charCodeAt(0)) % 5]; return SCRITTE.push({ t, f: f || F, k: k || K, c: c || 'dritto' }) - 1; }
+export function scritta(t, f, k, c, lungo = 4) { const b = SCRITTE.findIndex(s => s.t === t && (!f || s.f === f) && (!k || s.k === k) && (!c || s.c === c)); if (b >= 0) return b; if (SCRITTE.length >= POSTI) { console.warn('troppi cartelli: ' + t); return APERTO; } const [F, K] = FONDI[(t.length * 7 + t.charCodeAt(0)) % 5]; return SCRITTE.push({ t, f: f || F, k: k || K, c: c || 'dritto', lungo }) - 1; }
 /** colore d'istanza che lo shader delle scritte legge come numero di cella */
 export const cella = i => [(i + .5) / CELLE, 0, 0], civico = n => cella(POSTI + (n - 1) % NUMERI);
 
