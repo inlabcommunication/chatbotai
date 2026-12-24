@@ -66,7 +66,7 @@ for u in D['case']:
         dx,dz=(b[0]-a[0])/L,(b[1]-a[1])/L; M.append(dict(u=u,j=j,a=a,dx=dx,dz=dz,nx=-dz,nz=dx,L=L,pieno=[]))
 LARGO={'supermercato':5.6,'officina':5.6,'fai_da_te':4.6,'arredo':4.6,'ristorante':4.4,'bar':4.4,'negozio':4.4,'banca':4.4,'macelleria':4.4,'poste':4.4,'palestra':4.4}
 def cerca(r,libera=False):
-    tipo=r['tipo']; largo=LARGO.get(tipo,3.2 if tipo!='alloggio' else 1.8); via=r['via']; n=int(''.join(c for c in r['civico'].split('/')[0] if c.isdigit()) or 0); q=None; lato=0; ln=None
+    tipo=r['tipo']; largo={'LA STREGA':7.6}.get(r['insegna']) or LARGO.get(tipo,3.2 if tipo!='alloggio' else 1.8); via=r['via']; n=int(''.join(c for c in r['civico'].split('/')[0] if c.isdigit()) or 0); q=None; lato=0; ln=None
     if r['punto']: q=P(*map(float,r['punto'].split()))
     elif via in CIVICI and n:
         ln=linea(via,CIVICI[via][0]); q=ln.interpolate(min(metri(via,n,ln),ln.length-1)); f=CIVICI[via][3]; lato=-1 if f=='fila' else (1 if n%2==0 else -1)   # pari a destra, dispari a sinistra; in fila = a sinistra

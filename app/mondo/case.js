@@ -5,13 +5,13 @@ import { pacco, vettori } from '../motore/caricatore.js';
 import { S as ST, LONTANO } from './strati.js'; import { localeDi, montaggio } from './locali.js';
 import { attivitaDi, bottega } from './attivita.js'; import { abito, tinta as colora, descrivi, balcone, cornice, vano, piatta, cella, civico, INSEGNE, APERTO, MURI } from './vera.js'; // le case descritte guardando le foto vere
 const lin = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
-// colori dell'intonaco per zona del paese, presi guardando le foto vere: il centro e' tutto calce bianca, il corso mescola crema, ocra, salmone e grigi
+// colori dell'intonaco per zona del paese, presi guardando le foto vere: centro antico e Corso della Repubblica di calce bianca con qualche crema; Via Roma, il corso e i quartieri nuovi mescolano bianco, crema, giallo, ocra, arancio, salmone e rosa
 const TINTE = {
-  storico: ['#fbf9f4', '#f7f4ec', '#fdfbf6', '#f3eee2', '#f9f6ee', '#ebe8e1', '#f6f0e1', '#fbf8f0', '#efe6d0', '#e2dfd8', '#faf7f0', '#f4efe3'],
-  griglia: ['#faf8f2', '#f5f1e6', '#f1ead8', '#ecebe6', '#f8f5ec', '#e3e2dd', '#f3e6c4', '#f7f3e9', '#e6c88e', '#efcdb6', '#f4efe2', '#ece2cc'],
-  nuovo: ['#f2ede1', '#ece4d4', '#e5e2db', '#f5f1e7', '#e8d6ba', '#eeddcd', '#dfcdb6', '#e8bfa3', '#dad6cf', '#f3eee4', '#efe3cc'],
-  sud: ['#f4f0e6', '#f0e7d4', '#f3e0b2', '#ebd7b3', '#e7bc9c', '#f2ede4', '#e7e5df', '#d9ab95', '#dde5ec', '#f6f2e8', '#efe2c8', '#e9dcc6', '#f4efe3'],
-  campagna: ['#f7f4eb', '#f1e9da', '#eadfc8', '#f8f5ee', '#f3e3c2', '#eadfd0', '#f5efe2']
+  storico: ['#fbf9f4', '#f7f4ec', '#fdfbf6', '#f3eee2', '#f2e5c3', '#ebe8e1', '#f6f0e1', '#fbf8f0', '#f0dfb8', '#e2dfd8', '#faf7f0', '#f6ebd1'],
+  griglia: ['#faf8f2', '#f2e0b4', '#efe7d2', '#edc79f', '#f8f5ec', '#edcdba', '#f2dea3', '#f7f3e9', '#e7c488', '#edbda7', '#f4efe2', '#eddcbd'],
+  nuovo: ['#f6f2e8', '#f2ede1', '#f0d5a7', '#e3bbb4', '#f5f1e7', '#edc9a3', '#f1d9be', '#f2dca2', '#e2b29c', '#dad6cf', '#f3eee4', '#ebd4b4'],
+  sud: ['#f7f3e9', '#efece4', '#f4f0e6', '#f1dcaf', '#f2d999', '#e9c798', '#e8ba9e', '#f2ede4', '#e2dac7', '#e2b0a3', '#cfdbe2', '#f6f2e8', '#edcdbe', '#ebd6b1', '#d6dcbd', '#f4efe3'],
+  campagna: ['#f7f4eb', '#f4e7cf', '#efe5d1', '#f8f5ee', '#f2e0b6', '#edd4be', '#f5efe2']
 };
 const PERS = ['#4b3527', '#5b3f2a', '#3a2c22', '#6d4c33', '#7a3b2c', '#2f5d43', '#3f5a4c', '#5a2f24', '#83888a', '#3b5f86', '#6b5a48'].map(lin), TAPP = ['#cfcabd', '#b9b2a2', '#d9d5ca', '#8c7a63', '#a89c86'].map(lin), PORTE = ['#4a2f1e', '#5c3a24', '#2e4a3a', '#6b4630', '#3a2a20', '#7a5236', '#30464f'].map(lin);
 const dado = s => { let t = (s * 2654435761) >>> 0; return () => { t = (t + 0x6D2B79F5) | 0; let r = Math.imul(t ^ (t >>> 15), 1 | t); r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r; return ((r ^ (r >>> 14)) >>> 0) / 4294967296; }; };
@@ -88,7 +88,7 @@ export function progetta(u, M, T, pronti = {}) {
       const x = X(i), q = r(), sopraInsegna = f === 1 && loc && w.j === loc.muro /* niente balconi davanti all'insegna di un cliente */; if (!sopraInsegna && tc[i] === 'bal' && hp > 2.6) { const m = nobile ? (q < .52 && c > 2.25 ? 'portafinestra_persiane' : q < .85 ? 'portafinestra_persiane_chiuse' : 'portafinestra') : 'portafinestra'; foro(w, m, x, y + .02, persiana, { luce: 1 }); pezzo(w, q > .8 ? 'balcone_fiori' : balc, x, y + .02); }
       else if (!sopraInsegna && tc[i] === 'mur' && hp > 2.6) { foro(w, 'portafinestra', x, y + .02, null, { luce: 1 }); pezzo(w, st === 'anni70' && q < .25 && c > 3.95 ? 'balcone_ferro_lungo' : 'balcone_muratura', x, y + .02); }
       else { const m = nobile ? (q < .4 && c > 2.1 ? 'finestra_persiane_aperte' : q < .8 ? 'finestra_persiane_chiuse' : 'finestra') : q < .78 ? 'finestra_tapparella' : q < .9 ? 'finestra' : 'finestrino'; if (hp > 2.55) foro(w, m, x, y + M[m].foro[2], m === 'finestra_tapparella' ? tapp : persiana, { luce: 1 }); if (!nobile && r() < .16 && c > 2.9) pezzo(w, 'condizionatore', x + c / 2 - .15, y + .55); if ((((u.zona !== 'nuovo' ? r() : .5) * 1e4 | 0) + u.id * 7 + i * 31 + f * 17) % 100 < (u.zona === 'storico' ? 13 : u.zona !== 'nuovo' ? 9 : 5) && c > 2.4 && m !== 'finestra_persiane_aperte' && m !== 'finestrino' && pezzi.at(-1)?.m !== 'condizionatore') pezzo(w, 'panni_stesi', x, y + 1.0); } } }
-    if (princ && u.zona === 'storico' && r() < .42 && w.L > 4) pezzo(w, 'lampione_muro', w.L - .6, Math.min(u.y + 3.35, u.y + u.pt - .2), 0, UNO, { lume: 1 }); if (princ && u.zona === 'storico' && r() < .035 && w.L > 6) pezzo(w, 'edicola_votiva', w.L - 1.6, u.y + 1.75);
+    if (princ && u.zona === 'storico' && r() < .42 && w.L > 4) pezzo(w, 'lampione_muro', w.L - .6, Math.max(base(w, w.L - .6, 1) + 2.6, Math.min(u.y + 3.35, u.y + u.pt - .2)), 0, UNO, { lume: 1 }); if (princ && u.zona === 'storico' && r() < .035 && w.L > 6) pezzo(w, 'edicola_votiva', w.L - 1.6, u.y + 1.75);
   }
   // retro e fianchi liberi: poche finestre
   if (V?.auto !== false) for (const w of pareti) { if (fronti.includes(w) || w.D || w.k !== 2 || w.L < 3) continue; const nb = Math.max(1, Math.floor(w.L / 3.8)), c = w.L / nb; for (let f = 0; f < u.piani; f++) for (let i = 0; i < nb; i++) { const q = r(); if (q > .58) continue; const y = u.y + (f ? u.pt + (f - 1) * u.pi : 0), g = T.suolo(w.x + w.dx * (c * (i + .5)) + w.nx * .3, w.z + w.dz * (c * (i + .5)) + w.nz * .3); if (y + .9 < g + .5) continue; const m = q < .2 ? 'finestrino' : nobile ? 'finestra_persiane_chiuse' : 'finestra_tapparella'; foro(w, m, c * (i + .5), y + M[m].foro[2], nobile ? persiana : tapp, { luce: 1 }); if (q > .5 && f) pezzo(w, 'condizionatore', c * (i + .5) + 1.1, y + .7); } }
