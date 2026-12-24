@@ -248,6 +248,36 @@ for p in parti:
         if k > 0: c.y += (max(c.y, float(base_(np.array(c.x), np.array(c.z)) @ q_) + .009) - c.y) * k
     PETTO[p['id']] = (base_, q_, zb, za, cy, lisc)
     me.update(); log('petto liscio', n, 'spostato al piu', round(piu, 3), 'scarto', round(float(np.abs(r_).mean()), 4))
+# la felpa col cappuccio da uomo gonfiava davanti (petto e pancia di profilo): il davanti si avvicina al corpo e da li' cade dritto, le pieghe restano
+for p in parti:
+    if p['id'] != 'elvs_hooded_sweat_jacket1' or C['sesso'] != 'm': continue
+    me = p['o'].data; cy = O['spine_02'].y; tela = bvh([p['o']]); corpo_ = bvh(di('pelle')); lisc = lambda q: (lambda k: k * k * (3 - 2 * k))(max(0., min(1., q)))
+    zb = min(v.co.z for v in me.vertices if abs(v.co.x) < .12); za = O['neck_01'].z - .02; PX = np.arange(-22, 23) * .01; PZ = np.arange(zb - .02, za + .03, .01)
+    def davanti(t_, x, z): h = t_.ray_cast(Vector((x, cy - .6, z)), Vector((0, 1, 0)), .6); return h[0].y if h[0] else np.nan
+    Yt = np.array([[davanti(tela, x, z) for x in PX] for z in PZ]); Yb = np.array([[davanti(corpo_, x, z) for x in PX] for z in PZ])
+    def pieno(A): # i buchi prendono il valore piu' vicino sulla riga, poi sulla colonna
+        for B in (A, A.T):
+            for r in B:
+                ok = np.flatnonzero(~np.isnan(r))
+                if len(ok): r[:] = np.interp(np.arange(len(r)), ok, r[ok])
+        return A
+    def sfuma(A, s): n = int(3 * s); w = np.exp(-(np.arange(-n, n + 1) / s) ** 2 / 2); w /= w.sum(); f = lambda r: np.convolve(np.pad(r, n, 'edge'), w, 'valid'); return np.apply_along_axis(f, 1, np.apply_along_axis(f, 0, A))
+    Yt, Yb = pieno(Yt), pieno(Yb); T_ = Yb.copy(); alto = int(np.searchsorted(PZ, O['spine_03'].z + .10))
+    for i in range(alto - 1, -1, -1): T_[i] = np.minimum(T_[i], T_[i + 1] + .07 * .01) # la stoffa pende dal punto piu' sporgente, rientrando appena
+    spes = np.interp(PZ, [zb, zb + .06, O['spine_02'].z, O['spine_03'].z, za], [.020, .026, .024, .017, .020]); T_ = sfuma(T_ - spes[:, None], 2.2); Ys = sfuma(Yt, 2.2); D = np.clip(T_ - Ys, 0, .09); D = sfuma(D, 1.5); piu = 0
+    for i in range(0, len(PZ), 6): log('felpa z', round(float(PZ[i]), 2), 'corpo', round(float(Yb[i, 22]), 3), 'stoffa', round(float(Ys[i, 22]), 3), 'voluta', round(float(T_[i, 22]), 3), 'a lato', round(float(Yb[i, 34]), 3), round(float(Ys[i, 34]), 3), round(float(T_[i, 34]), 3))
+    for v in me.vertices:
+        c = v.co
+        if c.y > cy: continue
+        k = lisc((za - c.z) / .07) * lisc((.20 - abs(c.x)) / .07) * lisc((cy - c.y) / .13)  # .13: con meno, due strati vicini si scambierebbero di posto
+        if k <= 0: continue
+        i = min(max((c.z - PZ[0]) / .01, 0), len(PZ) - 1.001); j = min(max((c.x - PX[0]) / .01, 0), len(PX) - 1.001); a_, b_ = int(i), int(j); u, w = i - a_, j - b_
+        d = (D[a_, b_] * (1 - u) + D[a_ + 1, b_] * u) * (1 - w) + (D[a_, b_ + 1] * (1 - u) + D[a_ + 1, b_ + 1] * u) * w; c.y += float(d) * k; piu = max(piu, float(d) * k)
+    # le bocche delle tasche si ripiegano su se stesse e resterebbero triangoli neri: li' la stoffa si distende
+    bm = bmesh.new(); bm.from_mesh(me); bm.normal_update(); S_ = {v for v in bm.verts if v.co.y < cy - .07 and abs(v.co.x) < .165 and zb + .02 < v.co.z < O['spine_03'].z and v.normal.y > -.45}
+    for _ in range(2): S_ |= {e.other_vert(v) for v in S_ for e in v.link_edges}
+    for _ in range(14): bmesh.ops.smooth_vert(bm, verts=list(S_), factor=.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+    bm.to_mesh(me); bm.free(); me.update(); log('felpa accostata al corpo, al piu', round(piu, 3), 'punti distesi', len(S_))
 # il cappuccio segue la schiena e il collo, non le braccia
 for p in parti:
     if p['id'] != 'elvs_hooded_sweat_jacket1': continue
@@ -436,6 +466,9 @@ for i in range(nv):
         d = r.dot(n)
         if d > .05: s += d; h = tb.ray_cast(c, r, .11); q += d * (1 if h[0] is None else min(1, h[3] / .11) ** .7)
     ao[i] = max(.3, q / s) if s else 1
+vic = [set() for _ in range(nv)] # un punto molto piu' buio dei vicini (una piega chiusa su se stessa) sembrerebbe un buco nero: si allinea a loro
+for a_, b_, c_ in fv: vic[a_] |= {b_, c_}; vic[b_] |= {a_, c_}; vic[c_] |= {a_, b_}
+for _ in range(2): ao = np.array([max(ao[i], np.median(ao[list(v)]) - .06) if v else ao[i] for i, v in enumerate(vic)], 'f')
 desc = [{x: y for x, y in p.items() if x not in ('o', 'alto', 'meta_tri')} for p in parti]; base = f'{LAV}/{nome}'
 np.savez(base + '.npz', co=co, fv=fv, uv=uv, parte=parte, nor=nor, ao=ao, cuoio=cuoio, **dip); json.dump({'parti': desc, 'conf': C, 'ossa': {k: list(v) for k, v in O.items()}, 'code': {k: list(v) for k, v in CODA.items()}}, open(base + '.txt', 'w'))
 r = subprocess.run([PY, '-I', QUI + '/persone_atlante.py', base], capture_output=True, text=True); log(r.stdout.strip()[-600:], r.stderr[-1500:]); r.check_returncode()

@@ -48,11 +48,16 @@ gltf.register(parser => { parser.textureLoader = new THREE.TextureLoader(parser.
 /** lato massimo delle immagini dei modelli: lo decide la qualita' (i telefoni hanno poca memoria video) */
 export const LIMITI = { tutto: 4096, gruppi: {}, eroi: 4096 };
 export function limita(q) { if (q === 'bassa') Object.assign(LIMITI, { tutto: 512, gruppi: { kit: 1024, arredo: 1024, verde: 1024 }, eroi: 1024 }); else if (q === 'media') Object.assign(LIMITI, { tutto: 1024, gruppi: { kit: 2048, arredo: 1024 }, eroi: 1024 }); }
+/** tinta media di un'immagine (0..255, su sedicesimi): serve alle sagome lontane anche dopo che l'immagine e' stata liberata */
+export function tintaMedia(im) { const t = document.createElement('canvas'); t.width = t.height = 16; const k = t.getContext('2d', { willReadFrequently: true }); k.drawImage(im, 0, 0, 16, 16); return k.getImageData(0, 0, 16, 16).data; }
+/** l'immagine ridotta, arrivata alla scheda video, non serve piu' al browser: su un telefono sono circa 50 MB in meno. Resta solo la misura */
+const inAttesa = new Map(); /* immagine -> texture che la usano e non sono ancora arrivate */
+function libera(t, colore) { const s = t.source; if (!inAttesa.has(s)) inAttesa.set(s, new Set()); inAttesa.get(s).add(t); t.onUpdate = () => { t.onUpdate = null; const q = inAttesa.get(s); q?.delete(t); if (q?.size) return; inAttesa.delete(s); setTimeout(() => { const b = t.image; if (!b?.close || inAttesa.has(s)) return; if (colore) try { t.userData.media = tintaMedia(b); } catch { return; } t.image = { width: b.width, height: b.height, complete: true, liberata: true }; b.close(); }, 1500); }; }
 async function stringi(scena, nome) {
   const L = /^persone\/(nico|eroe)/.test(nome) ? LIMITI.eroi : LIMITI.gruppi[nome.split('/')[0]] || LIMITI.tutto, fatte = new Map(), lavori = []; if (L >= 4096) return;
   scena.traverse(o => { if (!o.material) return; for (const m of [].concat(o.material)) for (const k in m) { const t = m[k], i = t?.isTexture && t.image; if (!i || !(i.width > L || i.height > L) || fatte.has(t)) continue; const f = L / Math.max(i.width, i.height), w = Math.max(1, Math.round(i.width * f)), h = Math.max(1, Math.round(i.height * f)); fatte.set(t, 1); lavori.push((async () => {
     // senza premoltiplicare, se no i bordi delle foglie diventano neri; dove il browser non sa farlo si usa una tela (solo per le immagini senza trasparenza)
-    try { t.image = await createImageBitmap(i, { resizeWidth: w, resizeHeight: h, resizeQuality: 'high', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); } catch { if (m.alphaTest > 0 || m.transparent) return; const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(i, 0, 0, w, h); t.image = c; }
+    try { t.image = await createImageBitmap(i, { resizeWidth: w, resizeHeight: h, resizeQuality: 'high', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); libera(t, k === 'map'); } catch { if (m.alphaTest > 0 || m.transparent) return; const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(i, 0, 0, w, h); t.image = c; }
     t.needsUpdate = true; })()); } }); await Promise.all(lavori);
 }
 export const modello = nome => unaVolta('m:' + nome, async () => {

@@ -1,8 +1,8 @@
 // La versione lontana di un luogo vero in un pezzo solo: il colore medio di ogni materiale passa ai vertici. Da 10 chiamate grafiche a 1.
-import * as THREE from 'three';
+import * as THREE from 'three'; import { tintaMedia } from '../motore/caricatore.js';
 const tinte = new Map(), _v = new THREE.Vector3(), _n = new THREE.Matrix3();
 function media(m) {
-  if (tinte.has(m.uuid)) return tinte.get(m.uuid); const c = m.color.clone(), im = m.map?.image; if (im) try { const t = document.createElement('canvas'); t.width = t.height = 16; const k = t.getContext('2d', { willReadFrequently: true }); k.drawImage(im, 0, 0, 16, 16); const d = k.getImageData(0, 0, 16, 16).data; let r = 0, g = 0, b = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; } const n = d.length / 4 * 255; c.multiply(new THREE.Color().setRGB(r / n, g / n, b / n, THREE.SRGBColorSpace)); } catch { } tinte.set(m.uuid, c); return c;
+  if (tinte.has(m.uuid)) return tinte.get(m.uuid); const c = m.color.clone(), im = m.map?.image; if (im) try { const d = m.map.userData.media || tintaMedia(im); let r = 0, g = 0, b = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; } const n = d.length / 4 * 255; c.multiply(new THREE.Color().setRGB(r / n, g / n, b / n, THREE.SRGBColorSpace)); } catch { } tinte.set(m.uuid, c); return c;
 }
 export function unisciLontano(g) {
   g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), l = []; let nv = 0, ni = 0;
