@@ -1,5 +1,5 @@
 // Gli indicatori a schermo: ora, soldi, stelle, obiettivo, consigli, notifiche, banner, sottotitoli, tachimetro, nome della via.
-import { interfaccia, el, icona, scrivi, scriviH, classe, euro, orario, metri, sicuro } from './base.js';
+import { testo } from '../gioco/aiuti.js'; import { interfaccia, el, icona, scrivi, scriviH, classe, euro, orario, metri, sicuro } from './base.js';
 const arco = (r, a0, a1) => { const p = a => [(50 + r * Math.sin(a)).toFixed(2), (50 - r * Math.cos(a)).toFixed(2)], [x0, y0] = p(a0), [x1, y1] = p(a1); return `M${x0} ${y0}A${r} ${r} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${x1} ${y1}`; }, A0 = -2.25, A1 = 2.25;
 export async function creaHud(G) {
   const I = interfaccia(G), h = I.hud, S = () => G.stato, B = G.bus, vie = [];
@@ -44,7 +44,7 @@ export async function creaHud(G) {
   su('ricercato', r => { const l = r?.livello ?? 0; if (l > stelle && !stelle) H.notifica({ titolo: 'Sei ricercato', testo: 'I carabinieri ti stanno cercando.', icona: 'sirena' }); H.stelle(l, r?.cerca); }); su('ferito', f => { ferita = Math.min(1, ferita + .25 + (f?.d || 5) / 45); });
   // k.o. e arresto passano davanti a tutto e spariscono col buio
   const subito = (...a) => { banner.length = 0; if (eBan) { eBan.remove(); eBan = null; } H.banner(...a); }, chiudi = () => { if (eBan?.classList.contains('forte')) tBan = Math.min(tBan, .3); };
-  su('ko', () => subito('K.O.', 'Stanno venendo ad aiutarti', 'rosso', 4.7)); su('arrestato', () => subito('Arrestato', 'I Carabinieri ti portano via', 'blu', 6)); su('curato', chiudi); su('rilasciato', chiudi);
+  su('ko', () => subito('K.O.', 'Stanno venendo ad aiutarti', 'rosso', 4.7)); su('arrestato', () => subito('Arrestat' + testo(G, '{o|a}'), 'I Carabinieri ti portano via', 'blu', 6)); su('curato', chiudi); su('rilasciato', chiudi);
   su('missione', m => { if (!m) return; if (m.fase === 'riuscita') H.banner('Missione compiuta', m.nome || '', 'oro', 5); else if (m.fase === 'fallita') H.banner('Missione fallita', m.perche || m.nome || '', 'rosso', 4.5); else if (m.fase === 'inizio' && m.nome) H.banner(m.nome, m.sotto || '', 'bianco', 3.2); });
   su('soldi', s => { if (!s?.delta) return; const p = s.delta > 0; eDelta.className = 'delta'; void eDelta.offsetWidth; eDelta.className = 'delta ' + (p ? 'su' : 'giu'); eDelta.innerHTML = (p ? '+' : '−') + euro(Math.abs(s.delta)) + (s.perche ? `<small>${sicuro(s.perche)}</small>` : ''); });
   let daZona = false; su('zona', z => { if (z?._hud) return; daZona = true; nome(z?.via || '', z?.luogo || ''); });

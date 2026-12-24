@@ -28,6 +28,9 @@ export const CAPITOLI = [
         await S.persona('amico', 'mixo', { lato: -1.6, resta: true }); const an = await S.persona('Antonio', 'mixo', { lato: 1.6 }); await S.incontra(an);
         await S.parla([['Nico', 'Eccoci arrivati! Antonio è un mio amico. Vediamo se ha qualcosa da far fare.'], ['Antonio', S.di('Ciao Nico! Abbiamo una nuova recluta? Bene, un paio di mani in più fanno sempre comodo. Vieni, ti faccio vedere come si fa un caffè.', 'Ciao Nico! Abbiamo una nuova recluta? Bene. Fagli vedere tu come si fa un caffè, che ho il bancone pieno.')]]);
         await S.attivita('caffe', { testo: 'Prepara il caffè al Mixò', colpi: 3, nome: 'Caffè', abilita: 'cocktail' }); S.relazione('Antonio', 8, { numero: true });
+      },
+      async S => { // tappa a se': se la consegna va male non si rifa' il caffe'
+        await S.persona('Antonio', 'mixo', { lato: 1.6 });
         await S.parla([['Antonio', 'Però! Adesso serve qualcuno che porti due caffè in Comune, prima che si freddino. Qui fuori c’è una cinquecento con le chiavi: se vuoi far prima, prendila. Ma piano nelle curve!']]);
         const c5 = await S.auto('cinquecento', 'cinquecento', 'mixo', { tinta: '#c9302c' }); let via5 = S.segna('cinquecento', c5, { icona: 'auto', nome: 'Cinquecento' }); S.finche(() => S.P.auto || Math.hypot(S.P.pos.x - c5.pos.x, S.P.pos.z - c5.pos.z) > 60).then(() => via5(), () => { });
         const giu = await S.inMano('vassoio'); await S.vai('comune', { testo: 'Porta i caffè in Comune', tempo: 260 }); giu(); S.paga(5, 'mancia dal Comune');
@@ -37,7 +40,7 @@ export const CAPITOLI = [
         const a = await S.persona('amico', 'comune', { lato: 2 }), v = await autoBlu(S, 'comune'); await S.incontra(a);
         await S.parla(S.di([['Nico', 'Grande! Hai appena guadagnato i tuoi primi soldi a Palagianello. Niente male come inizio!'], ['Nico', 'Però immagino che avrai bisogno anche di un posto dove dormire, no? Ti porto alla Masseria Sacramento, da Enrico. Guida tu: la mia macchina è quella blu.']], [['Vito', 'I miei primi soldi a Palagianello! Adesso mi manca solo un posto dove dormire.'], ['Nico', 'Ti porto alla Masseria Sacramento, da Enrico. La macchina blu è la mia: sali, guido io.']]));
         await S.sali(v, { con: ['amico'], testo: 'Sali sull’auto blu' }); await S.persona('Chef Enrico', 'masseria', { lato: 1.7 });
-        await S.vai('masseria', { auto: v, testo: 'Vai alla Masseria Sacramento', parole: [['Nico', 'La strada più bella è questa: ulivi, muretti a secco e nessuno che suona il clacson.'], ['Nico', 'Il navigatore è sulla mappa in basso. Se vai piano, la campagna te la godi pure.'], ['amico', S.di('E occhio al rosso e alla gente: qui i carabinieri ci conoscono tutti per nome.', 'Bello, qui. In città mi svegliavo con i clacson.')]] }); await S.scendi();
+        await S.vai('masseria', { auto: v, testo: 'Vai alla Masseria Sacramento', parole: [['Nico', 'La strada più bella è questa: ulivi, muretti a secco e nessuno che suona il clacson.'], ['Nico', 'Il navigatore è sulla mappa. Se vai piano, la campagna te la godi pure.'], ['amico', S.di('E occhio al rosso e alla gente: qui i carabinieri ci conoscono tutti per nome.', 'Bello, qui. In città mi svegliavo con i clacson.')]] }); await S.scendi();
       },
       async S => {
         await S.persona('amico', 'masseria', { lato: -1.7 }); const e = await S.persona('Chef Enrico', 'masseria', { lato: 1.7 }); await S.incontra(e);

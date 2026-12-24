@@ -46,7 +46,9 @@ export async function creaDialoghi(G) {
   D.scegli = (titolo, voci, o = {}) => accoda({ ...normale([], o), titolo, scelte: voci.map(v => typeof v === 'string' ? { testo: v } : v) });
   /** chiude subito (svenuto, arrestato): chi aspettava riceve -1 */
   D.chiudi = () => { if (!S) return; const { ok, sceglie } = S; S.d.battute.length = 0; chiudiScena(); ok?.(); sceglie?.(-1); };
-  const via = [G.bus.su('ko', D.chiudi), G.bus.su('arrestato', D.chiudi), I.ascolta(a => {
+  // col dito si va avanti toccando ovunque, non solo il riquadro
+  const tela = G.renderer.domElement, dito = () => { if (S && !S.sceglie && S.t > .5) avanti(); }; tela.addEventListener('touchstart', dito, { passive: true });
+  const via = [() => tela.removeEventListener('touchstart', dito), G.bus.su('ko', D.chiudi), G.bus.su('arrestato', D.chiudi), I.ascolta(a => {
     if (!S) return false; const n = ['uno', 'due', 'tre', 'quattro'].indexOf(a); if (S.sceglie) { if (n >= 0) prendi(n); else if (a === 'menu') { if (S.d.annulla !== undefined) prendi(S.d.annulla); else return false; } else I.naviga(S.eSc, a); return true; } if (a === 'azione' || a === 'salta' || a === 'pugno') { avanti(); return true; } return a !== 'menu'; }, 20)];
   D.aggiorna = dt => {
     for (let i = attese.length - 1; i >= 0; i--) if (G.tempo.vero >= attese[i].t) attese.splice(i, 1)[0].ok(); if (!S) return; S.t += dt; if (S.b && !S.sceglie) { S.n += dt * 46; scriviP(); classe(S.eAv, 'si', S.n >= S.b.testo.length); }
