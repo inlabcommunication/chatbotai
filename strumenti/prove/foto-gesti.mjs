@@ -1,0 +1,3 @@
+// I gesti vicino al viso, da vicino, in piu' istanti: mangiare e lavarsi. node strumenti/prove/foto-gesti.mjs foto.png mangia|lava persona[,persona] [t,t,t] [giro in gradi]
+import { pagina } from './pagina.mjs'; const [out, k = 'mangia', chi = 'nico', tt, giro = 40] = process.argv.slice(2), n = chi.split(','), T = (tt || (k === 'mangia' ? '0.2,0.9,1.3,3.7' : '1.2,2,3,3.9,4.6')).split(',').map(Number);
+const p = await pagina('app/prova-corpi.js', { w: T.length * 380, h: n.length * 420 }); console.log(await p.P.evaluate(a => fotoGesti(...a), [k, n, T, +giro]), p.errori.slice(0, 3).join('\n')); await p.P.locator('canvas').screenshot({ path: out }); await p.chiudi();

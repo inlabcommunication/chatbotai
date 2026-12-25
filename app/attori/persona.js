@@ -1,5 +1,5 @@
 // Una persona vera: corpo, vestiti tinti, movimenti registrati mescolati fra loro (fermo, cammina, corre, scatta) e azioni.
-import * as THREE from 'three'; import { applica } from '../motore/lucistrada.js';
+import * as THREE from 'three'; import { applica } from '../motore/lucistrada.js'; import { gesti } from './mani.js';
 import { modello, copia } from '../motore/caricatore.js';
 /** oltre questa distanza le persone non fanno piu ombra (lo decide la qualita') */
 export const OMBRA = { lontano: 60 };
@@ -7,6 +7,8 @@ const cl = THREE.MathUtils.clamp, SFERA = new THREE.Sphere(new THREE.Vector3(0, 
 let ANIM = null; const tagliate = new Map(), GAMBE = new Map();
 export async function preparaMovimenti() { if (ANIM) return ANIM; const m = await modello('persone/animazioni'); ANIM = { clip: new Map(m.animazioni.map(c => [c.name, c])), meta: m.meta.clip }; return ANIM; }
 export const movimento = n => ANIM?.meta[n];
+/** le rotazioni di ogni osso in un movimento, da leggere a un istante qualsiasi senza muovere nessuno */
+export const tracce = (n, p) => new Map((clipPer(n, p.ossa, p.tipo)?.tracks || []).filter(t => t.name.endsWith('.quaternion')).map(t => [t.name.slice(0, -11), t.createInterpolant()]));
 /** la stessa animazione adatta allo scheletro (i passanti non hanno le dita); su=true tiene solo dalla vita in su */
 function clipPer(nome, ossa, tipo, su) {
   const k = nome + '|' + tipo + '|' + (su ? 1 : 0); let c = tagliate.get(k); if (c) return c; const o = ANIM.clip.get(nome); if (!o) { console.warn('movimento mancante', nome); return null; }
@@ -60,7 +62,7 @@ export class Persona {
       a.w += cl(a.v - a.w, -dt * a.r, dt * a.r); if (a.base && a !== this.azione && a !== this.sopraA) { const m = a.m; if (m.velocita) a.x.time = (((this.fase + (m.passi?.[0] || 0) / m.durata) % 1 + 1) % 1) * a.d; else { a.t = ((a.t || 0) + dt) % a.d; a.x.time = a.t; } if (this.azione === a) a.base = false; }
       else if (a.t !== undefined && (a.w > 0 || a.v > 0)) { a.base = false; const p = a.t; a.t += dt * a.ritmo; if (a.eventi) for (const e of a.eventi) if (!e.fatto && a.t >= e.t) { e.fatto = true; e.f(); } if (a.t >= a.d) { if (a.ciclo) a.t %= a.d; else { a.t = a.d - 1e-4; if (!a.finita) { a.finita = true; const g = a.poi; a.poi = null; if (!a.tieni) { if (this.azione === a) this.smetti(.22); else if (this.sopraA === a) this.smetti(.22, true); } g?.(); } } } a.x.time = Math.max(0, a.t); }
       a.x.weight = a.w * (a.su ? a.pesoSu : 1); a.x.enabled = a.w > .002; }
-    this.mx.update(dt); { const b = this.bacino; if (b && b.position.y !== this.yBacino) { if (b.position.y > 0) b.position.y *= this.gamba; this.yBacino = b.position.y; } } if (this.guarda) this.#testa(dt);
+    this.mx.update(dt); { const b = this.bacino; if (b && b.position.y !== this.yBacino) { if (b.position.y > 0) b.position.y *= this.gamba; this.yBacino = b.position.y; } } if (this.guarda) this.#testa(dt); if (this.azione && (this.dopo || this.vedi === 0 && d < 16) || this.posata) gesti(this, dt);
   }
   /** gira la testa verso un punto del mondo (Vector3) */
   #testa(dt) { const h = this.ossa.get('head') || this.ossa.get('neck_01'); if (!h) return; const p = this.guarda.isVector3 ? this.guarda : this.guarda.pos; if (!p) return; const dx = p.x - this.g.position.x, dz = p.z - this.g.position.z; let a = Math.atan2(dx, dz) - this.g.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a)); const d = Math.hypot(dx, dz), giu = cl(((p.y ?? this.g.position.y) - this.g.position.y) / Math.max(1, d), -.5, .5), ok = Math.abs(a) < 1.9 && d < 14; this.tg = (this.tg || 0) + (cl(ok ? a : 0, -1.15, 1.15) - (this.tg || 0)) * Math.min(1, dt * 6); this.tp = (this.tp || 0) + ((ok ? -giu : 0) - (this.tp || 0)) * Math.min(1, dt * 6); h.rotation.y += this.tg * .75; h.rotation.x += this.tp * .6; }

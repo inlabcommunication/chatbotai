@@ -1,0 +1,6 @@
+// Nessuna testa fuori dal tetto: ogni persona al volante e accanto in ogni mezzo chiuso. node strumenti/prove/testa-tetto.mjs [persone] [auto]
+import { pagina } from './pagina.mjs'; import { readdirSync } from 'node:fs';
+const tutti = readdirSync('risorse/persone').filter(f => f !== 'animazioni.json').map(f => f.slice(0, -5)), nomi = process.argv[2] && process.argv[2] !== 'tutti' ? process.argv[2].split(',') : tutti, auto = (process.argv[3] || 'ape,berlina,carabinieri,cinquecento,cittadina,compatta,furgone,maggiolina,media,sportiva,suv,toro,utilitaria').split(',');
+const p = await pagina('app/prova-corpi.js', { attesa: 900000 }); let male = 0;
+for (const a of auto) { const R = await p.P.evaluate(([n, a]) => testaTetto(n, a), [nomi, [a]]), M = R.filter(r => r.spazio < .015); male += M.length; const s = R.slice().sort((x, y) => x.spazio - y.spazio); console.log(M.length ? '  NO ' : '  ok ', a.padEnd(12), `fuori ${M.length} su ${R.length}`, '| peggio', s.slice(0, 3).map(r => `${r.n}/${r.posa} ${Math.round(r.spazio * 100)} cm ${r.dove}`).join(' ; '), '| scala minima', Math.min(...R.map(r => r.scala))); }
+console.log(p.errori.length ? p.errori.join('\n').slice(0, 600) : 'nessun errore', male ? male + ' TESTE FUORI' : 'TUTTO BENE'); await p.chiudi(); process.exit(male || p.errori.length ? 1 : 0);

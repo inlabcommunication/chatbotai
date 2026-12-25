@@ -1,7 +1,7 @@
 // Il traffico: auto, Ape, vespe e bici che vanno per la loro strada, si danno la precedenza, frenano, suonano, si arrabbiano.
 // Lontano dai guai corrono su un binario di corsia (poco costoso); un attimo prima di un urto diventano auto con la fisica vera, guidate da pilota().
 import * as THREE from 'three';
-import { creaCorsie } from './corsie.js'; import { appoggia, pilota } from './telaio.js'; import { scegliTipo } from './veicoli.js'; import { Persona } from './persona.js'; import { sagoma } from './sagoma.js';
+import { creaCorsie } from './corsie.js'; import { appoggia, pilota } from './telaio.js'; import { scegliTipo } from './veicoli.js'; import { Persona } from './persona.js'; import { sagoma } from './sagoma.js'; import { siedi } from './seduta.js';
 const cl = THREE.MathUtils.clamp, giro = a => Math.atan2(Math.sin(a), Math.cos(a)), caso = Math.random, _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _z = new THREE.Vector3(0, 0, 1), _r = new THREE.Quaternion(), A_ = {}, B_ = {}, O_ = {};
 const GENTE = ['uomo01', 'uomo02', 'uomo03', 'uomo04', 'uomo05', 'uomo06', 'donna01', 'donna02', 'donna03', 'donna04', 'donna05', 'donna06'], RARE = { toro: 'una Toro Furioso', sportiva: 'una Stoccarda Turbo' };
 export async function creaTraffico(G) {
@@ -116,13 +116,13 @@ export async function creaTraffico(G) {
   // ---------- chi guida: persone vere vicino, la loro sagoma ferma da lontano. Nessun mezzo in marcia resta vuoto
   const PIU = bassa ? GENTE.filter((_, i) => i % 3 === 0) : GENTE; /* sul telefono meno facce diverse = meno memoria */
   function figura(c) {
-    const v = c.v, P = G.giocatore; if (!c.sag && !c.sagCarica && v.vista && c.umore !== 'fuori' && !v.guidatore) { c.sagCarica = true; const posa = v.vista.moto ? v.meta.posa || 'moto_guida' : 'guida'; sagoma(c.chi, posa).then(s => { c.sagCarica = false; if (c.via || v.morta || !v.vista) return; c.sag = s.g; c.tinte = s.tinte; const g = v.meta.guidatore || [.35, .5, .1]; s.g.position.set(...g); s.g.visible = false; v.vista.g.add(s.g); }).catch(() => { c.sagCarica = false; }); }
+    const v = c.v, P = G.giocatore; if (!c.sag && !c.sagCarica && v.vista && c.umore !== 'fuori' && !v.guidatore) { c.sagCarica = true; const posa = v.vista.moto ? v.meta.posa || 'moto_guida' : 'guida'; sagoma(c.chi, posa).then(s => { c.sagCarica = false; if (c.via || v.morta || !v.vista) return; c.sag = s.g; c.tinte = s.tinte; const g = v.meta.guidatore || [.35, .5, .1]; const r = s.regola(v.vista, g); s.g.scale.setScalar(r.s); s.g.position.set(g[0], g[1] + r.y, g[2]); s.g.visible = false; v.vista.g.add(s.g); }).catch(() => { c.sagCarica = false; }); }
     if (c.sag) c.sag.visible = !v.guidatore && !v.occupante && c.umore !== 'fuori' && P.legato?.v !== v;
   }
   function guidatori(dt) {
     let n = 0; for (const c of auto) { if (c.pers && c.v.guidatore !== c.pers) c.pers = null; if (c.pers || c.persCarica) n++; } /* si conta ogni volta: un'auto rubata o sparita non tiene occupato il posto */
     const max = bassa ? 3 : G.q.nome === 'media' ? 5 : 9, toglie = c => { c.pers.via(); c.v.guidatore = null; c.pers = null; n--; };
-    for (const c of auto) { const v = c.v, d = c.dist ?? 99; if (c.pers) { const p = c.pers; if (d > 48) { toglie(c); figura(c); continue; } p.livello(d < 11 ? 0 : 1); c.tP = (c.tP || 0) - dt; if (c.tP <= 0 || c.tPosa < .6) { const q = Math.max(dt, c.tPosa < .6 ? dt : .12); c.tP = .12; c.tPosa = (c.tPosa || 0) + dt; p.aggiorna(q, 0); const b = p.ossa.get('pelvis')?.position, g = v.meta.guidatore || [.35, .5, .1]; if (b) p.g.position.set(g[0] - b.x, g[1] - b.y, g[2] - b.z); } }
+    for (const c of auto) { const v = c.v, d = c.dist ?? 99; if (c.pers) { const p = c.pers; if (d > 48) { toglie(c); figura(c); continue; } p.livello(d < 11 ? 0 : 1); c.tP = (c.tP || 0) - dt; if (c.tP <= 0 || c.tPosa < .6) { const q = Math.max(dt, c.tPosa < .6 ? dt : .12); c.tP = .12; c.tPosa = (c.tPosa || 0) + dt; p.aggiorna(q, 0); siedi(p, v.vista, v.meta.guidatore || [.35, .5, .1], v.vista?.moto ? v.meta.posa || 'moto_guida' : 'guida'); } }
       else if (!c.persCarica && !v.guidatore && !v.occupante && c.umore !== 'fuori' && d < (bassa ? 24 : 36) && v.vista) {
         if (n >= max) { let l = null; for (const o of auto) if (o.pers && (o.dist ?? 99) > d + 8 && (!l || o.dist > l.dist)) l = o; if (l) toglie(l); } /* i posti vanno ai piu' vicini */
         if (n < max) { c.persCarica = true; n++; Persona.crea(c.chi, c.tinte ? { tinte: c.tinte } : {}).then(p => { c.persCarica = false; if (c.via || v.morta || v.occupante || v.guidatore) { p.via(); return; } p.fai(v.vista.moto ? v.meta.posa || 'moto_guida' : 'guida', { ciclo: true, subito: true, da: caso() * 3 }); p.g.traverse(n => { if (n.isMesh) n.castShadow = c.due; }); c.pers = v.guidatore = p; c.tPosa = 0; p.auto = v; v.vista.g.add(p.g); p.g.rotation.set(0, 0, 0); figura(c); }).catch(() => { c.persCarica = false; }); }

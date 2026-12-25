@@ -1,0 +1,3 @@
+// Persone sedute dentro le auto, fotografate da fuori. node strumenti/prove/foto-auto.mjs foto.png auto:persona[:tre|fronte|lato|solo] …
+import { pagina } from './pagina.mjs'; const [out, ...L] = process.argv.slice(2), col = Math.min(3, L.length), p = await pagina('app/prova-corpi.js', { w: col * 520, h: Math.ceil(L.length / col) * 340 });
+console.log(await p.P.evaluate(([l, c]) => fotoAuto(l, 520, 340, c), [L.map(q => q.split(':')), col]), p.errori.slice(0, 3).join('\n')); await p.P.locator('canvas').screenshot({ path: out }); await p.chiudi();
