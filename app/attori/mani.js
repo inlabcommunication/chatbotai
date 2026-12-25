@@ -61,6 +61,13 @@ export function lavati(p, t, spazzolino) {
   for (const s of ['l', 'r']) { const u = s === 'l' ? 1 : -1, [c, q] = conca(s), qv = verso(p, s, dirTesta(p, V(-u * .16, 1, .12)), dirTesta(p, V(-u * .5, .05, -1))), M = mano(p, s), k = p.g.getWorldScale(t1).y; const P = h.localToWorld(V(u * .05, F.bocca.y + .012 + sf, F.bocca.z + .012)), T = P.sub(M.centro.clone().multiplyScalar(k).applyQuaternion(qv)); stendi(p, s, .75 * w); q.slerp(qv, w); arto(p, 'braccio', s, c.lerp(T, w).addScaledVector(dirCorpo(p, V(u * .3, 0, 1)), Math.sin(w * Math.PI) * .04), q); fuori(p, s); }
   return { denti: 0, viso: w };
 }
+/** la mano destra stringe un manico in T; u = dove punta l'attrezzo. Se il braccio non basta si piega il busto. Torna quanto manca (metri) */
+export function impugna(p, T, u) {
+  p.g.updateWorldMatrix(true, true); const M = mano(p, 'r'), k = p.g.getWorldScale(V()).y, sin = dirCorpo(p, V(1, 0, .1)), av = dirCorpo(p, V(0, -.6, .8)), pal = sin.addScaledVector(u, -sin.dot(u)).normalize(), d = V().crossVectors(pal, u); if (d.dot(av) < 0) d.negate(); d.addScaledVector(av, .25).normalize(); const q = verso(p, 'r', d, pal), W = T.clone().sub(M.centro.clone().multiplyScalar(k).applyQuaternion(q)), a = p.ossa.get('upperarm_r'), e = p.ossa.get('lowerarm_r'), h = p.ossa.get('hand_r'), pos = o => V().setFromMatrixPosition(o.matrixWorld), lungo = (pos(a).distanceTo(pos(e)) + pos(e).distanceTo(pos(h))) * .96, asse = dirCorpo(p, V(1, 0, 0));
+  for (let i = 0, tot = 0; i < 15 && tot < .95 && pos(a).distanceTo(W) > lungo; i++, tot += .065) for (const n of ['spine_01', 'spine_02']) { const o = p.ossa.get(n); if (o) gira(o, Qn().setFromAxisAngle(asse, .0325)); }
+  arto(p, 'braccio', 'r', W, q); const curva = V().crossVectors(d, pal).normalize(); for (const n of DITA) for (const [j, g] of [['01', .55], ['02', .6], ['03', .35]]) { const o = p.ossa.get(`${n}_${j}_r`); if (o) gira(o, Qn().setFromAxisAngle(curva, n === 'thumb' ? g * .25 : g)); }
+  return h.localToWorld(M.centro.clone()).distanceTo(T);
+}
 /** movimenti in cui le mani si avvicinano al viso: si controlla solo che non lo attraversino */
 const VICINE = new Set(['beve_seduto', 'beve_piedi', 'telefona', 'ride', 'impaurito', 'prova_occhiali', 'foto', 'telefono_guarda', 'guardia', 'parata']);
 /** dopo ogni movimento, per chi sta vicino */

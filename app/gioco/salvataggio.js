@@ -28,7 +28,7 @@ export function memoria() { try { localStorage.setItem(CHIAVE + '-prova', '1'); 
 /** le auto da ritrovare: tutte le proprie, ovunque siano, e quelle lasciate alla Masseria anche se non sono nostre */
 export function autoDaSalvare(G) {
   const m = posto(G, 'masseria'), io = G.giocatore?.auto;
-  return (G.veicoli?.tutti || []).filter(v => !v.missione && (v.mia || (v.toccata && !v.guidatore && Math.hypot(v.pos.x - m.x, v.pos.z - m.z) < 60) || v === io)).map(v => ({ nome: v.nome, x: +v.pos.x.toFixed(2), y: +v.pos.y.toFixed(2), z: +v.pos.z.toFixed(2), r: +v.r.toFixed(3), tinta: v.tinta, mia: !!v.mia, prima: !!v.prima, carburante: +(v.telaio?.carburante ?? v.carburante).toFixed(1), danni: +(v.telaio?.danni ?? v.danni).toFixed(3) }));
+  return (G.veicoli?.tutti || []).filter(v => !v.missione && (v.mia || (v.toccata && !v.guidatore && Math.hypot(v.pos.x - m.x, v.pos.z - m.z) < 60) || v === io)).map(v => ({ nome: v.nome, x: +v.pos.x.toFixed(2), y: +v.pos.y.toFixed(2), z: +v.pos.z.toFixed(2), r: +v.r.toFixed(3), tinta: v.tinta, mia: !!v.mia, prima: !!v.prima, ...(v.lasciata !== undefined && !v.mia ? { lasciata: +v.lasciata.toFixed(2) } : {}), carburante: +(v.telaio?.carburante ?? v.carburante).toFixed(1), danni: +(v.telaio?.danni ?? v.danni).toFixed(3) }));
 }
 /** scrive la partita; false se si gioca da ospite o se il browser non lo permette */
 export function scrivi(G) {
@@ -46,6 +46,6 @@ export function rimettiAuto(G) {
   const s = G.stato; if (!s || (s.ospite && !G.riprende) || G.autoRimesse === s) return []; G.autoRimesse = s; const fatte = [], M = G.citta.posti.masseria, liberi = (M?.m.parcheggi || []).map(([x, z, r]) => { const [a, b] = M.W(x, z); return { x: a, z: b, r }; });
   for (const a of s.auto || []) { if (!G.veicoli.S[a.nome]) a.nome = 'cittadina'; const m = G.veicoli.S[a.nome]; let p = { x: a.x, z: a.z, r: a.r || 0 }; const tocca = q => G.veicoli.tutti.some(v => Math.hypot(v.pos.x - q.x, v.pos.z - q.z) < (v.meta.lunghezza + m.lunghezza) / 2 * .8);
     if (a.controlla) { const casa = M && Math.hypot(p.x - M.x, p.z - M.z) < 60; if (casa || !puntoLibero(G, p.x, p.z, { auto: m, r: p.r, giri: 0 }) || tocca(p)) { const l = liberi.findIndex(q => !tocca(q)); if (casa && l >= 0) p = liberi.splice(l, 1)[0]; else { const q = puntoLibero(G, p.x, p.z, { auto: m, r: p.r }); if (q) p = { ...q, r: p.r }; } } delete a.controlla; } else if (tocca(p)) { const q = puntoLibero(G, p.x, p.z, { auto: m, r: p.r, no: tocca }); if (q) p = { ...q, r: p.r }; }
-    const v = G.veicoli.crea(a.nome, p.x, p.z, p.r, { ...(a.tinta ? { tinta: a.tinta } : {}), mia: a.mia, carburante: a.carburante, danni: a.danni, ...(a.y !== undefined ? { y: a.y + .6 } : {}) }); v.toccata = true; v.prima = a.prima; fatte.push(v); }
+    const v = G.veicoli.crea(a.nome, p.x, p.z, p.r, { ...(a.tinta ? { tinta: a.tinta } : {}), mia: a.mia, carburante: a.carburante, danni: a.danni, ...(a.y !== undefined ? { y: a.y + .6 } : {}) }); v.toccata = true; v.prima = a.prima; if (isFinite(a.lasciata)) v.lasciata = a.lasciata; fatte.push(v); }
   return fatte;
 }
