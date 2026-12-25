@@ -31,6 +31,7 @@ for k, p in enumerate(P):
     I = [];
     for l in np.unique(lf): s = F[lf == l]; q = uv[s].reshape(-1, 2); I.append([*q.min(0), *q.max(0), s])
     if p['tipo'] in ('capelli', 'ciglia', 'sopracciglia'): I = [[min(i[0] for i in I), min(i[1] for i in I), max(i[2] for i in I), max(i[3] for i in I), F]]
+    if p['tipo'] == 'capelli': b_ = I[0]; mu, mv = (b_[2] - b_[0]) * .05, (b_[3] - b_[1]) * .05; I = [[b_[0] - mu, b_[1] - mv, b_[2] + mu, b_[3] + mv, F]] # margine: da lontano i colori dei vicini colavano sulle ciocche
     if len(I) > 400: I = [[*uv[F].reshape(-1, 2).min(0), *uv[F].reshape(-1, 2).max(0), F]]
     cambia = True
     if p['tipo'] == 'pelle': cambia = False
@@ -150,14 +151,20 @@ for k, p in enumerate(P):
             mx, mn = a[:, :3].max(1), a[:, :3].min(1); s = np.clip(((mx - mn) / np.maximum(mx, .05) - p['soglia']) * 6, 0, 1)[:, None] if p['soglia'] > 0 else np.maximum(np.clip((-p['soglia'] - L) * 6, 0, 1), np.clip((((mx - mn) / np.maximum(mx, .05)) - .35) * 6, 0, 1)[:, None]); sm = s[:, 0] > .5; r_ = max(np.median(L[sm]) if sm.any() else rif, .03); col[z_, :3] = (a[:, :3] * (1 - s) + s * np.clip(1 + (L / r_ - 1) * .35, .8, 1.4) * lin(cc)).clip(0, 1)
         elif cc: col[z_, :3] = ((1 + (L / rif - 1) * p.get('dettaglio', .7)) * lin(cc)).clip(0, 1)
 from scipy.spatial import cKDTree
+def massa_piena(b_, massa, ov, od, U, lato):
+    sg = b_['sotto']; return np.maximum(*[massa([U[152] + [-7 * np.sign(U[g_[0]][0]), -20 * sg]] + [lato(i, 7, -(20 * sg if k < 4 else 14 * sg if k < 7 else 0)) for k, i in enumerate(o_)] + [lato(g_[0], -10)] + [lato(g_[1], -9), lato(g_[2], -9)] + [lato(i) for i in g_[3:]] + [U[164] - [7 * np.sign(U[g_[0]][0]), 0]], b_.get('sfuma', 5.)) for o_, g_ in ((ov, (127, 137, 177, 215, 212, 57, 186, 92, 165, 167)), (od, (356, 366, 401, 435, 432, 287, 410, 322, 391, 393)))])
 def dipinti(t):
     A, B = Z[t + '_co'], Z[t + '_uv']; n = 16; g = np.array([(i / n, j / n) for i in range(n + 1) for j in range(n + 1 - i)]); W = np.c_[1 - g.sum(1), g]; return cKDTree(np.einsum('wk,tkc->wtc', W, A).reshape(-1, 3)), np.einsum('wk,tkc->wtc', W, B).reshape(-1, 2), np.asarray(Image.open(str(Z[t + '_tex'])).convert('RGBA'), 'f4') / 255
 for k, p in enumerate(P):
     if p['tipo'] != 'pelle': continue
     q = np.nonzero(((idp == k) & cop).ravel())[0]; X = pm.reshape(-1, 3)[q]; c = col.reshape(-1, 4); f = np.linalg.norm(X - O['head'], axis=1) < .25; q, X = q[f], X[f]
     if 'sopracciglia_co' in Z:
+        if C.get('spesse'): # sopracciglia folte: si allargano di qualche millimetro intorno ai peli della libreria
+            T, U, I = dipinti('sopracciglia'); al = nd.map_coordinates(I[..., 3], [((1 - U[:, 1]) * I.shape[0]) % I.shape[0], (U[:, 0] * I.shape[1]) % I.shape[1]], order=1, mode='nearest'); d = np.minimum(cKDTree(T.data[al > .45]).query(X, distance_upper_bound=.02)[0], .02); m = (np.exp(-(d / C['spesse']) ** 2) * (.55 + .6 * rumore(V1_, X * [5200, 1200, 3600] / 3))).clip(0, .9)[:, None]; c[q, :3] = c[q, :3] * (1 - m) + m * lin(C.get('colore_sopracciglia', (.045, .03, .022)))
         T, U, I = dipinti('sopracciglia'); d, i = T.query(X, distance_upper_bound=.006); s = np.isfinite(d); u = U[i[s]]; al = nd.map_coordinates(I[..., 3], [((1 - u[:, 1]) * I.shape[0]) % I.shape[0], (u[:, 0] * I.shape[1]) % I.shape[1]], order=1, mode='nearest'); al = (al * C.get('folte', 1.15)).clip(0, .92)[:, None]; cs = lin(C.get('colore_sopracciglia', (.045, .03, .022))); c[q[s], :3] = c[q[s], :3] * (1 - al) + cs * al
     if 'ciglia_co' in Z: T, U, I = dipinti('ciglia'); d, i = T.query(X, distance_upper_bound=.006); c[q, :3] *= (1 - C.get('kajal', .55) * np.exp(-(np.minimum(d, 1) / .0016) ** 2))[:, None]
+    if C.get('rossore') and C.get('punti'): # guance, naso e fronte piu' colorite
+        Lp = np.array(C['punti']); m = sum(k_ * np.exp(-(np.linalg.norm(X - Lp[i], axis=1) / r_) ** 2) for i, k_, r_ in ((50, 1, .024), (280, 1, .024), (4, .8, .013), (151, .45, .035))).clip(0, 1)[:, None] * C['rossore']; c[q, :3] = (c[q, :3] * (1 - m * np.array([.02, .17, .16]))).clip(0, 1)
     if C.get('punti') and C.get('barba'):  # barba disegnata sui punti misurati del viso, srotolato intorno alla testa
         b_ = C['barba']; Lp = np.array(C['punti']); cy = O['head'][1]; ro = lambda X: np.stack([np.arctan2(X[:, 0], cy - X[:, 1]) * 90, X[:, 2] * 1000], -1); U, Q = ro(Lp), ro(X)
         def massa(pol, s=2.2): # dentro 1, fuori 0, bordo morbido di s mm
@@ -171,11 +178,11 @@ for k, p in enumerate(P):
         for o_, gu in ((ov, (127, 137, 177, 215, 212, 57, 186, 92, 165, 167)), (od, (356, 366, 401, 435, 432, 287, 410, 322, 391, 393))):
             tot = np.maximum(tot, massa([U[152] + [-7 * np.sign(U[gu[0]][0]), -20]] + [lato(i, 9, -(20 if k < 4 else 14 if k < 7 else 0)) for k, i in enumerate(o_)] + [lato(gu[0], 6, 18), lato(gu[0], -11, 18), lato(gu[1], -2 - 9 * b_.get('guance', 0)), lato(gu[2], -6 - 8 * b_.get('guance', 0))] + [lato(i) for i in gu[3:]] + [U[164] - [7 * np.sign(U[gu[0]][0]), 0]], b_.get('sfuma', 2.2)))
         if b_.get('linea'): # barba a linea: solo lungo la mascella, baffi, pizzetto; guance e mento quasi liberi
-            L = b_['linea']; piena = tot; tot = tot * b_.get('velo', .22)
+            L = b_['linea']; piena = tot; tot = massa_piena(b_, massa, ov, od, U, lato) if b_.get('sotto') else tot; tot = tot * b_.get('velo', .22)
             for o_, bf in ((ov, (57, 186, 92, 165, 167, 164, 0, 37, 39, 40, 61)), (od, (287, 410, 322, 391, 393, 164, 0, 267, 269, 270, 291))):
-                s_ = np.sign(U[bf[0]][0]); fuori = [U[152] + [-7 * s_, -20]] + [lato(i, 9, -(20 if k < 4 else 14 if k < 7 else 0)) for k, i in enumerate(o_)]
+                s_ = np.sign(U[bf[0]][0]); sg = b_.get('sotto', 1.); fuori = [U[152] + [-7 * s_, -20 * sg]] + [lato(i, 9, -(20 * sg if k < 4 else 14 * sg if k < 7 else 0)) for k, i in enumerate(o_)]
                 dentro_ = [lato(o_[10], -9 * L), lato(o_[9], -10 * L), lato(o_[8], -11 * L), lato(o_[7], -12 * L), lato(o_[6], -13 * L, 6 * L), lato(o_[5], -9 * L, 12 * L), lato(o_[4], -5 * L, 14 * L), lato(o_[3], 0, 15 * L), lato(o_[2], 0, 16 * L), U[152] + [-7 * s_, 17 * L]]
-                tot = np.maximum(tot, massa(fuori + dentro_, 4.5)); tot = np.maximum(tot, massa([U[i] for i in bf], 2.)); a_, c_ = U[bf[0]] + [2 * s_, 0], U[o_[3]] + [0, 12]; v = c_ - a_; u = np.clip(((Q - a_) @ v) / (v @ v), 0, 1); tot = np.maximum(tot, .55 * np.exp(-(np.linalg.norm(Q - a_ - u[:, None] * v, axis=1) / 5.) ** 2))
+                tot = np.maximum(tot, massa(fuori + dentro_, 4.5)); tot = np.maximum(tot, massa([U[i] for i in bf], 2.)); a_, c_ = U[bf[0]] + [2 * s_, 0], U[o_[3]] + [0, 12]; v = c_ - a_; u = np.clip(((Q - a_) @ v) / (v @ v), 0, 1); tot = np.maximum(tot, b_.get('angolo', .55) * np.exp(-(np.linalg.norm(Q - a_ - u[:, None] * v, axis=1) / b_.get('largo_angolo', 5.)) ** 2))
         labbra = massa([U[i] for i in (61, 40, 39, 37, 0, 267, 269, 270, 291, 321, 405, 314, 17, 84, 181, 91)], 1.2); sotto = massa([U[i] for i in (43, 91, 181, 84, 17, 314, 405, 321, 273, 422, 262, 428, 199, 208, 32, 202)], 3.); mosca = np.exp(-(((Q - U[18]) / [5, 6]) ** 2).sum(1)); naso = massa([U[i] for i in (98, 97, 2, 326, 327, 278, 1, 48)], 1.5)
         guancia = np.clip((np.abs(Q[:, 0]) - 20) / 30, 0, 1); alto_ = np.clip((Q[:, 1] - U[61][1]) / 40, 0, 1); den = tot * (1 - labbra) * (1 - naso) * (1 - sotto * b_.get('chiaro', .72)) * (1 - .4 * guancia * alto_); den = np.maximum(den, mosca * .6 * (1 - labbra)); peli = rumore(V1_, X * [2600, 2600, 520] / 3) * .6 + rumore(V1_, X * [5200, 5200, 1000] / 3 + .3) * .4
         m = np.clip(den * (1.25 * b_.get('forza', 1)) - (1 - np.clip((peli - .22) / .5, 0, 1)) * .62, 0, 1) * .93 + den * .16; m = m.clip(0, .95)[:, None]; bg = b_.get('grigio', 0) * np.clip((U[17][1] - Q[:, 1]) / 14, 0, 1)[:, None] * (rumore(V1_, X * [3900, 3900, 700] / 3 + .5)[:, None] > .56); c[q, :3] = c[q, :3] * (1 - m) + m * (lin(b_.get('colore', (.030, .019, .013))) * (1 - bg) + bg * lin((.20, .18, .16)))
@@ -204,6 +211,7 @@ def disegno(n):
         ln([(150, 40), (175, 5), (190, 60)]); ln([(260, 45), (300, 0), (300, 80)])
         for x, h_ in ((60, 420), (115, 360), (170, 430), (225, 370), (280, 420), (330, 380)): ln([(x, 590), (x - 28, 520), (x + 4, 460), (x, h_)], 11); ln([(x, h_), (x + 32, 480), (x + 20, 540), (x + 44, 590)], 11)
         im = Image.fromarray(np.maximum(np.asarray(im), (nd.gaussian_filter(np.asarray(im, 'f4'), 14) * .9).clip(0, 110).astype('u1')))
+    elif n == 'inlab': im = Image.open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)), 'disegni/inlab.png')).convert('L')
     elif n == 'rosa': # rosa ricamata: petali
         im = Image.new('L', (400, 400), 0); D = ImageDraw.Draw(im)
         for k_ in range(7): a = k_ * 2 * np.pi / 7; x, y = 200 + 62 * np.cos(a), 150 + 58 * np.sin(a); D.ellipse((x - 58, y - 54, x + 58, y + 54), fill=255)

@@ -6,7 +6,7 @@ const C = JSON.parse(execFileSync('python3', ['-c', `import sys,json;sys.path.in
 const x = await io(), d = await x.read(L + nome + '.glb'), r = normalizzaPersona(d, { ossa: C.ossa || 'ridotte' });
 for (const m of d.getRoot().listMaterials()) if (m.getName() === 'persona') m.setAlphaMode('MASK').setAlphaCutoff(.4).setDoubleSided(true).setMetallicFactor(0).setNormalScale(1);
 // senza zone tingibili la maschera COLOR_0 non serve (three la userebbe come colore: tutto nero)
-if (!C.tinte) for (const m of d.getRoot().listMeshes()) for (const p of m.listPrimitives()) p.setAttribute('COLOR_0', null);
+if (!C.tinte && !C.zone) for (const m of d.getRoot().listMeshes()) for (const p of m.listPrimitives()) p.setAttribute('COLOR_0', null);
 for (const m of d.getRoot().listMeshes()) for (const p of m.listPrimitives()) { const a = p.getAttribute('NORMAL').getArray(); for (let i = 0; i < a.length; i++) a[i] = Math.round(a[i] * 100) / 100; } // normali arrotondate: pesano meta
 for (const n of d.getRoot().listNodes()) n.setExtras({}); for (const n of d.getRoot().listMeshes()) n.setExtras({});
 const meta = { sesso: C.sesso, eta: C.eta, altezza: M.altezza, ruolo: C.ruolo || null, tinte: C.tinte || {}, ...(C.meta || {}) };
