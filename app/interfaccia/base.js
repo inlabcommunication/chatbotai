@@ -17,7 +17,7 @@ export function disegnaIcona(k, n, x, y, lato, colore, pieno = true) { const d =
 /** segnaposto tondo delle cartine */
 export function bollo(k, x, y, r, ic, colore = '#fff', fondo = '#14171b') { k.beginPath(); k.arc(x, y, r + 1.6, 0, 7); k.fillStyle = 'rgba(0,0,0,.55)'; k.fill(); k.beginPath(); k.arc(x, y, r, 0, 7); k.fillStyle = colore; k.fill(); disegnaIcona(k, ic, x, y, r * 1.42, fondo); }
 /** immagine da risorse/ come <img> (anche dalla pagina in un file solo) */
-export const figura = foto;
+/** come foto, ma l'indirizzo dell'immagine resta buono: serve come sfondo nelle pagine */ const figure = new Map(); export const figura = f => { if (!figure.has(f)) figure.set(f, foto(f, 7, true).catch(e => { figure.delete(f); throw e; })); return figure.get(f); };
 const CARATTERI = [['Barlow C', 500, 'barlow-500'], ['Barlow C', 600, 'barlow-600'], ['Barlow C', 700, 'barlow-700'], ['Barlow C', 700, 'barlow-700-italic', 'italic'], ['Titoli', 400, 'titoli']]; let vestita = null;
 /** stile e caratteri, una volta sola */
 export function vesti() { if (vestita) return vestita; const s = document.createElement('style'); s.id = 'stile-gioco'; s.textContent = STILE; document.head.append(s); return vestita = Promise.allSettled(CARATTERI.map(async ([f, w, n, st]) => { const c = new FontFace(f, await suono(`caratteri/${n}.woff2`), { weight: String(w), style: st || 'normal' }); await c.load(); document.fonts.add(c); })); }
