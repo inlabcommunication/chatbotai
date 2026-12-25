@@ -1,5 +1,5 @@
 // Le mani per scrivere in fretta una casa dalle foto: porte-finestre, balconi, zoccoli e facciate regolari.
-export const NERO = '#2c2c2e', T = (h = 1, tinta = '#e6dcc8') => ({ h, tinta, sp: .03 });
+export const NERO = '#2c2c2e', T = (h = 1, tinta = "#e6dcc8", o = {}) => ({ h, tinta, sp: .03, ...o });
 export const pf = (x, p, m = 'pf_persiane', o = {}) => [m, x, p, o], bal = (a, b, p, o = {}) => [[a, b], p, { d: 1.15, ring: 'dritta', ...o }], pieno = (tinta, h = .95) => ({ pieno: { h, tinta }, ring: 0 }), fascia = (a, b, y0, y1, tinta, sp = .05) => [a, b, y0, y1, { tinta, sp }];
 export const palazzo = (muri, m) => ({ cornici: 0, marca: 0, cornicione: .35, sporco: .22, muro: 'intonaco', zoccolo: T(), ...m, muri });
 /** facciate regolari: piani, tinta, { muro: [lunghezza, finestre per piano, { giu: aperture a terra, b: com'e' il balcone, a/z: da dove a dove, mod: modulo, …altro della scheda }] } */
