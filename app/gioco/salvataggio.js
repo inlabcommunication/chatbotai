@@ -1,5 +1,5 @@
 // Salvataggi su questo dispositivo (localStorage), con le stesse chiavi del gioco vecchio: le partite vecchie si aprono ancora.
-// Si salva da soli mentre si gioca (ripresa.js) e dormendo alla Masseria Sacramento (G.vita.dormi). Non salvano mai l'ospite e chi prova una missione dal menu nascosto (stato.provino).
+// Si salva in due soli momenti: finita una missione (ripresa.js) e dormendo alla Masseria Sacramento (G.vita.dormi). Il resto, soldi compresi, si perde chiudendo. Non salvano mai l'ospite e chi prova una missione dal menu nascosto (stato.provino).
 import { puntoLibero, posto } from './luoghi.js';
 const CHIAVE = 'palagianello', OPZIONI = 'palagianello-opzioni';
 export const VERSIONE = 2;
@@ -35,8 +35,8 @@ export function scrivi(G) {
   const s = G?.stato; if (!s || s.ospite || s.provino) return false; const P = G.giocatore; if (P) { s.salute = Math.max(30, Math.round(P.salute)); s.giubbotto = Math.round(P.giubbotto || 0); } if (G.veicoli) s.auto = autoDaSalvare(G);
   const ok = scrive(CHIAVE, { ...s, v: VERSIONE, ultimo: Date.now() }); if (ok) { s.ultimo = Date.now(); G.bus?.di('salvato', { ora: s.ora, giorno: s.giorno }); } return ok;
 }
-/** il salvataggio automatico: d = {x, z, r, inAuto, stato} preparato da ripresa.js. qui = dove si riparte con «Continua» */
-export function scriviDaSolo(G, d) { const s = G.stato; if (s.ospite || s.provino) return false; const quando = Date.now(), ok = scrive(CHIAVE, { ...d.stato, v: VERSIONE, ultimo: quando, qui: { x: d.x, z: d.z, r: d.r, inAuto: d.inAuto } }); if (ok) s.ultimo = quando; return ok; }
+/** il salvataggio di fine missione: d = {x, z, r, inAuto, stato} preparato da ripresa.js. qui = dove si riparte con «Continua» */
+export function scriviDaSolo(G, d) { const s = G.stato; if (s.ospite || s.provino) return false; const quando = Date.now(), ok = scrive(CHIAVE, { ...d.stato, v: VERSIONE, ultimo: quando, qui: { x: d.x, z: d.z, r: d.r, inAuto: d.inAuto } }); if (ok) { s.ultimo = quando; G.bus?.di('salvato', { ora: s.ora, giorno: s.giorno }); } return ok; }
 export const cancella = () => { try { localStorage.removeItem(CHIAVE); } catch { } };
 export const opzioni = () => ogg(legge(OPZIONI)); export const scriviOpzioni = o => scrive(OPZIONI, { ...opzioni(), ...o });
 /** da dove si riparte: chi ha salvato si sveglia davanti a casa, chi comincia arriva in piazza della locomotiva */
