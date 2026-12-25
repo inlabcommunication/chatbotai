@@ -1,5 +1,5 @@
 // Salvataggi su questo dispositivo (localStorage), con le stesse chiavi del gioco vecchio: le partite vecchie si aprono ancora.
-// Si salva SOLO dormendo alla Masseria Sacramento (G.vita.dormi). L'ospite non salva mai.
+// Si salva da soli mentre si gioca (ripresa.js) e dormendo alla Masseria Sacramento (G.vita.dormi). Non salvano mai l'ospite e chi prova una missione dal menu nascosto (stato.provino).
 import { puntoLibero, posto } from './luoghi.js';
 const CHIAVE = 'palagianello', OPZIONI = 'palagianello-opzioni';
 export const VERSIONE = 2;
@@ -19,7 +19,7 @@ export function migra(d) {
   }
   for (const k of ['energia', 'fame', 'igiene', 'divertimento', 'socialita', 'salute']) s[k] = cento(s[k], 80); s.salute = Math.max(30, s.salute); s.soldi = Math.max(0, num(s.soldi, 0)); s.missione = Math.max(0, Math.min(10, Math.floor(num(s.missione, 0)))); s.tappa = Math.max(0, Math.floor(num(s.tappa, 0))); s.ora = ((num(s.ora, 8) % 24) + 24) % 24; s.giorno = Math.max(1, Math.floor(num(s.giorno, 1)));
   for (const k of ['album', 'raccolti', 'messaggi', 'acquisti', 'auto']) s[k] = lista(s[k]); s.messaggi = s.messaggi.filter(m => m && typeof m === 'object').map(m => ({ ...m, da: String(m.da ?? ''), testo: String(m.testo ?? '') })); s.nome = String(s.nome ?? '').trim().slice(0, 16); for (const k in s.xp) s.xp[k] = num(s.xp[k], 0); s.esperienza = num(s.esperienza, 0); s.soldi = Math.round(num(s.soldi, 0) * 100) / 100; for (const k of ['xp', 'record', 'relazioni', 'look', 'memoria']) s[k] = ogg(s[k]); for (const n in s.relazioni) { const r = s.relazioni[n]; s.relazioni[n] = typeof r === 'number' ? { punti: cento(r, 0), numero: false } : { punti: cento(r?.punti, 0), numero: !!r?.numero }; }
-  s.auto = s.auto.filter(a => a && isFinite(a.x) && isFinite(a.z)).map(a => ({ ...a, tinta: colore(a.tinta ?? a.t) })); s.v = VERSIONE; delete s.ospite; return s;
+  s.auto = s.auto.filter(a => a && isFinite(a.x) && isFinite(a.z)).map(a => ({ ...a, tinta: colore(a.tinta ?? a.t) })); s.v = VERSIONE; delete s.ospite; if (s.qui && !(isFinite(s.qui.x) && isFinite(s.qui.z))) delete s.qui; return s;
 }
 /** la partita salvata, gia aggiornata, oppure null (anche se e' rovinata: allora memoria() lo dice) */
 export const leggi = () => { try { return migra(legge(CHIAVE)); } catch (e) { console.warn('salvataggio illeggibile', e.message); return null; } };
@@ -32,9 +32,11 @@ export function autoDaSalvare(G) {
 }
 /** scrive la partita; false se si gioca da ospite o se il browser non lo permette */
 export function scrivi(G) {
-  const s = G?.stato; if (!s || s.ospite) return false; const P = G.giocatore; if (P) { s.salute = Math.max(30, Math.round(P.salute)); s.giubbotto = Math.round(P.giubbotto || 0); } if (G.veicoli) s.auto = autoDaSalvare(G);
+  const s = G?.stato; if (!s || s.ospite || s.provino) return false; const P = G.giocatore; if (P) { s.salute = Math.max(30, Math.round(P.salute)); s.giubbotto = Math.round(P.giubbotto || 0); } if (G.veicoli) s.auto = autoDaSalvare(G);
   const ok = scrive(CHIAVE, { ...s, v: VERSIONE, ultimo: Date.now() }); if (ok) { s.ultimo = Date.now(); G.bus?.di('salvato', { ora: s.ora, giorno: s.giorno }); } return ok;
 }
+/** il salvataggio automatico: d = {x, z, r, inAuto, stato} preparato da ripresa.js. qui = dove si riparte con «Continua» */
+export function scriviDaSolo(G, d) { const s = G.stato; if (s.ospite || s.provino) return false; const quando = Date.now(), ok = scrive(CHIAVE, { ...d.stato, v: VERSIONE, ultimo: quando, qui: { x: d.x, z: d.z, r: d.r, inAuto: d.inAuto } }); if (ok) s.ultimo = quando; return ok; }
 export const cancella = () => { try { localStorage.removeItem(CHIAVE); } catch { } };
 export const opzioni = () => ogg(legge(OPZIONI)); export const scriviOpzioni = o => scrive(OPZIONI, { ...opzioni(), ...o });
 /** da dove si riparte: chi ha salvato si sveglia davanti a casa, chi comincia arriva in piazza della locomotiva */

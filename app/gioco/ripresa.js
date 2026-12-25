@@ -1,6 +1,6 @@
 // Se la grafica cade (memoria del telefono finita, gioco lasciato in secondo piano) si riparte da dove si era, invece di restare davanti a uno schermo nero.
-// NON e' un salvataggio: vale una volta sola e per poco. La partita vera si salva sempre e solo dormendo alla Masseria Sacramento.
-import { autoDaSalvare, migra, VERSIONE } from './salvataggio.js';
+// L'istantanea vale una volta sola e per poco; insieme si scrive anche la partita vera, cosi' chiudendo il gioco non si perde niente.
+import { autoDaSalvare, migra, scriviDaSolo, VERSIONE } from './salvataggio.js';
 const CHIAVE = 'palagianello-ripresa', GRAFICA = 'palagianello-grafica', DURA = 30 * 60e3;
 const legge = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } }, scrive = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } }, toglie = k => { try { localStorage.removeItem(k); } catch { } };
 export const scorda = () => toglie(CHIAVE);
@@ -17,9 +17,10 @@ export function sorveglia(G) {
     /** fotografa adesso; false se non e' il momento (menu, k.o., arresto) */
     ora() {
       const s = G.stato; if (!s || G.menu?.ora || P.ko || G.missioni?.prova || !isFinite(P.pos.x)) return false; const dentro = G.interni?.dentro, q = dentro && G.interni.porte?.[dentro], p = P.auto ? P.auto.pos : q ? { x: q.x + Math.sin(q.r) * 1.2, z: q.z + Math.cos(q.r) * 1.2 } : P.pos; if (dentro && !q) return false; /* chi e' in un negozio ricomincia davanti alla porta */
-      const d = { quando: Date.now(), x: +p.x.toFixed(2), z: +p.z.toFixed(2), r: +(P.auto ? P.auto.r : P.r).toFixed(3), inAuto: !!P.auto, ospite: !!s.ospite, stato: { ...s, v: VERSIONE, salute: Math.max(30, Math.round(P.salute)), giubbotto: Math.round(P.giubbotto || 0), auto: autoDaSalvare(G) } }, k = JSON.stringify([d.x, d.z, s.soldi, s.missione, s.tappa]); if (k === ultima) return true; ultima = k; return scrive(CHIAVE, d) || (d.stato.album = [], scrive(CHIAVE, d));
+      const d = { quando: Date.now(), x: +p.x.toFixed(2), z: +p.z.toFixed(2), r: +(P.auto ? P.auto.r : P.r).toFixed(3), inAuto: !!P.auto, ospite: !!s.ospite, stato: { ...s, v: VERSIONE, salute: Math.max(30, Math.round(P.salute)), giubbotto: Math.round(P.giubbotto || 0), auto: autoDaSalvare(G) } }, k = JSON.stringify([d.x, d.z, s.soldi, s.missione, s.tappa]); if (k === ultima) return true; ultima = k; scriviDaSolo(G, d); return scrive(CHIAVE, d) || (d.stato.album = [], scrive(CHIAVE, d));
     }, aggiorna(dt) { if ((t -= dt) > 0) return; t = 5; S.ora(); } };
   document.addEventListener('visibilitychange', () => { if (document.hidden) S.ora(); });
-  // chi chiude la pagina di proposito non lascia istantanee: si riparte dall'ultima dormita, come da regola del gioco
+  G.bus.su('capitolo', () => { ultima = ''; S.ora(); if (!G.stato.ospite && !G.stato.provino) G.bus.di('notifica', { testo: 'Partita salvata', icona: 'salva', tempo: 3 }); });
+  // chi chiude la pagina di proposito non lascia istantanee: si riparte dal salvataggio, con «Continua»
   addEventListener('pagehide', e => { if (!e.persisted && !S.caduta) scorda(); }); G.ripresa = S; G.aggiungi(S); return S;
 }
