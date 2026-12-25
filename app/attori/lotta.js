@@ -1,6 +1,6 @@
 // Botte, spinte, investimenti, paura: chi viene colpito reagisce, cade, si rialza, scappa o risponde. Mai morti, mai sangue.
 import * as THREE from 'three';
-import { movimento } from './persona.js';
+import { movimento } from './persona.js'; import { alzati } from './seduta.js';
 import { cl, giro, rnd, fra, uno, netto, raggioAuto } from './pedone.js';
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), sm = (a, b, x) => { x = cl((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, GR = 11;
 export function creaLotta(M) {
@@ -86,7 +86,7 @@ export function creaLotta(M) {
   }
   // ---------- tirato fuori dall'auto, o sceso da solo
   function legato(p, dt) { const o = p.leg, v = o.v, g = p.persona.g; o.t += dt * o.ritmo; if (v.morta) { p.stato = 'cammina'; return M.riprendi(p); } const q = v.punto([o.orig[0] + (o.scarto ? o.scarto * (1 - sm(0, .7, o.t)) : 0), 0, o.orig[2]], _v), suolo = T.altezza(q.x, q.z, q.y + .4), k = 1 - sm(o.giu[0], o.giu[1], o.t); g.position.set(q.x, THREE.MathUtils.lerp(suolo, v.pos.y + o.y1, k), q.z); g.rotation.set(0, v.r, 0); p.pos.set(q.x, suolo, q.z); p.r = v.r; if (o.porte) G.giocatore.portiere(v, dt, o.ritmo); }
-  function adotta(v) { const d = v.guidatore, per = d?.az ? d : d?.persona?.az ? d.persona : null; v.guidatore = null; let p; if (per) { per.g.removeFromParent(); G.scena.add(per.g); per.livello(0); p = M.nuovo(per, v.pos.x, v.pos.z, v.r); } else { d?.via?.(); p = M.nasce(null, v.pos.x, v.pos.z, v.r); } if (p) { p.suaAuto = v; p.scende = v; } return p; }
+  function adotta(v) { const d = v.guidatore, per = d?.az ? d : d?.persona?.az ? d.persona : null; v.guidatore = null; let p; if (per) { per.g.removeFromParent(); alzati(per); G.scena.add(per.g); per.livello(0); p = M.nuovo(per, v.pos.x, v.pos.z, v.r); } else { d?.via?.(); p = M.nasce(null, v.pos.x, v.pos.z, v.r); } if (p) { p.suaAuto = v; p.scende = v; } return p; }
   L.buttaFuori = (v, orig, gu = v.meta.guidatore || [.35, .5, .1], lato = 1) => {
     const p = adotta(v); if (!p) return null; p.aggressore = G.giocatore; L.crimine('furto_auto', v.pos, v, p); const moto = v.vista?.moto; p.salute = Math.min(p.salute, 80); L.allarme(v.pos, 15, { da: G.giocatore, vittima: p, auto: true });
     if (moto) { const o = v.punto([-lato * (v.meta.larghezza / 2 + .55), 0, -.1], _v); p.pos.set(o.x, M.quota(o.x, o.z, o.y + .4), o.z); p.r = v.r + lato * Math.PI / 2; p.solido(); p.persona.g.position.copy(p.pos); netto(p.persona, p.persona.base.fermo); L.cadi(p, false); p.voce('aiuto'); return p; }

@@ -1,0 +1,4 @@
+// Mangiare, bere, telefonare, lavarsi: le mani non entrano nel viso, forchetta e spazzolino arrivano alla bocca. Tutte le persone. node strumenti/prove/gesti.mjs [persone]
+import { pagina } from './pagina.mjs'; import { readdirSync } from 'node:fs'; const nomi = process.argv[2] ? process.argv[2].split(',') : readdirSync('risorse/persone').filter(f => f !== 'animazioni.json').map(f => f.slice(0, -5)), p = await pagina('app/prova-corpi.js', { attesa: 900000 }); let male = 0;
+for (const r of await p.P.evaluate(n => provaGesti(n), nomi)) { const ok = r.viso <= 3 && r.bocca < 25 && r.denti < 30; male += !ok; console.log(ok ? '  ok ' : '  NO ', r.n.padEnd(22), `mano nel viso ${r.viso} mm ${r.dove} | forchetta-bocca ${r.bocca} mm | spazzolino-bocca ${r.denti} mm`); }
+console.log(p.errori.length ? p.errori.join('\n').slice(0, 600) : 'nessun errore', male ? male + ' DA RIVEDERE' : 'TUTTO BENE'); await p.chiudi(); process.exit(male || p.errori.length ? 1 : 0);
