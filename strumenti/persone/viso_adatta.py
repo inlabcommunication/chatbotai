@@ -25,7 +25,7 @@ def aggancia(V):
 OVALE = {10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109}
 OCCHI = {33,7,163,144,145,153,154,155,133,173,157,158,159,160,161,246,362,382,381,380,374,373,390,249,263,466,388,387,386,385,384,398}
 LAB = {61,146,91,181,84,17,314,405,321,375,291,409,270,269,267,0,37,39,40,185,78,95,88,178,87,14,317,402,318,324,308,415,310,311,312,13,82,81,80,191}
-foto = [{**json.load(open(f.removesuffix(':sole'))), 'sole': f.endswith(':sole')} for f in sys.argv[4:]]; Y = [np.array(f['p'])[:468, :2] for f in foto]; scala = [np.linalg.norm(np.ptp(y, 0)) for y in Y]; PESO = np.ones((len(Y), 468))
+foto = [{**json.load(open(f.removesuffix(':sole'))), 'sole': f.endswith(':sole')} for f in sys.argv[4:] if '.json' in f]; Y = [np.array(f['p'])[:468, :2] for f in foto]; scala = [np.linalg.norm(np.ptp(y, 0)) for y in Y]; PESO = np.ones((len(Y), 468))
 for i in range(468): PESO[:, i] *= .45 if i in OVALE else 1.6 if i in OCCHI or i in LAB else .8
 for k, f in enumerate(foto): PESO[k, [i for i in range(468) if i in OCCHI]] *= .06 if f['sole'] else 1   # occhiali da sole
 # comandi: coppie destra-sinistra insieme; le espressioni valgono solo per la singola foto
@@ -36,6 +36,9 @@ for n, d in zip(nomi, T):
     if any(s in q for s in ('trans-in', 'trans-out', 'angle-in', 'angle-out', 'measure', 'ear-', 'neck-scale', 'neck-trans', 'neck-back', 'nubian', 'head-age', 'head-trans', 'septum', 'compress')) and not q.startswith(('l-eye-trans', 'r-eye-trans')): continue
     s = q[2:] if q[:2] in ('l-', 'r-') else q; K[s] = K.get(s, 0) + d
 E = {k: v for k, v in E.items() if v is not None}; kn, en = list(K), list(E); KD, ED = np.array([K[k] for k in kn]), np.array([E[k] for k in en]); print(len(kn), 'comandi', len(en), 'espressioni', en[:60])
+if '--punti' in sys.argv: # solo i punti del viso com'e' alla fine, coi ritocchi scritti a mano nell'elenco: python viso_adatta.py dati.npz pelle.png viso.json --punti nome
+    import os; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../blender')); from persone_elenco import ELENCO
+    J = json.load(open(sys.argv[3])); vi = {**J['viso'], **ELENCO[sys.argv[5]]['viso']}; VF = V + sum(float(vi.get(k, 0)) * K[k] for k in kn); q3 = sys.argv[3]; sys.argv[3] = '/tmp/viso_punti'; tr, ba, _ = aggancia(VF); J['punti'] = np.einsum('ni,nic->nc', ba, VF[tr]).round(5).tolist(); json.dump(J, open(q3, 'w')); print('punti rifatti'); sys.exit()
 w = np.zeros(len(kn)); e = np.zeros((len(Y), len(en))); cam = None
 from scipy.spatial.transform import Rotation as Ro
 def proietta(c, X): X = (X - [0, cy, cz]) @ Ro.from_rotvec(c[:3]).as_matrix().T; z = np.exp(c[6]) + X[:, 1]; s = c[3] * np.exp(c[6]); return np.c_[c[4] + s * X[:, 0] / z, c[5] - s * X[:, 2] / z]

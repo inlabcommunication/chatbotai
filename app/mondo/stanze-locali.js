@@ -33,7 +33,7 @@ export const STANZE = {
       A.pendente(S, 2.4, -1.05, 2.05, { i: 7 }); A.pendente(S, -2.55, 3.35, 1.95, { i: 6 }); S.luce(1.2, 2.9, 2.4, 8, '#ffd9a8', 7);
     } },
   capone: { l: 7.8, p: 8.4, h: 3.05, porta: 2.3, luce: [.2, .5], esp: 0.68, amb: .9, aperture: [{ lato: 'f', x: 2.3, w: 1.3, y: 0, h: 2.4, passa: 1 }, { lato: 'f', x: -1.1, w: 4.4, y: .5, h: 1.95 }],
-    gente: [['T', 'ruolo-ottica', .1, -2.35, 0, 'fermo_donna'], ['c1', 'uomo04', -2.7, .5, -D, 'prova_occhiali'], ['c2', 'donna04', 1.0, 1.05, .1, 'siedi']],
+    gente: [['T', 'mariangela', .1, -2.35, 0, 'fermo_donna'], ['c1', 'uomo04', -2.7, .5, -D, 'prova_occhiali'], ['c2', 'donna04', 1.0, 1.05, .1, 'siedi']],
     punti: { titolare: [.1, -2.35, 0], banco: [.1, -.75, PI], gioco: [.95, -2.3, 0, [1.25, 1.75, .5], [.5, 1.2, -2.1], 44] },
     fa(S) {
       const m = A.MATERIALI(S), rov = S.M('legno', { c: '#e6cda6', r: .7 }), bi = S.M(null, { c: '#fbfaf7', r: .35 }), led = '#fff4e2'; S.guscio({ pav: ['legno', { c: '#e2c8a4', r: .6 }], muri: ['intonaco', { c: '#fbf9f4', ns: .4 }], soff: ['intonaco', { c: '#ffffff', ns: .3 }], zoccolo: [null, { c: '#f4f2ec', r: .4 }] }).infissi('#e9e7e1');

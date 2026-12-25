@@ -24,6 +24,14 @@
   "file": "risorse/persone/eroe-d3.json"
  },
  {
+  "nome": "culturalibre_hair_01",
+  "autore": "culturalibre",
+  "licenza": "CC0",
+  "url": "http://www.makehumancommunity.org/node/2893",
+  "modifiche": "ricolorato, ridotto, unito all'atlante della persona",
+  "file": "risorse/persone/mariangela.json"
+ },
+ {
   "nome": "culturalibre_hair_02",
   "autore": "culturalibre",
   "licenza": "CC0",
@@ -93,7 +101,7 @@
   "licenza": "CC0",
   "url": "http://www.makehumancommunity.org",
   "modifiche": "ricolorato, ridotto, unito all'atlante della persona",
-  "file": "risorse/persone/donna02.json, risorse/persone/donna05.json, risorse/persone/eroe-d1.json, risorse/persone/eroe-d2.json, risorse/persone/eroe-d3.json, risorse/persone/eroe-d4.json, risorse/persone/ruolo-carabiniera.json, risorse/persone/ruolo-ottica.json, risorse/persone/ruolo-padellista_donna.json, risorse/persone/ruolo-nonna.json"
+  "file": "risorse/persone/donna02.json, risorse/persone/donna05.json, risorse/persone/eroe-d1.json, risorse/persone/eroe-d2.json, risorse/persone/eroe-d3.json, risorse/persone/eroe-d4.json, risorse/persone/ruolo-carabiniera.json, risorse/persone/ruolo-ottica.json, risorse/persone/ruolo-padellista_donna.json, risorse/persone/ruolo-nonna.json, risorse/persone/mariangela.json"
  },
  {
   "nome": "eyebrow003",
@@ -133,7 +141,7 @@
   "licenza": "CC0",
   "url": "http://www.makehumancommunity.org",
   "modifiche": "ricolorato, ridotto, unito all'atlante della persona",
-  "file": "risorse/persone/uomo01.json, risorse/persone/uomo02.json, risorse/persone/uomo03.json, risorse/persone/uomo04.json, risorse/persone/uomo05.json, risorse/persone/uomo06.json, risorse/persone/donna01.json, risorse/persone/donna02.json, risorse/persone/donna03.json, risorse/persone/donna04.json, risorse/persone/donna05.json, risorse/persone/donna06.json, risorse/persone/eroe-u1.json, risorse/persone/eroe-u2.json, risorse/persone/eroe-u3.json, risorse/persone/eroe-u4.json, risorse/persone/eroe-d1.json, risorse/persone/eroe-d2.json, risorse/persone/eroe-d3.json, risorse/persone/eroe-d4.json, risorse/persone/ruolo-carabiniere.json, risorse/persone/ruolo-carabiniera.json, risorse/persone/ruolo-barista.json, risorse/persone/ruolo-chef.json, risorse/persone/ruolo-orafo.json, risorse/persone/ruolo-ottica.json, risorse/persone/ruolo-ricambista.json, risorse/persone/ruolo-padellista.json, risorse/persone/ruolo-padellista_donna.json, risorse/persone/ruolo-nonna.json, risorse/persone/antonio.json, risorse/persone/nico.json, risorse/persone/enrico.json"
+  "file": "risorse/persone/uomo01.json, risorse/persone/uomo02.json, risorse/persone/uomo03.json, risorse/persone/uomo04.json, risorse/persone/uomo05.json, risorse/persone/uomo06.json, risorse/persone/donna01.json, risorse/persone/donna02.json, risorse/persone/donna03.json, risorse/persone/donna04.json, risorse/persone/donna05.json, risorse/persone/donna06.json, risorse/persone/eroe-u1.json, risorse/persone/eroe-u2.json, risorse/persone/eroe-u3.json, risorse/persone/eroe-u4.json, risorse/persone/eroe-d1.json, risorse/persone/eroe-d2.json, risorse/persone/eroe-d3.json, risorse/persone/eroe-d4.json, risorse/persone/ruolo-carabiniere.json, risorse/persone/ruolo-carabiniera.json, risorse/persone/ruolo-barista.json, risorse/persone/ruolo-chef.json, risorse/persone/ruolo-orafo.json, risorse/persone/ruolo-ottica.json, risorse/persone/ruolo-ricambista.json, risorse/persone/ruolo-padellista.json, risorse/persone/ruolo-padellista_donna.json, risorse/persone/ruolo-nonna.json, risorse/persone/antonio.json, risorse/persone/nico.json, risorse/persone/enrico.json, risorse/persone/mariangela.json"
  },
  {
   "nome": "frankyaye_glasses_library_male",
@@ -205,7 +213,7 @@
   "licenza": "CC0",
   "url": "http://www.makehumancommunity.org",
   "modifiche": "ricolorato, ridotto, unito all'atlante della persona",
-  "file": "risorse/persone/uomo01.json, risorse/persone/uomo02.json, risorse/persone/uomo03.json, risorse/persone/uomo04.json, risorse/persone/uomo05.json, risorse/persone/uomo06.json, risorse/persone/donna01.json, risorse/persone/donna02.json, risorse/persone/donna03.json, risorse/persone/donna04.json, risorse/persone/donna05.json, risorse/persone/donna06.json, risorse/persone/eroe-u1.json, risorse/persone/eroe-u2.json, risorse/persone/eroe-u3.json, risorse/persone/eroe-u4.json, risorse/persone/eroe-d1.json, risorse/persone/eroe-d2.json, risorse/persone/eroe-d3.json, risorse/persone/eroe-d4.json, risorse/persone/ruolo-carabiniere.json, risorse/persone/ruolo-carabiniera.json, risorse/persone/ruolo-barista.json, risorse/persone/ruolo-chef.json, risorse/persone/ruolo-orafo.json, risorse/persone/ruolo-ottica.json, risorse/persone/ruolo-ricambista.json, risorse/persone/ruolo-padellista.json, risorse/persone/ruolo-padellista_donna.json, risorse/persone/ruolo-nonna.json, risorse/persone/antonio.json, risorse/persone/nico.json, risorse/persone/enrico.json"
+  "file": "risorse/persone/uomo01.json, risorse/persone/uomo02.json, risorse/persone/uomo03.json, risorse/persone/uomo04.json, risorse/persone/uomo05.json, risorse/persone/uomo06.json, risorse/persone/donna01.json, risorse/persone/donna02.json, risorse/persone/donna03.json, risorse/persone/donna04.json, risorse/persone/donna05.json, risorse/persone/donna06.json, risorse/persone/eroe-u1.json, risorse/persone/eroe-u2.json, risorse/persone/eroe-u3.json, risorse/persone/eroe-u4.json, risorse/persone/eroe-d1.json, risorse/persone/eroe-d2.json, risorse/persone/eroe-d3.json, risorse/persone/eroe-d4.json, risorse/persone/ruolo-carabiniere.json, risorse/persone/ruolo-carabiniera.json, risorse/persone/ruolo-barista.json, risorse/persone/ruolo-chef.json, risorse/persone/ruolo-orafo.json, risorse/persone/ruolo-ottica.json, risorse/persone/ruolo-ricambista.json, risorse/persone/ruolo-padellista.json, risorse/persone/ruolo-padellista_donna.json, risorse/persone/ruolo-nonna.json, risorse/persone/antonio.json, risorse/persone/nico.json, risorse/persone/enrico.json, risorse/persone/mariangela.json"
  },
  {
   "nome": "male_casualsuit01",
@@ -437,7 +445,7 @@
   "licenza": "CC0",
   "url": "http://www.makehumancommunity.org/node/3330",
   "modifiche": "ricolorato, ridotto, unito all'atlante della persona",
-  "file": "risorse/persone/ruolo-ottica.json"
+  "file": "risorse/persone/ruolo-ottica.json, risorse/persone/mariangela.json"
  },
  {
   "nome": "toigo_ankle_boots_female",
@@ -445,7 +453,7 @@
   "licenza": "CC0",
   "url": "http://www.makehumancommunity.org/node/1738",
   "modifiche": "ricolorato, ridotto, unito all'atlante della persona",
-  "file": "risorse/persone/eroe-d4.json"
+  "file": "risorse/persone/eroe-d4.json, risorse/persone/mariangela.json"
  },
  {
   "nome": "toigo_ballet_flats",
@@ -485,7 +493,7 @@
   "licenza": "CC0",
   "url": "http://www.makehumancommunity.org/node/1739",
   "modifiche": "ricolorato, ridotto, unito all'atlante della persona",
-  "file": "risorse/persone/ruolo-carabiniera.json"
+  "file": "risorse/persone/ruolo-carabiniera.json, risorse/persone/mariangela.json"
  },
  {
   "nome": "toigo_fisherman_sweater",
@@ -557,7 +565,7 @@
   "licenza": "CC0",
   "url": "http://www.makehumancommunity.org",
   "modifiche": "ricolorato, ridotto, unito all'atlante della persona",
-  "file": "risorse/persone/donna02.json, risorse/persone/eroe-d1.json, risorse/persone/ruolo-ottica.json"
+  "file": "risorse/persone/donna02.json, risorse/persone/eroe-d1.json, risorse/persone/ruolo-ottica.json, risorse/persone/mariangela.json"
  },
  {
   "nome": "young_caucasian_female2",

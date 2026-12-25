@@ -1,4 +1,5 @@
 // Il guardrail: dalla rotonda della statale giu' verso la Masseria Sacramento e lungo le strade li' attorno (visto dal titolare). Segue il bordo vero dell'asfalto e lascia aperti incroci, strade bianche, passaggi pedonali e ingressi delle case.
+import { sgombro } from './veri/indice.js';
 const ROTONDA = [188, 1851], NATURA = new Set(['natura', 'orto', 'prato', 'campo']), PASSO = 4, VARCO = 168; // ogni VARCO metri c'e' un'apertura: chi finisce dall'altra parte rientra
 const vicinoRotonda = (A, R) => [A.p[0], A.p.at(-1)].some(([x, z]) => Math.hypot(x - ROTONDA[0], z - ROTONDA[1]) < R);
 /** le strade col guardrail: la statale dal ponte fino oltre il bivio della Masseria, e quelle che partono dalla rotonda */
@@ -7,7 +8,7 @@ export const colGuardrail = A => !A.ponte && A.l > 9 && (A.k === 'statale' ? vic
 export function guardrail(T, rete, metti) {
   const o = {}, bianche = rete.bianche || []; let n = 0; const messi = [], doppio = (x, z, i) => messi.some(q => q[2] !== i && Math.abs(q[0] - x) < 2.6 && Math.abs(q[1] - z) < 2.6);
   const daSegmento = (x, z, p, max) => { for (let i = 1; i < p.length; i++) { const [ax, az] = p[i - 1], dx = p[i][0] - ax, dz = p[i][1] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(ax + dx * t - x, az + dz * t - z) < max) return true; } return false; };
-  const buono = (x, z, A) => Math.hypot(x - ROTONDA[0], z - ROTONDA[1]) > 46 /* non nell'aiuola in mezzo */ && NATURA.has(T.tipo(x, z)) && !rete.archi.some(B => B !== A && Math.abs(B.p[0][0] - x) < B.l + 9 && Math.abs(B.p[0][1] - z) < B.l + 9 && daSegmento(x, z, B.p, B.c / 2 + .45)) && !bianche.some(p => daSegmento(x, z, p, 5)) && !rete.zebre.some(q => Math.hypot((q[0] + q[2]) / 2 - x, (q[1] + q[3]) / 2 - z) < q[5] / 2 + 2);
+  const buono = (x, z, A) => !sgombro('guardrail', x, z) && Math.hypot(x - ROTONDA[0], z - ROTONDA[1]) > 46 /* non nell'aiuola in mezzo */ && NATURA.has(T.tipo(x, z)) && !rete.archi.some(B => B !== A && Math.abs(B.p[0][0] - x) < B.l + 9 && Math.abs(B.p[0][1] - z) < B.l + 9 && daSegmento(x, z, B.p, B.c / 2 + .45)) && !bianche.some(p => daSegmento(x, z, p, 5)) && !rete.zebre.some(q => Math.hypot((q[0] + q[2]) / 2 - x, (q[1] + q[3]) / 2 - z) < q[5] / 2 + 2);
   for (const A of rete.archi) { if (!colGuardrail(A)) continue; const N = Math.max(2, Math.round(A.l / PASSO));
     for (const l of [1, -1]) {
       // quanto sta fuori l'asfalto vero dal bordo della carta, punto per punto; poi si liscia, cosi' la fila non fa scalini

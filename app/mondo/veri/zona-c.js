@@ -16,6 +16,10 @@ export default {
   // --- la piazza della locomotiva e il parco, dalle foto dell'utente: da nord a sud passeggio chiaro, gradino, cubetti grigi, cordolo chiaro, pista ocra, prato col vialetto a curve
   suoli: [
     { tipo: 'lastre', tinta: '#efebe2', su: ['piazza'], p: [[-207, -234], [-28, -234], [-28, -204], [-207, -204]] },
+    // Via Roma davanti al Mixo' e' asfaltata, col marciapiede di mattoncini rossastri; la salita sotto l'arco dell'orologio e' di pietra chiara
+    { base: 'asfalto', p: [[-216.6, -235.6], [-214, -235.1], [-207.5, -235.2], [-194.6, -235], [-170.8, -234.1], [-158.4, -234.2], [-158.4, -227.2], [-170.8, -227.1], [-194.6, -228.1], [-207.4, -228.3], [-210, -226.5], [-217, -226.5]] },
+    { tipo: 'masselli', tinta: '#d9a08c', su: ['marciapiede'], p: [[-192.4, -238.6], [-172.6, -238.6], [-172.6, -234], [-192.4, -234.6]] },
+    { base: 'basole', p: [[-212.4, -371.7], [-209.2, -371.7], [-209.2, -365], [-212.4, -365]] },
     { tipo: 'cubetti', tinta: '#dcdbd8', su: ['piazza'], p: [[-203, -218.6], [-28, -222], [-28, -210.4], [-203, -207]] },
     { tipo: 'masselli', tinta: '#f2c684', su: ['vialetto'], p: [[-206, -208], [78, -213], [78, -206], [-206, -200.8]] },
     { base: 'prato', tipo: 'prato', p: [[-207, -202.2], [-161, -202.6], [-161, -186.2], [-207, -181]] },
@@ -37,7 +41,7 @@ export default {
     ['cestino', -178, -219, 0], ['cestino', -143, -219.8, 0], ['cestino', -80, -221, 0], ['cestino', -40, -221.8, 0],
     ['fontanella', -118, -214.6, 0], ['bacheca', -168, -229.2, 180], ['edicola', -140, -226, 180], ['altalena', -106, -190.5, 0], ['scivolo', -100, -193, 90],
   ],
-  alberi: [
+  alberi: [['ulivo_antico', -198.2, -198.5, 1], 
     // alberelli tondi: lungo la strada, e in fila fra la pista e il prato
     ['fila', 'palla', -196, -226, -136, -227, 7, 1], ['fila', 'palla', -84, -227.6, -34, -228.2, 6, 1],
     ['fila', 'arancio', -170, -200.6, -44, -203, 17, 1.05], ['fila', 'palla', -156, -196.6, -52, -199, 9, .8],
