@@ -4,6 +4,7 @@
 import { ATTIVITA } from './attivita-dati.js';
 const VS = ['porta_vetri', .95, 0, '#2b2d30'], VP = ['porta_vetri', 1, 0, '#2b2d30']; // vetri della Strega
 export const FACCIATE = {
+  'SALA GIOCHI': { f: '#1b1f45', k: '#ffd84a', entrata: [['porta_vetri', 1.15, 0, '#17181a'], ['porta_vetri', 1.15, 0, '#17181a'], ['porta_vetri', 1.15, 0, '#17181a']], vicini: .06, tenda: 0 },
   'LA STREGA': { f: '#e3e1db', k: '#5a5350', c: 'grazie', entrata: [...Array(3).fill(VS), VP, VP, VS, VS, [null, .45], VS, ['porta_vetri', .8, 0, '#2b2d30'], ['porta_vetri', .8, 0, '#2b2d30'], VS, VS], vicini: .05, telaio: '#2b2d30', montanti: .15, targa: { x: -2, y: 3.02, l: 2.9, h: .58 }, seconda: { t: 'RISTORANTE', f: '#e3e1db', k: '#5a5350', x: -2, y: 2.78, l: 1.4, h: .2 }, parete: { tinta: '#f1f0ec', muro: 'intonaco', zoccolo: 0 }, tenda: 0, luci: 0 }, // vetrata di dodici metri in fondo alla terrazza (zona-v.js)
   'FARMACIA LOPERFIDO': { f: '#ffffff', k: '#0b7a3e', c: 'dritto', targa: { x: 0, y: 2.72, l: 3.1, h: .46 }, entrata: [['porta_vetri', 1, 0, '#24352e'], ['porta_vetri', 1, 0, '#24352e']], vicini: .05, tenda: 0 },
   'DIPAR': { f: '#f6f5f1', k: '#23262b', c: 'dritto', entrata: [['porta_vetri', 1.1, 0, '#c9ced2'], ['porta_vetri', 1.1, 0, '#c9ced2'], ['porta_vetri', 1.1, 0, '#c9ced2']], vicini: .06, targa: { x: 0, y: 2.7, l: 3.4, h: .5 }, tenda: 0, luci: 0 }, // nome dal titolare del gioco: mancano ancora foto e colori veri
