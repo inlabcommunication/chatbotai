@@ -1,5 +1,6 @@
 // Chi manda avanti la storia: un capitolo alla volta, gioco libero sempre possibile, punti di controllo, telefonate, premi. La trama sta in capitoli.js.
-import { CAPITOLI, EXTRA } from './capitoli.js'; import { Annullata, Fallita, Regia } from './regia.js'; import { creaSegnali } from './segnali.js'; import { leggi } from './salvataggio.js'; import { parla, scegli, testo, alBuio } from './aiuti.js'; import { inviti } from './inviti.js'; import { posto, puntoLibero, strada } from './luoghi.js';
+import { CAPITOLI, EXTRA as SFIDE } from './capitoli.js'; import { GENTE } from './missioni-gente.js'; import { creaIncarichi } from './incarichi.js'; import { Annullata, Fallita, Regia } from './regia.js'; import { creaSegnali } from './segnali.js'; import { leggi } from './salvataggio.js'; import { parla, scegli, testo, alBuio } from './aiuti.js'; import { inviti } from './inviti.js'; import { posto, puntoLibero, strada } from './luoghi.js';
+/** tutto quello che sta fuori dalla storia: le sfide (capitoli.js) e i favori della gente (missioni-gente.js) */ const EXTRA = { ...SFIDE, ...GENTE };
 export async function creaMissioni(G) {
   const s = () => G.stato, I = inviti(G), resti = []; let S = null, attesa = null, corre = 0, tResti = 0, inChiamata = false;
   const M = { G, CAPITOLI, segnali: creaSegnali(G), prova: null, attori: new Set(), passo: 0, titolo: '', obiettivo: '', fallita: false, attiva: false };
@@ -27,11 +28,11 @@ export async function creaMissioni(G) {
   // ---------- capitoli
   /** aspetta, col tempo del gioco, che ci sia calma (niente botte, attivita, k.o.) */
   const calma = t => new Promise(ok => { attesa = { t, ok }; }), libero = () => { const P = G.giocatore; return !P.ko && !P.bloccato && (P.stato === 'piedi' || P.stato === 'auto') && !P.guardia && !(G.forze?.livello > 0) && !G.attivita?.incorso && !G.interni?.dentro && !G.telefono?.aperto; };
-  /** le sfide fuori trama: pronte dal loro livello, finche' non si vincono */ M.sfida = id => { const C = EXTRA[id]; return C && !M.libero() && !s().memoria?.[id] && (G.vita?.livelloTotale?.() || 1) >= C.livello ? { id, titolo: C.titolo, sotto: C.sotto } : null; };
-  M.avviaSfida = async id => { if (!M.sfida(id) || S?.cap === id) return false; M.ferma(); const giro = ++corre; (s().memoria ||= {})['chiamata_' + id] = true; await telefona(id); if (giro === corre) gioca(id, 0, giro); return true; };
+  /** le sfide fuori trama: pronte dal loro livello, finche' non si vincono */ M.sfida = id => { const C = EXTRA[id]; return C && !M.libero() && !s().memoria?.[id] && (C.dopo === undefined ? (G.vita?.livelloTotale?.() || 1) >= C.livello : (s().missione || 0) >= C.dopo) ? { id, titolo: C.titolo, sotto: C.sotto } : null; };
+  M.avviaSfida = async (id, subito = false) => { if (!M.sfida(id) || S?.cap === id) return false; M.ferma(); const giro = ++corre; (s().memoria ||= {})['chiamata_' + id] = true; if (!subito) await telefona(id); if (giro === corre) gioca(id, 0, giro); return true; };
   const premio = async (n, C, primo) => { const p = primo ? C.premio : Math.round(C.premio / 3); G.paga(p, C.titolo); G.vita?.xp?.(primo ? 100 : 25, C.titolo); G.bus.di('missione', { fase: 'riuscita', nome: C.titolo, premio: p }); G.suono?.suona?.('missione'); };
   async function gioca(n, tappa, giro) {
-    const C = CAPITOLI[n] || EXTRA[n], extra = !!EXTRA[n], storia = !extra && n === (s().missione || 0), R = S = new Regia(M, n); M.titolo = C.titolo; M.attiva = true; let falliti = 0;
+    const C = CAPITOLI[n] || EXTRA[n], extra = !!EXTRA[n], storia = !extra && n === (s().missione || 0), R = S = new Regia(M, n); if (M.passaggio) { /* chi l'ha chiesta in strada resta lui, non ne nasce un altro */ R.attori.set(M.passaggio.nome, M.passaggio.a); M.passaggio = null; } M.titolo = C.titolo; M.attiva = true; let falliti = 0;
     try {
       G.bus.di('missione', { fase: 'inizio', nome: C.titolo, sotto: tappa ? 'Si riprende da dove eri' : C.sotto, capitolo: extra ? 0 : n + 1 });
       for (let i = tappa; i < C.tappe.length; i++) {
@@ -43,7 +44,7 @@ export async function creaMissioni(G) {
         }
         R.pulisci();
       }
-      M.scopo(null); R.chiudi(); S = null; M.attiva = false; await premio(n, C, storia || extra); if (extra) { G.bus.di('missioneFinita', { id: n }); prossimo(60); } if (storia) { s().missione = n + 1; s().tappa = 0; G.bus.di('capitolo', { fatto: n }); G.bus.di('missioneFinita', { id: n }); if (n + 1 >= CAPITOLI.length) G.bus.di('notifica', { titolo: 'Fine della storia', testo: 'Il paese è tuo: lavoretti, gare e serate non finiscono mai.', icona: 'stella', tempo: 9 }); else { ponte(n + 1); prossimo(M.ponte === 'casa' ? 60 : 12); } }
+      M.scopo(null); R.chiudi(); S = null; M.attiva = false; await premio(n, C, storia || extra); if (extra) { if (GENTE[n]) (s().memoria ||= {})[n] = true; G.bus.di('missioneFinita', { id: n }); prossimo(60); } if (storia) { s().missione = n + 1; s().tappa = 0; G.bus.di('capitolo', { fatto: n }); G.bus.di('missioneFinita', { id: n }); if (n + 1 >= CAPITOLI.length) G.bus.di('notifica', { titolo: 'Fine della storia', testo: 'Il paese è tuo: lavoretti, gare e serate non finiscono mai.', icona: 'stella', tempo: 9 }); else { ponte(n + 1); prossimo(M.ponte === 'casa' ? 60 : 12); } }
     } catch (e) { if (!(e instanceof Annullata)) { console.error('storia', C.titolo, M.passo, e); (M.guasti ||= []).push(`${n + 1}.${M.passo + 1}: ${e.message}`); } R.chiudi(); if (S === R) { S = null; M.attiva = false; M.scopo(null); if (!(e instanceof Annullata)) prossimo(60); } }
   }
   /** fra un capitolo e l'altro non si resta mai senza sapere che cosa fare: dopo il primo c'e' casa da scoprire, negli altri si dice che Nico sta per chiamare */
@@ -63,16 +64,16 @@ export async function creaMissioni(G) {
   /** solo provando dal menu nascosto: si passa al pezzo dopo della missione */ M.salta = () => { if (!S || !s().provino) return false; M.saltaPezzo = true; S.fallisci('Si salta'); return true; };
   M.riprova = () => { if (!S) return M.avvia(); S.fallisci('Si riprova'); return true; };
   // ---------- inizio partita
-  M.inizia = ({ modo } = {}) => { M.ferma(); const X = s(); if (modo !== 'riprendi') X.ospite = modo === 'ospite'; if (modo === 'nuova' || modo === 'ospite') { X.missione = 0; X.tappa = 0; X.amica = null; X.memoria = {}; } else if (X.missione === undefined) Object.assign(X, leggi() || {}); X.missione ||= 0; X.tappa ||= 0; X.memoria ||= {}; X.look ||= {}; const giro = ++corre; if (M.libero()) { G.bus.di('notifica', { titolo: 'Giro libero', testo: 'Il paese è tutto tuo: cammina, guida, entra nei negozi. Se vuoi guadagnare, parla con chi ci lavora.', icona: 'mappa', tempo: 7 }); return; } if (!X.missione && !X.tappa) calma(M.prova ? .1 : 1).then(() => giro === corre && gioca(0, 0, giro)); else { ponte(X.missione, true);  prossimo(X.tappa ? 4 : 10); } };
+  M.inizia = ({ modo } = {}) => { M.ferma(); const X = s(); if (modo !== 'riprendi') X.ospite = modo === 'ospite'; if (modo === 'nuova' || modo === 'ospite') { X.missione = 0; X.tappa = 0; X.amica = null; X.memoria = {}; } else if (X.missione === undefined) Object.assign(X, leggi() || {}); X.missione ||= 0; X.tappa ||= 0; X.memoria ||= {}; X.look ||= {}; const giro = ++corre; if (M.libero()) { G.bus.di('notifica', { titolo: 'Giro libero', testo: 'Il paese è tutto tuo: cammina, guida, entra nei negozi. Se vuoi guadagnare, parla con chi ci lavora.', icona: 'mappa', tempo: 7 }); return; } if (!X.missione && !X.tappa) calma(M.prova ? .1 : 1).then(() => giro === corre && gioca(0, 0, giro)); else if (X.provaExtra || X.provino && !CAPITOLI[X.missione]) /* scelta dal menu delle prove: si comincia subito, senza aspettare la telefonata */ calma(M.prova ? .1 : 1).then(() => giro === corre && M.avviaSfida(X.provaExtra || 'toro', true)); else { ponte(X.missione, true); prossimo(X.provino ? 2 : X.tappa ? 4 : 10); } };
   /** svegliati a casa: Nico chiama subito */ const sveglia = () => { if (M.ponte === 'casa') { ponte(s().missione, true); if (attesa) attesa.t = Math.min(attesa.t, 5); } };
   const su = [G.bus.su('esperienza', () => { if (!S && !attesa && M.sfida('toro') && !s().memoria?.chiamata_toro) prossimo(8); }), G.bus.su('sveglia', sveglia), G.bus.su('inizia', d => M.inizia(d || {})), G.bus.su('ko', () => S && S.fallisci('Sei finit{o|a} a terra'.replace('{o|a}', testo(G, '{o|a}')))), G.bus.su('arrestato', () => S && S.fallisci('Ti hanno arrestat' + testo(G, '{o|a}')))];
   /** se salendo o scendendo da un'auto l'animazione viene interrotta, il giocatore resterebbe bloccato: dopo 9 secondi torna in piedi li accanto */
   let tFermo = 0; const sblocca = dt => { const P = G.giocatore; if (!/^(entra2?|ruba|esce)$/.test(P.stato)) { tFermo = 0; return; } if ((tFermo += dt) < 9) return; tFermo = 0; console.warn('sbloccato', P.stato, P.persona.azione?.nome, P.legato?.v?.danni); (M.sbloccati ||= []).push(P.stato); const v = P.legato?.v; if (v && v.occupante === P) v.occupante = null; P.legato = P.fila = P.scende = null; P.stato = 'piedi'; P.persona.smetti(.1); const q = puntoLibero(G, P.pos.x, P.pos.z) || P.pos; P.metti(q.x, q.z, P.r); };
   M.aggiorna = dt => {
-    sblocca(dt);
+    sblocca(dt); M.incarichi.aggiorna(dt);
     if (attesa && libero() && (attesa.t -= dt) <= 0) { const a = attesa; attesa = null; a.ok(); }
     if (S) { for (const a of S.attori.values()) M.attori.add(a); S.aggiorna(dt); } for (const r of resti) if (r.a) { r.t += dt; r.a.aggiorna(dt, false); if (r.t > 6 && r.a.stato === 'fermo' && !r.a.ko && !r.a.auto && !r.a.legato && r.via !== true) { r.via = true; const n = G.rete.nodi[Math.floor(r.t * 977 + resti.length * 31) % G.rete.nodi.length]; if (n && Math.hypot(n.x - r.a.pos.x, n.z - r.a.pos.z) < 900) r.a.vai({ x: n.x, z: n.z }, { passo: 1.5 }); } }
     M.segnali.aggiorna(dt); if ((tResti -= dt) < 0) { tResti = 1; sgombra(); }
   };
-  M.via = () => { M.ferma(); sgombra(true); su.forEach(f => f()); M.segnali.via(); g.bersaglio = vB; g.colpo = vC; }; return M;
+  M.incarichi = creaIncarichi(G, M); M.via = () => { M.ferma(); M.incarichi.via(); sgombra(true); su.forEach(f => f()); M.segnali.via(); g.bersaglio = vB; g.colpo = vC; }; return M;
 }

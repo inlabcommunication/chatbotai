@@ -1,11 +1,8 @@
-// La rotonda della statale, prima di Sacramento: cordolo bianco e nero attorno all'aiuola, frecce che dicono da che parte si gira davanti a ogni ingresso, cartelli di precedenza e di rotatoria. Cosi' si capisce da lontano, anche arrivando forte.
+// La rotonda della statale, prima di Sacramento: cordolo bianco e nero attorno all'aiuola, cosi' si capisce da lontano anche arrivando forte. Cartelli e frecce sono in veri/zona-m.js, alberi in veri/zona-ro.js.
 import * as THREE from 'three';
 const C = [189.5, 1851], NATURA = new Set(['natura', 'orto', 'prato', 'campo']), PI = Math.PI;
-/** da dove si arriva: [punto sulla strada una quindicina di metri prima, direzione di marcia, mezza larghezza della strada] */
-export const INGRESSI = [[209.6, 1776, -.1, 1, 5.6], [251, 1868, -.9, -.43, 5], [124, 1837, .84, .54, 5], [210, 1915, 0, -1, 4]];
-const tela = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 /** aggiunge tutto a radice; torna {g, bordo(angolo) = raggio dell'aiuola} */
-export function creaRotonda(T, radice, urti) {
+export function creaRotonda(T, radice) {
   const g = new THREE.Group(), N = 180; g.name = 'rotonda';
   // il bordo vero dell'aiuola, cercato nel suolo e lisciato
   let R = Array.from({ length: N }, (_, i) => { const a = i / N * PI * 2; let r = 30; while (r < 60 && NATURA.has(T.tipo(C[0] + Math.sin(a) * r, C[1] + Math.cos(a) * r))) r += .2; return r; }); for (let q = 0; q < 4; q++) R = R.map((r, i) => (R[(i + N - 1) % N] + r * 2 + R[(i + 1) % N]) / 4);
@@ -14,19 +11,5 @@ export function creaRotonda(T, radice, urti) {
   const P = [], K = [], I = [], M = 360, bianco = [.86, .85, .82], nero = [.07, .07, .075]; for (let i = 0; i < M; i++) { const a0 = i / M * PI * 2, a1 = (i + 1) / M * PI * 2, c = Math.floor(i / 2) % 2 ? nero : bianco, q = [[a0, .05, -.1], [a0, .02, .17], [a0, -.42, .17], [a0, -.46, -.1], [a1, .05, -.1], [a1, .02, .17], [a1, -.42, .17], [a1, -.46, -.1]].map(([a, d, h]) => { const [x, y, z] = punto(a, bordo(a) + d); return [x, y + h, z]; }), b = P.length / 3; for (const v of q) { P.push(...v); K.push(...c); } for (const [u, w] of [[0, 4], [1, 5], [2, 6]]) I.push(b + u, b + w, b + u + 1, b + w, b + w + 1, b + u + 1); }
   const mesh = (geo, mat, x = 0, y = 0, z = 0, r = 0, p = g) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.rotation.y = r; o.castShadow = o.receiveShadow = true; p.add(o); return o; }, mt = o => new THREE.MeshStandardMaterial({ roughness: .7, ...o });
   { const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); ge.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); ge.setIndex(I); const n = ge.toNonIndexed(); n.computeVertexNormals(); ge.dispose(); mesh(n, mt({ vertexColors: true, roughness: .85, side: THREE.DoubleSide })).castShadow = false; }
-  // tabelloni con le frecce verso destra, davanti a chi arriva
-  const palo = mt({ color: '#8b9094', metalness: .6, roughness: .45 }), dietro = mt({ color: '#7c8186', metalness: .4, roughness: .6 }), luce = t => mt({ map: t, emissiveMap: t, emissive: '#ffffff', emissiveIntensity: .12, roughness: .5 }) /* pellicola che riflette: si legge anche di notte */;
-  const frecce = luce(tela(1024, 256, (k, w, h) => { k.fillStyle = '#0c0c0e'; k.fillRect(0, 0, w, h); k.fillStyle = '#ffffff'; for (let i = 0; i < 4; i++) { const x = 34 + i * 252; k.beginPath(); k.moveTo(x, 18); k.lineTo(x + 96, 18); k.lineTo(x + 200, h / 2); k.lineTo(x + 96, h - 18); k.lineTo(x, h - 18); k.lineTo(x + 104, h / 2); k.closePath(); k.fill(); } }));
-  const cerchio = luce(tela(256, 256, (k, w) => { k.fillStyle = '#ffffff'; k.beginPath(); k.arc(128, 128, 128, 0, 7); k.fill(); k.fillStyle = '#1550a8'; k.beginPath(); k.arc(128, 128, 118, 0, 7); k.fill(); k.strokeStyle = k.fillStyle = '#ffffff'; k.lineWidth = 19; for (let i = 0; i < 3; i++) { const a = i * PI * 2 / 3 - PI / 2; k.beginPath(); k.arc(128, 128, 62, a + .5, a + 1.75); k.stroke(); k.save(); k.translate(128 + Math.cos(a + .42) * 62, 128 + Math.sin(a + .42) * 62); k.rotate(a + .42); k.beginPath(); k.moveTo(-30, 8); k.lineTo(30, 8); k.lineTo(0, -34); k.closePath(); k.fill(); k.restore(); } }));
-  const dare = luce(tela(256, 226, (k, w, h) => { k.fillStyle = '#c4161c'; k.beginPath(); k.moveTo(0, 0); k.lineTo(w, 0); k.lineTo(w / 2, h); k.closePath(); k.fill(); k.fillStyle = '#ffffff'; k.beginPath(); k.moveTo(46, 27); k.lineTo(w - 46, 27); k.lineTo(w / 2, h - 54); k.closePath(); k.fill(); }));
-  const gPalo = new THREE.CylinderGeometry(.04, .04, 1, 10), gTab = new THREE.BoxGeometry(6.2, 1.55, .05), gFr = new THREE.PlaneGeometry(6.1, 1.46), gDisco = new THREE.CircleGeometry(.36, 32), gTri = new THREE.BufferGeometry(); gTri.setAttribute('position', new THREE.Float32BufferAttribute([-.48, .42, 0, 0, -.42, 0, .48, .42, 0], 3)); gTri.setAttribute('uv', new THREE.Float32BufferAttribute([0, 1, .5, 0, 1, 1], 2)); gTri.computeVertexNormals();
-  const asta = (p, x, h) => { const o = mesh(gPalo, palo, x, h / 2 - .15, 0, 0, p); o.scale.y = h + .3; }, solido = (x, y, z, r, a, y1) => urti?.metti({ k: 'b', x, z, ux: Math.cos(r), uz: -Math.sin(r), a, b: .08, y0: y - .2, y1: y + y1 }, 'rotonda');
-  for (const [x, z, dx, dz, m] of INGRESSI) {
-    const l = Math.hypot(dx, dz), ux = dx / l, uz = dz / l; // dove chi tira dritto finirebbe nell'aiuola
-    let q = 0; const f = () => { const X = x + ux * q - C[0], Z = z + uz * q - C[1]; return Math.hypot(X, Z) - bordo(Math.atan2(X, Z)); }; while (q < 90 && f() > -2.4) q += .25;
-    const [tx, tz] = [x + ux * q, z + uz * q], ty = T.suolo(tx, tz), r = Math.atan2(-ux, -uz), t = new THREE.Group(); t.position.set(tx, ty, tz); t.rotation.y = r; g.add(t); asta(t, -2.4, 2.3); asta(t, 2.4, 2.3); mesh(gTab, dietro, 0, 1.6, .06, 0, t); mesh(gFr, frecce, 0, 1.6, .09, 0, t).castShadow = false; solido(tx, ty, tz, r, 3.1, 2.4);
-    // a destra di chi arriva, fuori dall'asfalto: rotatoria e dare precedenza
-    let w = m; while (w < 13 && !NATURA.has(T.tipo(x - uz * w, z + ux * w))) w += .3; w += 1.3; const sx = x - uz * w, sz = z + ux * w, sy = T.suolo(sx, sz); if (!NATURA.has(T.tipo(sx, sz))) continue; const s = new THREE.Group(); s.position.set(sx, sy, sz); s.rotation.y = r; g.add(s); asta(s, 0, 3.1); mesh(gDisco, cerchio, 0, 2.72, .05, 0, s); mesh(gTri, dare, 0, 1.86, .05, 0, s); const b = mesh(gDisco, dietro, 0, 2.72, .03, PI, s); b.castShadow = false; solido(sx, sy, sz, r, .08, 3);
-  }
   g.traverse(o => { if (o.isMesh) { o.updateMatrixWorld(true); o.matrixAutoUpdate = false; } }); radice.add(g); return { g, bordo };
 }

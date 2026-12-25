@@ -38,6 +38,11 @@ for a in vie:
     c=a['classe']=classe(a); g=a['l'].buffer(a['c']/2,cap_style='flat',join_style='round',quad_segs=3); e=a['l'].coords
     g=uni(uni(g,Point(e[0]).buffer(a['c']/2,quad_segs=3)),Point(e[-1]).buffer(a['c']/2,quad_segs=3)); forma.setdefault(c,[]).append(g)
 F={k:unary_union(v) for k,v in forma.items()}
+# case tolte fuori paese (dove c'e' il distributore nuovo): il terreno torna intero, senza buchi
+import subprocess,json,os
+_SJ=json.loads(subprocess.run(['node',os.path.join(os.path.dirname(os.path.abspath(__file__)),'schede_json.mjs')],capture_output=True,text=True,check=True).stdout); _PC={c['id']:c['p'] for c in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'pianta.json')))['case']}
+_VT=[Polygon(_PC[i]).buffer(0) for i in _SJ['tolte'] if i in _PC and _PC[i][0][1]>1230]
+if _VT: _VT=unary_union(_VT).buffer(1); BU=pr(unary_union([p for p in pezzi(BU) if p.intersection(_VT).area<.5*p.area]))
 # raccordo gli angoli degli incroci e tolgo le case
 def raccorda(g,r): return g.buffer(r,quad_segs=3).buffer(-r,quad_segs=3)
 guid=unary_union([F.get('asfalto'),F.get('basole')]); lim=BU.buffer(.35,join_style='mitre')

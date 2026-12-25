@@ -35,6 +35,7 @@ export default {
     883: casa(2, { fori: [['pf_persiane', 1.4, 0, { l: 1.3, tinta: '#a4452f' }], ['portone_ferro', 4.6, 0, { l: 1, h: 2.2, tinta: '#8d5a44' }], ['porta_pannelli', 3, 0, { tinta: '#8d4a34' }], pf([1.6, 4], 1)], balconi: [bal(.2, 5.4, 1, { ring: 'dritta', d: 1.25, mensole: false })], pezzi: [['condizionatore', 3, 2.75, {}]] }, { tinta: '#f3e3b8', persiana: '#a4452f', ringhiera: '#a9b8bf' }),
     903: casa(3, { fori: [['porta_vetri', 1.6, 0, { tinta: '#e9e6de' }], ['fin_persiane', 4, 0, { tinta: '#e6e2d8' }], ['porta_pannelli', 6, 0, {}], pf([2, 5], 1)], balconi: [bal(1.2, 2.8, 1, { d: .85 }), bal(4.2, 5.8, 1, { d: .85 })] }, { ringhiera: '#9fb2ba' }),
     907: casa(4, { fori: [['fin_nastro', 1.4, 0, { l: .8, h: .6, dy: 2 }], ['porta_pannelli', 3.6, 0, {}], ARCO(6, '#d9d2c0', { l: 1.1 }), pf([2, 5.6], 1)], balconi: [bal(.6, 7, 1, { ring: 'dritta', d: 1.1 })] }, { persiana: '#8a5a44', ringhiera: '#8fa0a4' }),
+    881: casa(3, { fori: [ARCO(.95, '#8a4a34', { l: 1.15 })] }),
     892: casa(2, { fori: [['fin_nastro', 1.4, 0, { l: .8, h: .6, dy: 2 }], ['porta_vetri', 3.4, 0, { tinta: '#cfcabc' }], ['finestrino', 5.2, 0, {}], pf(3.2, 1)], balconi: [bal(1.8, 4.6, 1, { ring: 'dritta', d: 1 })] }, { tinta: '#d3d5dc', persiana: '#9fa3a8', ringhiera: '#b9c2c6', zoccolo: T(1.2, '#e4c9ae') }),
     902: casa(2, { fori: [['porta_pannelli', 1.6, 0, {}], ['fin_persiane', 4.8, 0, {}], pf([1.8, 5], 1)], balconi: [bal(.8, 6, 1, { ring: 'dritta', d: 1 })] }, { tinta: '#f2e6b8', ringhiera: '#6b6660', persiana: '#8a5a44' }),
     875: casa(3, { fori: [['porta_pannelli', 1.4, 0, {}], ['fin_persiane', 3.8, 0, {}], pf(2.8, 1)], balconi: [bal(1.6, 4, 1, { ring: 'dritta' })] }),
@@ -51,6 +52,6 @@ export default {
     394: casa(1, { fori: [['fin_persiane', 1.6, 0, { tinta: '#a4452f' }], ['porta_pannelli', 4, 0, {}], pf(2.8, 1)], balconi: [bal(1.8, 4.2, 1, { ring: 'dritta', d: .9 })] })
   },
   via: { oggetti: [[[-223, -262], [-209, -262], [-206.5, -352], [-219, -352]]] },
-  oggetti: [...[[-212.75, -268], [-212.4, -284], [-211.55, -300], [-210.7, -316], [-209.85, -332]].map(([x, z]) => ['lampione_antico', x, z, 90]) /* sul marciapiede: la strada piega */, ['lampione_antico', -218.1, -308, 90], ['lampione_antico', -216.6, -324, 90],
+  oggetti: [...[[-212.75, -268], [-212.4, -284], [-211.55, -300], [-210.7, -316]].map(([x, z]) => ['lampione_antico', x, z, 90]) /* sul marciapiede: la strada piega */, ['lampione_antico', -218.1, -308, 90], ['lampione_antico', -216.6, -324, 90],
     ['bidone_giallo', -217.9, -228.2, 90], ['bidone_blu', -218.0, -229.1, 90], ['bidone_verde', -218.1, -230, 90]]
 };

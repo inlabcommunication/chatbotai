@@ -12,7 +12,7 @@ export async function creaHud(G) {
   // ---- interazione: piu moduli possono parlare nello stesso fotogramma, vince chi ha qualcosa da dire
   let intOra = null, intNuova = null, intTolta = false, tInv = 0;
   /** scritta con il tasto ("Prendi un caffe", 'E'); null la toglie */
-  H.interazione = (testo, tasto = 'E', azione = 'azione') => { if (testo && typeof testo === 'object') ({ testo, tasto = 'E', azione = 'azione' } = testo); tInv = 0; if (testo) intNuova = { testo, tasto, azione }; else intTolta = true; };
+  H.interazione = (testo, tasto = 'E', azione = 'azione') => { if (testo && typeof testo === 'object') ({ testo, tasto = 'E', azione = 'azione' } = testo); tInv = 0; if (testo) intNuova = { testo, tasto, azione }; else { intNuova = null; intTolta = true; } /* messa e tolta nello stesso istante: resta tolta */ };
   Object.defineProperty(H, 'interazioneOra', { get: () => intOra });
   function interazioni() { if (intNuova) { intOra = intNuova; intNuova = null; } else if (intTolta) intOra = null; intTolta = false; let m = intOra; if (!m && suggerita) m = suggerita; eInt.hidden = !m; if (m) { scrivi(eIntT, m.testo); scrivi(eIntK, m.tasto); } }
   let suggerita = null; H.autoVicina = null;

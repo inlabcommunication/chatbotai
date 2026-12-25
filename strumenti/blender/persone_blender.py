@@ -52,7 +52,9 @@ parti.append({'o': b, 'tipo': 'pelle', 'dif': sk['dif'], 'nor': None, 'id': C['p
 aggiungi('eyes', 'low-poly', 'occhi', 'Eyes', dif=f'{D}/eyes/materials/{C.get("occhi", "brown")}_eye.png')
 aggiungi('eyebrows', 'eyebrow%03d' % C.get('sopracciglia', 1), 'sopracciglia', 'Eyebrows')
 aggiungi('eyelashes', 'eyelashes%02d' % C.get('ciglia', 1), 'ciglia', 'Eyelashes')
-if C.get('capelli'): aggiungi('hair', C['capelli'], 'capelli', 'Hair')
+if C.get('capelli'):
+    aggiungi('hair', C['capelli'], 'capelli', 'Hair')
+    if C.get('contrasto_capelli'): parti[-1]['contrasto'] = C['contrasto_capelli']
 for v in C['vesti']: v = dict(v); aggiungi('clothes', v.pop('id'), v.pop('tipo'), 'Clothes', **v)
 for p in parti:
     o = p['o']; bpy.context.view_layer.objects.active = o; bpy.ops.object.select_all(action='DESELECT'); o.select_set(True)
@@ -439,7 +441,46 @@ def chioma(fronte=.72, tempie=.52, ciuffo=.020, lati=.0045, dietro=.008, piega=.
     car = ux >= .71; uc = (np.clip((ux - .72) / .28, 0, .9999) * 6) % 1; pc = np.repeat(rn.random((1, W // 4 + 1)), 4, 1)[:, :W]; lato_ = np.clip((.5 - np.abs(uc - .5)) / (.10 + .55 * pc), 0, 1); fine_ = np.clip((vy - .02 - .22 * pc) / .06, 0, 1) * np.clip((1 - vy - .38 * pc) / .12, 0, 1); A = np.where(car, lato_ * fine_, A); lum_ = np.where(car, chiaro * (1 + .36 * rig) * (.82 + .3 * np.sin(np.pi * np.clip(vy, 0, 1))), lum_)
     px = np.zeros((H, W, 4), 'f4'); px[..., :3] = np.clip(.36 * lum_, .02, 1)[..., None]; px[..., 3] = A; f = tempfile.mktemp('.png'); im = bpy.data.images.new('chioma', W, H, alpha=True); im.pixels.foreach_set(px.ravel()); im.filepath_raw = f; im.file_format = 'PNG'; im.save()
     nuovo('chioma', V, F, UV, 'head', tipo='capelli'); parti[-1]['dif'] = f; parti[-1]['contrasto'] = 1.15; parti[-1]['densita'] = 1.7
-AZIONI = dict(toppa=toppa, stampa=stampa, bottoni_veri=bottoni_veri, coreana=coreana, chioma=chioma, panto=panto, orecchino=orecchino, goccia=goccia, anello=anello, bracciale=bracciale, cintura=cintura, cappello_a_visiera=cappello_a_visiera, cappello_cuoco=cappello_cuoco, grembiule=grembiule, tasconi=tasconi, orologio=orologio, bandoliera=bandoliera)
+def frangia(ciocche=26, semi=5, alto=33, basso=-20, giro=66, apre=1., spess=.0045, allunga=1.):
+    """frangia a tendina: ciocche che partono dalla riga in mezzo, scoprono la fronte e scendono sulle tempie. allunga = quanto si allungano le punte dei capelli sotto il mento"""
+    rn = np.random.default_rng(semi); Lp = np.array(C['punti']); ez = Lp[[33, 133, 362, 263], 2].mean(); u_ = ez - Lp[152, 2]
+    if allunga != 1:
+        for o in di('capelli'):
+            for v in o.data.vertices:
+                w = o.matrix_world @ v.co; g = Lp[152, 2] - w.z
+                if g > 0: w.z -= g * (allunga - 1); w.x *= 1 + .10 * math.sin(w.z * 46) * min(1, g * 9); v.co = o.matrix_world.inverted() @ w
+    t = bvh(di('pelle', 'capelli')); tp = bvh(di('pelle')); c = Vector((0, O['head'].y - .008, ez + .030)); V, F, UV = [], [], []
+    def punto(a, e, su): # sulla superficie di fuori, a quell'azimut e quell'altezza (gradi)
+        r, e = math.radians(a), math.radians(e); d = Vector((math.sin(r) * math.cos(e), -math.cos(r) * math.cos(e), math.sin(e))); L = .26; h = t.ray_cast(c + d * L, -d, L); q = h[0] if h[0] else c + d * .09; return q + d * su
+    for s_ in (1, -1):
+        for k in range(ciocche):
+            f = (k + .5) / ciocche; f = f + rn.normal(0, .02); fuori = max(0, min(1, f)); n = 9; q0 = len(V); la = rn.uniform(.0065, .0105); g = rn.integers(0, 6); gonfia = rn.uniform(.6, 1.25)
+            for j in range(n):
+                s = j / (n - 1); a = (2 + 10 * fuori) + (giro * (.86 + .22 * fuori) - 2 - 10 * fuori) * s ** (apre + .25 * fuori); z = (alto + 16 * fuori) + (basso + 6 * fuori - alto - 16 * fuori) * s ** (1.12 - .1 * fuori); su = spess * (.35 + gonfia * math.sin(math.pi * min(1, .1 + s * .8))) + .0012 * (k % 3)
+                p_ = punto(s_ * a, z, su); a2 = a + 2; tg = Vector((s_ * math.cos(math.radians(a)), math.sin(math.radians(a)), -.9 * (.3 + s))).normalized(); no = Vector((s_ * math.sin(math.radians(a)), -math.cos(math.radians(a)), .15)).normalized(); w = tg.cross(no).normalized() * la * (.7 + .5 * math.sin(math.pi * s)) * (1 - .55 * s ** 4)
+                for i in (-1, 0, 1): V.append(tuple(p_ + w * i + no * (.0011 if i == 0 else 0))); UV.append(((g + .5 + i * .46) / 6, .02 + .96 * s))
+            F += [[q0 + j * 3 + i, q0 + j * 3 + i + 1, q0 + j * 3 + i + 4, q0 + j * 3 + i + 3] for j in range(n - 1) for i in range(2)]
+    W, H = 512, 512; rig = np.zeros((1, W))
+    for fine, peso_ in ((2, .5), (5, .35), (12, .3)): rig += peso_ * np.repeat(rn.standard_normal((1, W // fine + 1)), fine, 1)[:, :W]
+    vy = (np.arange(H) + .5)[:, None] / H; uc = ((np.arange(W) + .5)[None] / W * 6) % 1; pc = np.repeat(rn.random((1, W // 3 + 1)), 3, 1)[:, :W]; A = np.clip((.5 - np.abs(uc - .5)) / (.06 + .4 * pc), 0, 1) * np.clip((vy - .05 * pc) / .16, 0, 1) * np.clip((1 - vy - .30 * pc) / .14, 0, 1)
+    px = np.zeros((H, W, 4), 'f4'); px[..., :3] = np.clip(.36 * (1 + .15 * rig / rig.std()) * (.9 + .25 * np.sin(np.pi * vy)), .02, 1)[..., None]; px[..., 3] = A; f = tempfile.mktemp('.png'); im = bpy.data.images.new('frangia', W, H, alpha=True); im.pixels.foreach_set(px.ravel()); im.filepath_raw = f; im.file_format = 'PNG'; im.save()
+    nuovo('frangia', V, F, UV, 'head', tipo='capelli'); parti[-1]['dif'] = f; parti[-1]['contrasto'] = 1.; parti[-1]['densita'] = 1.5
+ORO = (.62, .40, .12)
+def filo(n, P_, r, colore, osso, lati_=5, chiuso=False):
+    P_ = [Vector(p) for p in P_]; N = len(P_); V, F = [], []
+    for i, p in enumerate(P_):
+        t = (P_[(i + 1) % N if chiuso else min(N - 1, i + 1)] - P_[(i - 1) % N if chiuso else max(0, i - 1)]).normalized(); a = t.cross(Vector((0, 1, .01))).normalized(); b = t.cross(a); V += [tuple(p + (a * math.cos(q) + b * math.sin(q)) * r) for q in np.linspace(0, 2 * math.pi, lati_ + 1)[:-1]]
+    F = [[i * lati_ + k, i * lati_ + (k + 1) % lati_, ((i + 1) % N) * lati_ + (k + 1) % lati_, ((i + 1) % N) * lati_ + k] for i in range(N if chiuso else N - 1) for k in range(lati_)]; nuovo(n, V, F, None, osso, colore=colore, ruvido=.25, pieghe=0)
+def cerchi(r=.0125, spess=.0024, colore=ORO):
+    vs = [o.matrix_world @ v.co for o in di('pelle') for v in o.data.vertices]; hz = O['head'].z
+    for s in (1, -1):
+        zl = C['punti'][2][2] - .002; c = max((v for v in vs if abs(v.z - zl) < .012 and s * v.x > 0), key=lambda v: s * v.x); c = Vector((c.x + s * .008, c.y - .014, zl - r)); filo('orecchino', [c + Vector((s * .6 * math.cos(q), -.8 * math.cos(q), math.sin(q))) * r for q in np.linspace(0, 2 * math.pi, 15)[:-1]], spess, colore, 'head', 6, True)
+def collana(largo=.047, alto=.03, giu=.085, colore=ORO, ciondolo=.0075, r=.0011):
+    t = busto(); z0 = O['neck_01'].z + alto; P_ = []
+    for u in np.linspace(-1, 1, 25): x = largo * u; z = z0 - giu * (1 - abs(u) ** 1.35); h = t.ray_cast(Vector((x, O['spine_03'].y - .4, z)), Vector((0, 1, 0)), .6); P_.append(h[0] + Vector((0, -.0022, 0)) if h[0] else Vector((x, O['spine_03'].y - .08, z)))
+    filo('collana', P_, r, colore, 'spine_03', 4)
+    if ciondolo: c = P_[12] + Vector((0, -.003, -ciondolo)); V = [c + Vector((0, -.0015, 0))] + [c + Vector((math.cos(q) * ciondolo, 0, math.sin(q) * ciondolo)) for q in np.linspace(0, 2 * math.pi, 13)[:-1]]; nuovo('ciondolo', V, [[0, 1 + i, 1 + (i + 1) % 12] for i in range(12)], None, 'spine_03', colore=colore, ruvido=.3, pieghe=0)
+AZIONI = dict(frangia=frangia, cerchi=cerchi, collana=collana, toppa=toppa, stampa=stampa, bottoni_veri=bottoni_veri, coreana=coreana, chioma=chioma, panto=panto, orecchino=orecchino, goccia=goccia, anello=anello, bracciale=bracciale, cintura=cintura, cappello_a_visiera=cappello_a_visiera, cappello_cuoco=cappello_cuoco, grembiule=grembiule, tasconi=tasconi, orologio=orologio, bandoliera=bandoliera)
 QUOTE = {'vita': O['spine_01'].z + .035, 'fianchi': O['pelvis'].z + .06, 'petto': O['spine_03'].z - .06, 'petto_alto': O['spine_03'].z + .035, 'cavallo': O['pelvis'].z - .02, 'sterno': O['spine_03'].z + .085, 'taschino': O['spine_03'].z - .008, 'sterno_giu': O['spine_03'].z + .062, 'ginocchio': O['calf_l'].z - .06}
 for az in C.get('extra', []):
     k = {x: (QUOTE.get(y, y) if isinstance(y, str) and x in ('z', 'alto', 'basso') else y) for x, y in az.items() if x != 'fai'}; n_ = len(parti); AZIONI[az['fai']](**k)
