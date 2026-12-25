@@ -1,0 +1,6 @@
+// Le mani per scrivere in fretta una casa dalle foto: porte-finestre, balconi, zoccoli e facciate regolari.
+export const NERO = '#2c2c2e', T = (h = 1, tinta = '#e6dcc8') => ({ h, tinta, sp: .03 });
+export const pf = (x, p, m = 'pf_persiane', o = {}) => [m, x, p, o], bal = (a, b, p, o = {}) => [[a, b], p, { d: 1.15, ring: 'dritta', ...o }], pieno = (tinta, h = .95) => ({ pieno: { h, tinta }, ring: 0 }), fascia = (a, b, y0, y1, tinta, sp = .05) => [a, b, y0, y1, { tinta, sp }];
+export const palazzo = (muri, m) => ({ cornici: 0, marca: 0, cornicione: .35, sporco: .22, muro: 'intonaco', zoccolo: T(), ...m, muri });
+/** facciate regolari: piani, tinta, { muro: [lunghezza, finestre per piano, { giu: aperture a terra, b: com'e' il balcone, a/z: da dove a dove, mod: modulo, …altro della scheda }] } */
+export const facciata = (piani, tinta, M, m = {}) => { const P = Array.from({ length: piani - 1 }, (_, i) => i + 1), muri = {}; for (const j in M) { const [L, n, { giu = [], b, a = .5, z = L - .5, mod = 'pf_persiane', su = [], ...o } = {}] = M[j], X = Array.from({ length: n }, (_, i) => +(L * (i + .5) / n).toFixed(2)); muri[j] = { fori: [...giu, ...(P.length ? [pf(X, P, mod)] : []), ...su], balconi: b && P.length ? [bal(a, z, P, b)] : [], ...o }; } return palazzo(muri, { piani, tinta, tetto: 'piano', ...m }); };

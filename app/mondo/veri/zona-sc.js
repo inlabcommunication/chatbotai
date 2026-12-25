@@ -1,0 +1,43 @@
+// Zona SC, le scuole che la carta divide in tante case: Settembrini in Via Mottola e D'Annunzio in Via Matteotti. Le sagome sono vere; colori e finestre sono nostri (mancano le foto). La Marconi sta in zona-n.
+const T = (h, tinta) => ({ h, tinta, sp: .03 }), base = { par: .5, muro: 'intonaco', sporco: .2, cornici: 0, marca: 0, cornicione: .35, torrino: false, tetto: 'piano', infissi: '#8a8f92', soletta: '#d9d3c6' };
+const set = muri => ({ ...base, piani: 2, pt: 4.4, pi: 4.1, tinta: '#ead9b2', cornicione: 1, zoccolo: T(1, '#d8c9a6'), muri }), dan = muri => ({ ...base, piani: 2, pt: 3.7, pi: 3.5, tinta: '#efe7d8', marca: '#b86f4c', zoccolo: T(.8, '#b9b2a4'), muri });
+const aule = X => ({ fori: [['fin_vetro', X, [0, 1], { l: 1.6, h: 1.5 }]] });
+/** il portone al centro, le finestre ai lati e sopra, il nome della scuola sull'entrata */
+const ingresso = (L, testo) => ({ fori: [['porta_vetri', L / 2, 0, { l: 1.8, h: 2.5 }], ['fin_vetro', [L * .2, L * .8], [0, 1], { l: 1.3, h: 1.5 }]], pezzi: [['insegna_piatta', L / 2, 2.85, { l: Math.min(4.4, L * .72), h: .5, testo, f: '#f3efe2', k: '#23395b' }]] });
+export default {
+  case: {
+    1248: set({ 2: aule([3.09]), 3: aule([1.93, 5.78]) }),
+    1249: set({ 1: aule([2.16, 6.49]), 2: aule([3.02]) }),
+    1250: set({ 2: aule([3.16]) }),
+    1251: set({ 2: aule([1.67, 5.0]), 3: aule([2.19, 6.56]) }),
+    1252: set({ 1: aule([2.3, 6.89]), 2: aule([3.1]) }),
+    1253: set({ 1: {}, 3: aule([1.75, 5.26]) }),
+    1254: set({ 3: aule([1.75, 5.24]) }),
+    1255: set({ 1: aule([2.1, 6.29]), 3: aule([1.86]), 4: {} }),
+    1256: set({ 0: ingresso(8.41, "SCUOLA SETTEMBRINI"), 3: aule([3.07]) }),
+    1257: set({ 0: aule([1.93, 5.78]), 2: aule([1.93, 5.78]) }),
+    1258: set({ 2: aule([2.27, 6.82]) }),
+    1259: set({ 4: aule([2.28, 6.83]) }),
+    1260: set({ 2: aule([2.1, 6.29]), 4: {}, 5: aule([2.19]) }),
+    1840: dan({ 0: aule([1.7, 5.11, 8.52, 11.93]), 1: aule([2.13]), 2: aule([1.72, 5.15, 8.58, 12.01]), 3: aule([2.14]) }),
+    1841: dan({ 0: aule([2.96]), 1: aule([1.9]), 2: aule([3.17]), 3: aule([2.89]) }),
+    1842: dan({ 4: aule([1.67, 5.0]), 5: {}, 6: aule([3.15]) }),
+    1843: dan({ 0: aule([1.88, 5.65]), 1: aule([2.14, 6.43]) }),
+    1844: dan({ 2: aule([2.08, 6.23]), 3: aule([2.3, 6.91]) }),
+    1845: dan({ 2: aule([1.97, 5.9]), 3: aule([1.61, 4.82, 8.03]) }),
+    1846: dan({ 5: aule([1.92, 5.77]) }),
+    1847: dan({ 1: aule([1.73, 5.18]), 2: {}, 3: aule([1.67, 5.02]), 4: ingresso(7.83, "SCUOLA D'ANNUNZIO"), 5: aule([1.71, 5.12]) }),
+    1848: dan({ 1: aule([1.63, 4.9, 8.16]) }),
+    1849: dan({ 2: aule([1.79, 5.37]), 3: aule([2.09, 6.26]), 4: aule([1.6, 4.8]), 5: {}, 6: aule([1.79, 5.36]) }),
+    1850: dan({ 2: aule([1.92, 5.75, 9.58]), 3: aule([2.16, 6.49]), 4: aule([1.73, 5.18]), 5: {}, 6: aule([2.13, 6.38]) }),
+    1851: dan({ 3: aule([2.17, 6.52]), 4: {}, 5: aule([1.72, 5.17]), 6: aule([3.04]) }),
+    1852: dan({ 4: aule([1.71, 5.14]), 5: aule([1.79, 5.36]) }),
+    1853: dan({ 1: aule([3.04]), 2: {}, 3: aule([1.75, 5.26]), 4: {}, 5: aule([1.89, 5.68, 9.46]), 6: aule([3.09]) }),
+    1854: dan({ 8: aule([1.8, 5.41]), 9: {}, 10: aule([1.59, 4.78, 7.97]), 11: aule([1.85, 5.55, 9.25]) }),
+    1855: dan({ 3: aule([1.73, 5.18]), 4: aule([1.72, 5.17]), 5: {}, 6: aule([1.58, 4.75, 7.91]) }),
+    1856: dan({ 11: aule([1.68, 5.03, 8.38]), 12: aule([2.06, 6.17]), 13: aule([1.49]), 14: aule([1.39]), 15: aule([2.31, 6.93]), 16: aule([2.06]), 17: {}, 18: aule([1.67, 5.02]), 19: {}, 20: aule([1.68, 5.03]) }),
+    1857: dan({ 1: aule([1.73, 5.18, 8.64]), 2: aule([1.29]), 3: {}, 4: aule([1.75]), 5: aule([2.05]), 6: aule([2.73]), 7: aule([1.35]), 8: aule([1.29]), 9: {}, 10: aule([1.33]), 11: {}, 12: aule([1.95, 5.86]), 13: aule([1.7, 5.09]), 14: aule([2.26, 6.79]), 15: {}, 16: aule([1.62, 4.87]), 17: {}, 18: aule([1.62, 4.86]), 19: {}, 20: aule([1.63, 4.88]) }),
+  },
+  recinti: [[[-31.5, -157], [-9.5, -159.8]], [[-.5, -161], [17.4, -163.2]], [[17.4, -163.2], [34, -164.2]]].flatMap(p => [{ tipo: 'intonaco', h: .8, p, tinta: '#e6dfcf', cappello: 'pietra' }, { tipo: 'ferro', h: 2, p, tinta: '#4d6b57' }]),
+  via: { muri: [[[-33, -168], [36, -174], [36, -158], [-33, -151]], [[101, -171], [116, -171], [116, -160.5], [101, -160.5]]] }, // via i muretti messi a caso davanti alla D'Annunzio e alla focacceria
+};
