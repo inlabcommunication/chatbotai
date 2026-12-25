@@ -1,6 +1,6 @@
 // I segni nel mondo: colonna di luce bassa e cerchio a terra per i luoghi, una freccia sopra persone, auto e oggetti. Sobri, visibili anche di giorno.
 import * as THREE from 'three';
-export const TINTA = '#ffc24a', AZZURRO = '#7cc4ff', ROSSO = '#ff6a55';
+export const TINTA = '#ffc24a', AZZURRO = '#7cc4ff', ROSSO = '#ff6a55', VERDE = '#52e07c';
 export function creaSegnali(G) {
   const vivi = new Set(); let t = 0; const forma = (() => { const n = 40, p = [], c = [], ix = []; for (let i = 0; i <= n; i++) { const a = i / n * 6.2832; for (const [y, f] of [[0, 1], [.35, .5], [1, 0]]) { p.push(Math.sin(a), y, Math.cos(a)); c.push(f, f, f); } } for (let i = 0; i < n; i++) for (let k = 0; k < 2; k++) { const a = i * 3 + k; ix.push(a, a + 3, a + 1, a + 1, a + 3, a + 4); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(ix); return g; })();
   const punta = (() => { const g = new THREE.ConeGeometry(.17, .3, 4, 1).toNonIndexed(); g.rotateX(Math.PI); g.computeVertexNormals(); return g; })();

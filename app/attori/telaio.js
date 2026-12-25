@@ -69,7 +69,7 @@ export class Telaio {
     if (C.mano && !tira && vt < .22 && terra >= 3 && _w.length() < .2) { this.fermoDa += dt; if (this.fermoDa > .35) { b.setLinvel({ x: 0, y: 0, z: 0 }, false); b.setAngvel({ x: 0, y: 0, z: 0 }, false); b.sleep(); } } else this.fermoDa = 0; this.capovolta = upy < .3 && vt < 1.2 ? this.capovolta + dt : 0;
   }
   /** colpo ricevuto: dv in m/s, punto nel mondo */
-  colpo(dv, p) { const d = Math.max(0, dv - 2.2) * .0135 * (1100 / this.m) ** .3; this.danni = Math.min(1, this.danni + d); this.colpi.push({ dv, p }); return d; }
+  colpo(dv, p) { const d = Math.max(0, dv - 2.2) * .0135 * (1100 / this.m) ** .3 * (this.tenace || 1); this.danni = Math.min(1, this.danni + d); this.colpi.push({ dv, p }); return d; }
   via() { const F = this.F; F.passi.splice(F.passi.indexOf(this.passo), 1); F.dopo.splice(F.dopo.indexOf(this.dopo), 1); for (const c of this.col) F.di.delete(c.handle); F.W.removeRigidBody(this.b); }
 }
 /** chi guida da solo: segue una linea di punti [x,z] alla velocita voluta */

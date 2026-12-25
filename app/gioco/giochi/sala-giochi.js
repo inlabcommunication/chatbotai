@@ -51,7 +51,7 @@ const biliardino = casa('biliardino', { titolo: 'Biliardino', punto: 'biliardino
     }); p.frecce = 0; return { punti: cl(io > loro ? 55 + (io - loro) * 15 : io * 12, 0, 100), riuscita: io > loro };
   } });
 // ---------------------------------------------------------------- flipper
-const TRAGUARDO = 6000, PERNI = [[.27, 1.42, 1], [.73, 1.42, -1]], LP = .19, BOTTONI = [[.3, .52], [.7, .52], [.5, .8]], LUCI = [[.26, .2], [.5, .14], [.74, .2]], MURI = [[0, 1.2, .27, 1.4], [1, 1.2, .73, 1.4], [0, .16, .16, 0], [1, .16, .84, 0], [.1, .98, .19, 1.14], [.9, .98, .81, 1.14]];
+const TRAGUARDO = 7000, PERNI = [[.27, 1.42, 1], [.73, 1.42, -1]], LP = .19, BOTTONI = [[.3, .52], [.7, .52], [.5, .8]], LUCI = [[.26, .2], [.5, .14], [.74, .2]], MURI = [[0, 1.2, .27, 1.4], [1, 1.2, .73, 1.4], [0, .16, .16, 0], [1, .16, .84, 0], [.1, .98, .19, 1.14], [.9, .98, .81, 1.14]];
 const flipper = casa('flipper', { titolo: 'Flipper', punto: 'flipper', abilita: 'guida', icona: 'stella', clip: 'fermo', poste: POSTE, testo: `Tre palline. Con ${TRAGUARDO} punti hai vinto.`, come: ['Tocca a sinistra o a destra per alzare la paletta', 'I funghi danno 100 punti, le luci in alto 250', 'Accendi tutte e tre le luci: 1000 punti in più'],
   bene: ['Bel punteggio! Il tuo nome resta sul tabellone.', 'Bravo: e senza dargli nemmeno una spinta.'], ottimo: ['Oh, così me lo consumi questo flipper!'], male: ['La pallina è furba. Ci vuole l’occhio.', 'In mezzo alle palette non perdona.'],
   async gioca(G, { piano: p, dif }) {
