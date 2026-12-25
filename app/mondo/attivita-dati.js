@@ -28,7 +28,7 @@ export const ATTIVITA = [
   {"n": "D'ALENA", "t": "agenzia", "s": "AGENZIA", "civ": "10", "via": "Via Giuseppe Mazzini", "casa": 940, "muro": 4, "x": 4.93, "l": 3.2, "p": [-191.8, -257.9], "r": -1.599},
   {"n": "D.R. CARNI", "t": "macelleria", "s": "MACELLERIA", "civ": "50", "via": "Via Regina Margherita", "casa": 568, "muro": 6, "x": 2.45, "l": 4.4, "p": [-216.3, 3.8], "r": -2.913},
   {"n": "DI PIERRO", "t": "tabacchi", "s": "TABACCHI BAR", "civ": "21", "via": "Corso Antonio Gramsci", "casa": 974, "muro": 1, "x": 4.23, "l": 3.2, "p": [-185.4, -98.0], "r": -1.349},
-  {"n": "DIPAR", "t": "supermercato", "s": "MARKET", "civ": "", "via": "Via Fratelli Bandiera", "casa": 1916, "muro": 6, "x": 3.4, "l": 4.4, "p": [-17.7, 124.6], "r": -1.341},
+  {"n": "DIPAR", "t": "supermercato", "s": "MARKET", "civ": "", "via": "Via Fratelli Bandiera", "casa": 1565, "muro": 7, "x": 8.05, "l": 3.6, "p": [-29.3, 114.5], "r": 1.774},
   {"n": "DOK", "t": "supermercato", "s": "SUPERMERCATO", "civ": "", "via": "Via Giacomo Matteotti", "casa": 975, "muro": 3, "x": 3.05, "l": 5.6, "p": [-152.9, -131.7], "r": -2.917},
   {"n": "DORÓ LUXURY ROOMS", "t": "alloggio", "s": "CAMERE", "civ": "15", "via": "Via Forno", "casa": 715, "muro": 3, "x": 3.37, "l": 1.8, "p": [-175.0, -456.2], "r": 3.097},
   {"n": "DUEFFE", "t": "fai_da_te", "s": "IMPRESA EDILE O IMPIANTI", "civ": "7", "via": "Via Massimo D'Azeglio", "casa": 834, "muro": 4, "x": 2.91, "l": 4.6, "p": [-136.3, -307.6], "r": -0.062},
