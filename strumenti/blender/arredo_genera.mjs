@@ -1,13 +1,14 @@
-// Genera risorse/arredo/citta.json e mano.json. Uso: node strumenti/blender/arredo_genera.mjs [citta|mano]
+// Genera risorse/arredo/citta.json, mano.json e terrazza.json. Uso: node strumenti/blender/arredo_genera.mjs [citta|mano|terrazza]
 import sharp from 'sharp';
 import { atlante, Forma, documento, V, caso } from './arredo_base.mjs';
 import { citta, matCitta } from './arredo_citta.mjs';
 import { mano, matMano } from './arredo_mano.mjs';
+import { terrazza, matTerrazza } from './arredo_terrazza.mjs';
 import { impacca } from '../impacca.mjs';
 import { fileURLToPath } from 'node:url';
 
 const RIS = fileURLToPath(new URL('../../risorse/arredo/', import.meta.url));
-for (const [nome, lista, mat, lato] of [['citta', citta, matCitta, 2048], ['mano', mano, matMano, 1024]]) {
+for (const [nome, lista, mat, lato] of [['citta', citta, matCitta, 2048], ['mano', mano, matMano, 1024], ['terrazza', terrazza, matTerrazza, 512]]) {
   if (process.argv[2] && process.argv[2] !== nome) continue;
   const { tessere, materiali, oggetti, ombra } = await mat();
   const A = await atlante(tessere, lato), forme = [], meta = { oggetti: {} }, righe = [];
