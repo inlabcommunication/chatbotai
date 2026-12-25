@@ -320,11 +320,13 @@ def bracciale(l='r', colore=(.62, .62, .62)):
     a, e = O['hand_' + l], O['lowerarm_' + l]; d = (e - a).normalized(); c = a + d * .018; q0 = d.orthogonal().normalized(); q1 = d.cross(q0); t = bvh(di('pelle')); N = 24
     def f(u, v): i = round(u * N) % N; g = 2 * math.pi * i / N; q = q0 * math.cos(g) + q1 * math.sin(g); h = t.ray_cast(c + q * .08, -q, .08); r = (.08 - h[3] if h[0] else .03) + (.0005, .0045, .0045, .0005)[round(v * 3)] + (.0012 if i % 2 else 0); return tuple(c + q * r + d * ((0, .2, .8, 1)[round(v * 3)] - .5) * .009)
     V, F, U = griglia(N, 4, f, True); nuovo('bracciale', V, F, U, 'lowerarm_' + l, colore=colore, ruvido=.25)
-def goccia(colore=(.014, .014, .016), alto_=(.004, .004, .004), basso_=(.075, .075, .075), largo=.058, h=.050):
+def goccia(colore=(.014, .014, .016), alto_=(.004, .004, .004), basso_=(.075, .075, .075), largo=.058, h=.050, panto=False, spess=1.):
     """occhiali da sole a goccia: montatura sottile, doppio ponte, lenti sfumate"""
     oc = [p['o'] for p in parti if p['tipo'] == 'occhi'][0]; L_ = [v.co for v in oc.data.vertices if v.co.x > 0]; ex = (min(v.x for v in L_) + max(v.x for v in L_)) / 2; ez = (min(v.z for v in L_) + max(v.z for v in L_)) / 2; ey = min(v.y for v in L_); t = bvh(di('pelle')); cx, cz = max(ex + .002, largo / 2 + .008), ez - .004
     def sagoma(a): # goccia: piatta sopra verso l'esterno, piena in basso, taglio in dentro verso il naso
-        c, s = math.cos(a), math.sin(a); x = math.copysign(abs(c) ** .82, c) * largo / 2; z = math.copysign(abs(s) ** .86, s) * h / 2; giu = max(0, -s); return x * (1 - (.20 if c < 0 else .10) * giu) + .002 * giu, z * (.86 if s > 0 else 1.08) + (.0035 * c if s > 0 else 0)
+        c, s = math.cos(a), math.sin(a)
+        if panto: return math.copysign(abs(c) ** (.80 if s > 0 else 1), c) * largo / 2 * (1 - .08 * max(0, -s)), math.copysign(abs(s) ** .92, s) * h / 2 * (.86 if s > 0 else 1.06) # tondi, appena piu' larghi in alto
+        x = math.copysign(abs(c) ** .82, c) * largo / 2; z = math.copysign(abs(s) ** .86, s) * h / 2; giu = max(0, -s); return x * (1 - (.20 if c < 0 else .10) * giu) + .002 * giu, z * (.86 if s > 0 else 1.08) + (.0035 * c if s > 0 else 0)
     A_ = [sagoma(2 * math.pi * i / 28) for i in range(28)]; davanti = 9.
     for x, z in A_ + [(x * .5, z * .5) for x, z in A_]:
         q = t.ray_cast(Vector((cx + x, ey - .3, cz + z)), Vector((0, 1, 0)), .5)
@@ -336,18 +338,30 @@ def goccia(colore=(.014, .014, .016), alto_=(.004, .004, .004), basso_=(.075, .0
     im.pixels = px; im.filepath_raw = f; im.file_format = 'PNG'; im.save()
     for s in (1, -1):
         def lente(u, v): x, z = sagoma(2 * math.pi * u); return (s * (cx + x * v), fy(cx + x * v, cz + z * v) - .0012 * (1 - v * v), cz + z * v)
-        V, F, _ = griglia(28, 4, lente, True); F = [q if s > 0 else q[::-1] for q in F]; U = [(.5, max(.02, min(.98, (v[2] - cz) / (h * 1.06) + .5))) for v in V]; nuovo('lente', V, F, U, 'head', ruvido=.22, pieghe=0); parti[-1]['dif'] = f; parti[-1]['densita'] = 1.5
-        def orlo(u, v): x, z = sagoma(2 * math.pi * u); b_ = 2 * math.pi * v; r = math.hypot(x, z); e = 1 + (.0010 + .0024 * math.cos(b_)) / r; return (s * (cx + x * e), fy(cx + x, cz + z) + .0019 * math.sin(b_) - .0006, cz + z * e)
+        if panto: pass
+        else:
+          V, F, _ = griglia(28, 4, lente, True); F = [q if s > 0 else q[::-1] for q in F]; U = [(.5, max(.02, min(.98, (v[2] - cz) / (h * 1.06) + .5))) for v in V]; nuovo('lente', V, F, U, 'head', ruvido=.22, pieghe=0); parti[-1]['dif'] = f; parti[-1]['densita'] = 1.5
+        def orlo(u, v): x, z = sagoma(2 * math.pi * u); b_ = 2 * math.pi * v; r = math.hypot(x, z); e = 1 + (.0010 + .0024 * spess * math.cos(b_)) / r; return (s * (cx + x * e), fy(cx + x, cz + z) + .0019 * math.sin(b_) - .0006, cz + z * e)
         V, F, U = griglia(28, 6, orlo, True); nuovo('orlo', V, [q if s < 0 else q[::-1] for q in F], U, 'head', colore=colore, ruvido=.22)
         zs = cz + h * .27; xe = cx + largo / 2 - .001; orec = O['head'].y + .012
         def asta(u, v): # dal cerniera all'orecchio, poi scende
             y = fy(xe, zs) + (orec + .022 - fy(xe, zs)) * u; q = t.ray_cast(Vector((s * .2, y, zs)), Vector((-s, 0, 0)), .2); xx = max(xe + .001, abs(q[0].x) + .002 if q[0] else 0) if u < .75 else xasta; b_ = 2 * math.pi * v; giu = max(0, u - .78) / .22; return (s * (xx + .0011 * math.cos(b_)), y, zs + (.0026 - .001 * u) * math.sin(b_) - .020 * giu * giu)
         q = t.ray_cast(Vector((s * .2, orec - .03, zs)), Vector((-s, 0, 0)), .2); xasta = max(xe, abs(q[0].x) + .002 if q[0] else xe); V, F, U = griglia(4, 12, lambda u, v: asta(v, u), True); nuovo('asta', V, [q_ if s < 0 else q_[::-1] for q_ in F], U, 'head', colore=colore, ruvido=.25)
-    for zz, su_, r in ((cz + h * .16, .002, .0022), (cz + h * .40, .0015, .0022)): # doppio ponte
+    for zz, su_, r in (((cz + h * .20, .0035, .0030),) if panto else ((cz + h * .16, .002, .0022), (cz + h * .40, .0015, .0022))): # doppio ponte
         xi = cx - largo * .5 * (.98 if zz < cz + h * .3 else .50)
         def ponte(u, v): x = xi * (2 * u - 1); b_ = 2 * math.pi * v; return (x, fy(x, zz) - .0005 + r * math.sin(b_), zz + su_ * math.sin(math.pi * u) + r * math.cos(b_))
         V, F, U = griglia(6, 9, lambda u, v: ponte(v, u), True); nuovo('ponte', V, F, U, 'head', colore=colore, ruvido=.22)
-AZIONI = dict(toppa=toppa, goccia=goccia, anello=anello, bracciale=bracciale, cintura=cintura, cappello_a_visiera=cappello_a_visiera, cappello_cuoco=cappello_cuoco, grembiule=grembiule, tasconi=tasconi, orologio=orologio, bandoliera=bandoliera)
+def panto(colore=(.010, .010, .011), **k):
+    """occhiali da vista tondi in acetato nero, con le due borchie d'argento"""
+    goccia(colore=colore, panto=True, **{'largo': .050, 'h': .043, 'spess': 1.0, **k}); orli = [p['o'] for p in parti if p.get('nome') == 'orlo' or p['o'].name.startswith('orlo')][-2:]
+    for o in orli:
+        vs = [o.matrix_world @ v.co for v in o.data.vertices]; s = 1 if vs[0].x > 0 else -1; m = max(abs(v.x) for v in vs); zc = (max(v.z for v in vs) + min(v.z for v in vs)) / 2 + .0125; y = min(v.y for v in vs if abs(v.x) > m - .012)
+        q = min(vs, key=lambda v: (abs(v.x) - m + .001) ** 2 + (v.z - zc) ** 2 + (v.y - y) ** 2 * .1); c = Vector((q.x, q.y - .0012, q.z)); V = [c + Vector((0, -.0012, 0))] + [c + Vector((math.cos(a) * .0021, 0, math.sin(a) * .0014)) for a in np.linspace(0, 2 * math.pi, 7)[:-1]]
+        nuovo('borchia', V, [[0, 1 + i, 1 + (i + 1) % 6] for i in range(6)], None, 'head', colore=(.55, .55, .56), ruvido=.25, pieghe=0)
+def orecchino(l='l', colore=(.012, .012, .013)):
+    s = 1 if l == 'l' else -1; vs = [o.matrix_world @ v.co for o in di('pelle') for v in o.data.vertices]; hz = O['head'].z; T_ = [v for v in vs if s * v.x > 0 and hz + .01 < v.z < hz + .13]; m = max(s * v.x for v in T_); E_ = [v for v in T_ if s * v.x > m - .022]; c = min(E_, key=lambda v: v.z) + Vector((s * .002, 0, .004)); r = .0034
+    V, F, U = griglia(6, 5, lambda u, v: tuple(c + Vector((math.sin(math.pi * v) * math.cos(2 * math.pi * u) * r, math.sin(math.pi * v) * math.sin(2 * math.pi * u) * r, math.cos(math.pi * v) * r))), True); nuovo('orecchino', V, F, U, 'head', colore=colore, ruvido=.3, pieghe=0)
+AZIONI = dict(toppa=toppa, panto=panto, orecchino=orecchino, goccia=goccia, anello=anello, bracciale=bracciale, cintura=cintura, cappello_a_visiera=cappello_a_visiera, cappello_cuoco=cappello_cuoco, grembiule=grembiule, tasconi=tasconi, orologio=orologio, bandoliera=bandoliera)
 QUOTE = {'vita': O['spine_01'].z + .035, 'fianchi': O['pelvis'].z + .06, 'petto': O['spine_03'].z - .06, 'petto_alto': O['spine_03'].z + .035, 'cavallo': O['pelvis'].z - .02, 'sterno': O['spine_03'].z + .085, 'taschino': O['spine_03'].z - .008, 'sterno_giu': O['spine_03'].z + .062, 'ginocchio': O['calf_l'].z - .06}
 for az in C.get('extra', []):
     k = {x: (QUOTE.get(y, y) if isinstance(y, str) and x in ('z', 'alto', 'basso') else y) for x, y in az.items() if x != 'fai'}; AZIONI[az['fai']](**k)

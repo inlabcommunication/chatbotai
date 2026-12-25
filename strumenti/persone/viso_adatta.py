@@ -1,5 +1,5 @@
 # Adatta il viso alle foto: resa del viso base -> punti -> triangoli, poi trova i comandi che riportano i punti sulle foto.
-# python viso_adatta.py dati.npz pelle.png uscita.json foto1.json foto2.json ...   (i json li fa misura.py: 478 punti)
+# python viso_adatta.py dati.npz pelle.png uscita.json foto1.json foto2.json:sole ...   (:sole = porta occhiali da sole; i json li fa misura.py: 478 punti)
 import sys, json, numpy as np
 from PIL import Image
 from scipy.optimize import least_squares, lsq_linear
@@ -25,9 +25,9 @@ def aggancia(V):
 OVALE = {10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109}
 OCCHI = {33,7,163,144,145,153,154,155,133,173,157,158,159,160,161,246,362,382,381,380,374,373,390,249,263,466,388,387,386,385,384,398}
 LAB = {61,146,91,181,84,17,314,405,321,375,291,409,270,269,267,0,37,39,40,185,78,95,88,178,87,14,317,402,318,324,308,415,310,311,312,13,82,81,80,191}
-foto = [json.load(open(f)) for f in sys.argv[4:]]; Y = [np.array(f['p'])[:468, :2] for f in foto]; scala = [np.linalg.norm(np.ptp(y, 0)) for y in Y]; PESO = np.ones((len(Y), 468))
+foto = [{**json.load(open(f.removesuffix(':sole'))), 'sole': f.endswith(':sole')} for f in sys.argv[4:]]; Y = [np.array(f['p'])[:468, :2] for f in foto]; scala = [np.linalg.norm(np.ptp(y, 0)) for y in Y]; PESO = np.ones((len(Y), 468))
 for i in range(468): PESO[:, i] *= .45 if i in OVALE else 1.6 if i in OCCHI or i in LAB else .8
-if len(Y) > 3: PESO[3, [i for i in range(468) if i in OCCHI]] = .1   # occhiali da sole
+for k, f in enumerate(foto): PESO[k, [i for i in range(468) if i in OCCHI]] *= .06 if f['sole'] else 1   # occhiali da sole
 # comandi: coppie destra-sinistra insieme; le espressioni valgono solo per la singola foto
 K, E = {}, {}
 for n, d in zip(nomi, T):

@@ -170,6 +170,12 @@ for k, p in enumerate(P):
         ov = [152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234]; od = [152, 377, 400, 378, 379, 365, 397, 288, 361, 323, 454]; tot = np.zeros(len(Q))
         for o_, gu in ((ov, (127, 137, 177, 215, 212, 57, 186, 92, 165, 167)), (od, (356, 366, 401, 435, 432, 287, 410, 322, 391, 393))):
             tot = np.maximum(tot, massa([U[152] + [-7 * np.sign(U[gu[0]][0]), -20]] + [lato(i, 9, -(20 if k < 4 else 14 if k < 7 else 0)) for k, i in enumerate(o_)] + [lato(gu[0], 6, 18), lato(gu[0], -11, 18), lato(gu[1], -2 - 9 * b_.get('guance', 0)), lato(gu[2], -6 - 8 * b_.get('guance', 0))] + [lato(i) for i in gu[3:]] + [U[164] - [7 * np.sign(U[gu[0]][0]), 0]], b_.get('sfuma', 2.2)))
+        if b_.get('linea'): # barba a linea: solo lungo la mascella, baffi, pizzetto; guance e mento quasi liberi
+            L = b_['linea']; piena = tot; tot = tot * b_.get('velo', .22)
+            for o_, bf in ((ov, (57, 186, 92, 165, 167, 164, 0, 37, 39, 40, 61)), (od, (287, 410, 322, 391, 393, 164, 0, 267, 269, 270, 291))):
+                s_ = np.sign(U[bf[0]][0]); fuori = [U[152] + [-7 * s_, -20]] + [lato(i, 9, -(20 if k < 4 else 14 if k < 7 else 0)) for k, i in enumerate(o_)]
+                dentro_ = [lato(o_[10], -9 * L), lato(o_[9], -10 * L), lato(o_[8], -11 * L), lato(o_[7], -12 * L), lato(o_[6], -13 * L, 6 * L), lato(o_[5], -9 * L, 12 * L), lato(o_[4], -5 * L, 14 * L), lato(o_[3], 0, 15 * L), lato(o_[2], 0, 16 * L), U[152] + [-7 * s_, 17 * L]]
+                tot = np.maximum(tot, massa(fuori + dentro_, 4.5)); tot = np.maximum(tot, massa([U[i] for i in bf], 2.)); a_, c_ = U[bf[0]] + [2 * s_, 0], U[o_[3]] + [0, 12]; v = c_ - a_; u = np.clip(((Q - a_) @ v) / (v @ v), 0, 1); tot = np.maximum(tot, .55 * np.exp(-(np.linalg.norm(Q - a_ - u[:, None] * v, axis=1) / 5.) ** 2))
         labbra = massa([U[i] for i in (61, 40, 39, 37, 0, 267, 269, 270, 291, 321, 405, 314, 17, 84, 181, 91)], 1.2); sotto = massa([U[i] for i in (43, 91, 181, 84, 17, 314, 405, 321, 273, 422, 262, 428, 199, 208, 32, 202)], 3.); mosca = np.exp(-(((Q - U[18]) / [5, 6]) ** 2).sum(1)); naso = massa([U[i] for i in (98, 97, 2, 326, 327, 278, 1, 48)], 1.5)
         guancia = np.clip((np.abs(Q[:, 0]) - 20) / 30, 0, 1); alto_ = np.clip((Q[:, 1] - U[61][1]) / 40, 0, 1); den = tot * (1 - labbra) * (1 - naso) * (1 - sotto * b_.get('chiaro', .72)) * (1 - .4 * guancia * alto_); den = np.maximum(den, mosca * .6 * (1 - labbra)); peli = rumore(V1_, X * [2600, 2600, 520] / 3) * .6 + rumore(V1_, X * [5200, 5200, 1000] / 3 + .3) * .4
         m = np.clip(den * (1.25 * b_.get('forza', 1)) - (1 - np.clip((peli - .22) / .5, 0, 1)) * .62, 0, 1) * .93 + den * .16; m = m.clip(0, .95)[:, None]; bg = b_.get('grigio', 0) * np.clip((U[17][1] - Q[:, 1]) / 14, 0, 1)[:, None] * (rumore(V1_, X * [3900, 3900, 700] / 3 + .5)[:, None] > .56); c[q, :3] = c[q, :3] * (1 - m) + m * (lin(b_.get('colore', (.030, .019, .013))) * (1 - bg) + bg * lin((.20, .18, .16)))
@@ -198,6 +204,13 @@ def disegno(n):
         ln([(150, 40), (175, 5), (190, 60)]); ln([(260, 45), (300, 0), (300, 80)])
         for x, h_ in ((60, 420), (115, 360), (170, 430), (225, 370), (280, 420), (330, 380)): ln([(x, 590), (x - 28, 520), (x + 4, 460), (x, h_)], 11); ln([(x, h_), (x + 32, 480), (x + 20, 540), (x + 44, 590)], 11)
         im = Image.fromarray(np.maximum(np.asarray(im), (nd.gaussian_filter(np.asarray(im, 'f4'), 14) * .9).clip(0, 110).astype('u1')))
+    elif n == 'rosa': # rosa ricamata: petali
+        im = Image.new('L', (400, 400), 0); D = ImageDraw.Draw(im)
+        for k_ in range(7): a = k_ * 2 * np.pi / 7; x, y = 200 + 62 * np.cos(a), 150 + 58 * np.sin(a); D.ellipse((x - 58, y - 54, x + 58, y + 54), fill=255)
+        for q_, s_ in ((78, 12), (48, 11), (22, 9)): D.arc((200 - q_, 150 - q_ * .9, 200 + q_, 150 + q_ * .9), 20 + q_, 330 + q_, fill=70, width=s_)
+    elif n == 'foglie':
+        im = Image.new('L', (400, 400), 0); D = ImageDraw.Draw(im); D.line([(200, 250), (205, 385)], fill=255, width=13)
+        for x, y in ((90, 285), (310, 285), (125, 345), (285, 350)): D.polygon([(203, 300), ((x + 203) / 2, y - 45), (x, y), ((x + 203) / 2, y + 25)], fill=255)
     elif n == 'volute': # ali e volute sfumate
         for k_ in range(6): arco(190, 130 + k_ * 30, 150 - k_ * 14, 100, 195 + k_ * 6, 330, 13)
         for k_ in range(4): arco(210, 400 + k_ * 26, 120 - k_ * 20, 110, 20, 210 - k_ * 14, 12)
