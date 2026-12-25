@@ -20,10 +20,10 @@ export default {
     // fra il corso e Piazza Lorenzo Greco: muro bianco all'angolo, col grande pino dietro
     ...[[[-138, 28.9], [-155.1, 32.7]], [[-155.1, 32.7], [-152.7, 45.1]], [[-152.7, 45.1], [-138, 41.8]]].map(p => ({ tipo: 'intonaco', h: 2.1, p, tinta: '#efece6', cappello: 'coppi', sporco: .4 })),
     // prima della piazza, a destra salendo: muretto di pietra con la ringhiera verde oliva (il varco e' il vialetto)
-    ...[[[-204.9, -184], [-204.9, -188.8]], [[-204.8, -192.2], [-204.6, -197.2]]].flatMap(p => [{ tipo: 'secco', h: .9, p, tinta: '#d9c7a6', cappello: 'pietra' }, { tipo: 'ferro', h: 2.3, p, tinta: '#8f9268' }]),
+    ...[[[-203.7, -184], [-204.3, -188.8]], [[-204.45, -192.2], [-204.25, -197.2]]].flatMap(p => [{ tipo: 'secco', h: .9, p, tinta: '#d9c7a6', cappello: 'pietra' }, { tipo: 'ferro', h: 2.3, p, tinta: '#8f9268' }]),
     { tipo: 'ferro', h: 1.1, p: [[-192.2, -82.2], [-192.7, -84.2]], tinta: '#5a4038' }, // la ringhiera dei gradini de Il Gusto
   ],
-  alberi: [['pino_domestico', -149.5, 35.5, 1.5], ['oleandro', -203.2, -186.5, 1], ['oleandro', -203, -195, 1], ['ulivo', -117.6, 266.5, .9], ['ulivo', -116, 273, .9], ['ulivo', -114.6, 280, .8]],
+  alberi: [['pino_domestico', -149.5, 35.5, 1.5], ['oleandro', -202.4, -186.5, 1], ['oleandro', -203, -195, 1], ['ulivo', -117.6, 266.5, .9], ['ulivo', -116, 273, .9], ['ulivo', -114.6, 280, .8]],
   suoli: [{ base: 'marciapiede', tipo: 'masselli', p: [[-157.4, 31.6], [-155.1, 32.7], [-152.7, 45.1], [-138, 41.8], [-137.6, 43.6], [-154.6, 47.4]] }, { base: 'marciapiede', tipo: 'lastre', tinta: '#efe9dc', p: [[-207.2, -180.6], [-205.2, -180.6], [-204.9, -197.6], [-206.9, -197.6]] }, { base: 'marciapiede', tipo: 'masselli', tinta: '#ecd3c4', p: [[-99.3, 303.6], [-97, 313.8], [-89.7, 313.8], [-92.1, 303.6]] }], // davanti a Ottica Dettoli
   via: { muri: [[[-122.5, 204], [-104.5, 204], [-101, 256], [-111, 258]], [[-99.3, 303.6], [-97, 313.8], [-89.7, 313.8], [-92.1, 303.6]]], alberi: [[[-99.3, 303.6], [-97, 313.8], [-89.7, 313.8], [-92.1, 303.6]]] },
   case: {
