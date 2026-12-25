@@ -23,7 +23,7 @@ export const ATTIVITA = [
   {"n": "CARTOLERIA EFATA", "t": "negozio", "s": "CARTOLERIA", "civ": "72", "via": "Corso Antonio Gramsci", "casa": 1032, "muro": 3, "x": 6.86, "l": 4.4, "p": [-159.6, 19.9], "r": -1.35},
   {"n": "CASA DELLA SALUTE", "t": "studio", "s": "AMBULATORIO PUBBLICO", "civ": "", "via": "Via Madre Teresa di Calcutta", "casa": 2955, "muro": 3, "x": 4.9, "l": 3.2, "p": [398.4, -208.0], "r": -1.68},
   {"n": "CHIOCCIOLA CAFFÈ", "t": "bar", "s": "BAR", "civ": "131", "via": "Corso Antonio Gramsci", "casa": 1606, "muro": 3, "x": 8.24, "l": 4.4, "p": [-94.8, 291.3], "r": -1.397},
-  {"n": "CIN CIN", "t": "bar", "s": "BAR", "civ": "8", "via": "Corso Antonio Gramsci", "casa": 455, "muro": 1, "x": 4.61, "l": 4.4, "p": [-215.7, -188.3], "r": 1.788},
+  {"n": "CIN CIN", "t": "bar", "s": "BAR", "civ": "8", "via": "Corso Antonio Gramsci", "casa": 455, "muro": 1, "x": 6.25, "l": 4.2, "p": [-216.0, -189.9], "r": 1.788},
   {"n": "COPIA & INCOLLA", "t": "negozio", "s": "CARTOLERIA", "civ": "29", "via": "Via Giacomo Matteotti", "casa": 958, "muro": 3, "x": 5.45, "l": 4.4, "p": [-127.4, -145.1], "r": 0.214},
   {"n": "D'ALENA", "t": "agenzia", "s": "AGENZIA", "civ": "10", "via": "Via Giuseppe Mazzini", "casa": 940, "muro": 4, "x": 4.93, "l": 3.2, "p": [-191.8, -257.9], "r": -1.599},
   {"n": "D.R. CARNI", "t": "macelleria", "s": "MACELLERIA", "civ": "50", "via": "Via Regina Margherita", "casa": 568, "muro": 6, "x": 2.45, "l": 4.4, "p": [-216.3, 3.8], "r": -2.913},
