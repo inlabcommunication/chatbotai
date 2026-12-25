@@ -14,8 +14,8 @@ export function arrivato(f, n) { if (!PESI[f]) return; n = Math.min(n, PESI[f][0
 /** scarica contando i byte; se per 20 secondi non arriva niente si smette e si riprova: mai fermi per sempre a meta' */
 async function scarica(f, daCapo) {
   const C = new AbortController(); let t; const vivo = () => { clearTimeout(t); t = setTimeout(() => C.abort(), 20000); }; vivo(); try {
-    const r = await fetch(indirizzo(f), { signal: C.signal, /* se la prima volta e' arrivato rotto non ci si fida della copia del browser */ cache: daCapo ? 'reload' : 'default' }); if (!r.ok) throw new Error(r.status + ' ' + f); const tot = PESI[f]?.[0]; if (!tot || !r.body?.getReader) return await r.arrayBuffer();
-    let b = new Uint8Array(tot), n = 0; const l = r.body.getReader(); for (; ;) { const { done, value } = await l.read(); if (done) break; vivo(); if (n + value.length > b.length) { const g = new Uint8Array((n + value.length) * 2); g.set(b.subarray(0, n)); b = g; } b.set(value, n); n += value.length; arrivato(f, n); } arrivato(f, tot); return n === b.length ? b.buffer : b.buffer.slice(0, n);
+    const r = await fetch(indirizzo(f), { signal: C.signal, /* se la prima volta e' arrivato rotto non ci si fida della copia del browser */ cache: daCapo ? 'reload' : 'default' }); if (!r.ok) throw new Error(r.status + ' ' + f); const tot = PESI[f]?.[0]; if (!r.body?.getReader) return await r.arrayBuffer();
+    let b = new Uint8Array(tot || 65536), n = 0; const l = r.body.getReader(); for (; ;) { const { done, value } = await l.read(); if (done) break; vivo(); if (n + value.length > b.length) { const g = new Uint8Array((n + value.length) * 2); g.set(b.subarray(0, n)); b = g; } b.set(value, n); n += value.length; arrivato(f, n); } if (tot) arrivato(f, tot); return n === b.length ? b.buffer : b.buffer.slice(0, n);
   } finally { clearTimeout(t); }
 }
 const avvisa = () => progresso.ascolta.forEach(f => f(progresso));
@@ -39,10 +39,10 @@ async function prendi(percorso, come) {
   } catch (e) { progresso.errori.push(String(e.message || e)); throw e; }
   finally { progresso.fatti++; avvisa(); }
 }
-/** Un'immagine che non arriva si richiede: dopo mezzo secondo, poi sempre piu' di rado. Prima si chiedeva una volta sola, e quella superficie restava nera per tutta la partita. Se una richiesta non risponde per 25 secondi si considera persa */
-export function foto(file, volte = 7) {
+/** Un'immagine che non arriva si richiede: dopo mezzo secondo, poi sempre piu' di rado. Prima si chiedeva una volta sola, e quella superficie restava nera per tutta la partita. Con internet lento l'immagine ha tutto il tempo che le serve: si rinuncia solo se per 20 secondi non arriva piu' nessun dato (scarica) */
+export function foto(file, volte = 7, tieni = false) {
   const d = globalThis.__PACCHI?.[file], tipo = file.endsWith('png') ? 'png' : file.endsWith('jpg') ? 'jpeg' : 'webp'; let n = 0;
-  return new Promise((si, no) => { const prova = () => { const i = new Image(); let chiusa = false; const male = () => { if (chiusa) return; chiusa = true; clearTimeout(t); i.onload = i.onerror = null; if (++n >= volte) { progresso.errori.push('immagine ' + file); return no(new Error('immagine ' + file)); } setTimeout(prova, Math.min(20000, 500 * 2.2 ** (n - 1))); }, t = setTimeout(male, 25000); i.onload = () => { if (chiusa) return; if (!i.naturalWidth) return male(); chiusa = true; clearTimeout(t); si(i); }; i.onerror = male; const u = d ? `data:image/${tipo};base64,${d}` : indirizzo(file); i.src = !d && n ? u + (u.includes('?') ? '&' : '?') + 'r=' + n : u; }; prova(); });
+  return new Promise((si, no) => { const prova = () => { const i = new Image(); let chiusa = false, u = null; const male = () => { if (chiusa) return; chiusa = true; if (u) URL.revokeObjectURL(u); i.onload = i.onerror = null; if (++n >= volte) { progresso.errori.push('immagine ' + file); return no(new Error('immagine ' + file)); } setTimeout(prova, Math.min(20000, 500 * 2.2 ** (n - 1))); }; i.onload = () => { if (chiusa) return; if (!i.naturalWidth) return male(); chiusa = true; if (u && !tieni) URL.revokeObjectURL(u); si(i); }; i.onerror = male; if (d) i.src = `data:image/${tipo};base64,${d}`; else scarica(file, n > 0).then(b => { i.src = u = URL.createObjectURL(new Blob([b], { type: 'image/' + tipo })); }, male); }; prova(); });
 }
 const cache = new Map(), unaVolta = (k, f) => { if (!cache.has(k)) cache.set(k, f().catch(e => { cache.delete(k); throw e; })); return cache.get(k); };
 /** Contenuto di risorse/<nome>.json */

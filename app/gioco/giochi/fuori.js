@@ -3,7 +3,7 @@ import { padel } from './fuori-padel.js'; import { consegne, gara } from './fuor
 /** libero = si gioca nel mondo vero, senza la carta del registro: i soldi li da' il registro (consegna). Chi smette prima della fine esce come "annullato" */
 const libero = L => L.map(g => ({ libero: true, ...g, async gioca(G, ctx = {}) { const r = await g.gioca(G, ctx); if (r.chiuso && !r.riuscita) throw Object.assign(new Error('annullata'), { annullato: true, esito: r }); return r; } }));
 export default libero([
-  { id: 'padel', titolo: 'Partita di padel', luogo: 'Pala Padel', x: 117.5, z: -505, premio: 15, abilita: 'padel', icona: 'padel', testo: 'Uno contro uno, vince chi arriva prima a due giochi.', gioca: padel },
+  { id: 'padel', titolo: 'Partita di padel', luogo: 'Pala Padel', x: 114.3, z: -497.8, premio: 15, abilita: 'padel', icona: 'padel', testo: 'Uno contro uno, vince chi arriva prima a due giochi.', gioca: padel },
   { id: 'consegne', titolo: 'Consegne a domicilio', luogo: 'Sublime Tentazione', x: null, z: null, locale: 'sublime', premio: 20, abilita: 'guida', icona: 'scooter', testo: 'In Ape o in vespa: cinque pacchi da portare prima che scada il tempo.', gioca: consegne },
   { id: 'gara', titolo: 'Gara in campagna', luogo: 'Strada di campagna', x: 701, z: 660, orario: [0, 24], premio: 40, abilita: 'guida', icona: 'bandiera', testo: 'Più di un chilometro fra ulivi e muretti contro tre rivali.', gioca: gara },
   { id: 'foto', titolo: 'Album del paese', luogo: 'Piazza della locomotiva', x: -190, z: -214, orario: [6, 21], premio: 5, abilita: 'fotografia', icona: 'foto', testo: 'Sette luoghi veri da fotografare. Cinque euro per ogni foto nuova.', gioca: foto },
