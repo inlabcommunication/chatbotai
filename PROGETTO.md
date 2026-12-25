@@ -119,6 +119,9 @@ Moduli per `fori`: finestre `fin_persiane`, `fin_persiane_aperte`, `fin_vetro`, 
 
 Per scrivere in fretta: `veri/mani.js` (`palazzo`, `facciata`, `pf`, `bal`, `pieno`). Recinti a moduli: `tubi griglia ferro verde catena forato forato_alto manifesti blu gialla bianca` (i pezzi stanno in `strumenti/blender/arredo_terrazza.mjs`). Un `suolo` puo' vestirsi solo coi nomi scritti in `VESTE` di `terreno.js`: se manca, resta erba. Prova dei pali in strada: `node strumenti/prove/pali.mjs`.
 
+## Gesti che si vedono e porte della Masseria
+`app/gioco/scenette.js`: `G.vita.scenette.fai('mangia'|'doccia'|'denti'|'tv')` in casa, `fai('lavaggio', { v })` per l'auto: sei secondi di gioco, poi tutto torna com'era. `app/mondo/porte-masseria.js`: insegne CASA TUA e RISTORANTE. Prove: `node strumenti/prove/scenette.mjs [foto] porte,mangia,doccia,denti,tv,lavaggio`, `node strumenti/prove/chiudi-telefono.mjs piedi|sdraiato|pc`.
+
 ## Elenco animazioni
 Muoversi: fermo, fermo_2, fermo_donna, cammina, cammina_donna, cammina_anziano, corri, corri_donna, scatta, indietro, passo_sx, passo_dx, gira_sx, gira_dx, salto_su, salto_aria, salto_giu, scappa, impaurito, mani_in_alto, spinge.
 Lotta: guardia, pugno_sx, pugno_dx, gancio, calcio, parata, colpito_1, colpito_2, cade_indietro, cade_avanti, a_terra, si_alza, esulta.
