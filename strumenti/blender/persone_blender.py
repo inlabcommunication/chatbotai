@@ -19,7 +19,7 @@ m.update(gender=1. if C['sesso'] == 'm' else 0., age=M.get('eta', .5), muscle=M.
 if C['sesso'] == 'f': m.update(cupsize=M.get('seno', .45), firmness=M.get('sodo', .5))
 m['race'] = {'asian': M.get('asia', 0.), 'caucasian': 1. - M.get('asia', 0.) - M.get('africa', 0.), 'african': M.get('africa', 0.)}
 b = HumanService.create_human(macro_detail_dict=m, feet_on_ground=True, scale=0.1)
-if C.get('foto'): Q_ = json.load(open(os.path.join(QUI, '../persone/visi', nome + '.json'))); C['viso'] = {**Q_['viso'], **C.get('viso', {})}; C['punti'] = Q_['punti']
+if C.get('foto'): Q_ = json.load(open(os.path.join(QUI, '../persone/visi', (nome if C['foto'] is True else C['foto']) + '.json'))); C['viso'] = {**Q_['viso'], **C.get('viso', {})}; C['punti'] = Q_['punti']
 for t, w in {**C.get('viso', {})}.items():
     if nome != 'nico' and not C.get('foto') and t[:5] != 'mouth': w = max(-1, min(1, w * 1.7))
     if w < 0:
@@ -337,13 +337,13 @@ def goccia(colore=(.014, .014, .016), alto_=(.004, .004, .004), basso_=(.075, .0
     for s in (1, -1):
         def lente(u, v): x, z = sagoma(2 * math.pi * u); return (s * (cx + x * v), fy(cx + x * v, cz + z * v) - .0012 * (1 - v * v), cz + z * v)
         V, F, _ = griglia(28, 4, lente, True); F = [q if s > 0 else q[::-1] for q in F]; U = [(.5, max(.02, min(.98, (v[2] - cz) / (h * 1.06) + .5))) for v in V]; nuovo('lente', V, F, U, 'head', ruvido=.22, pieghe=0); parti[-1]['dif'] = f; parti[-1]['densita'] = 1.5
-        def orlo(u, v): x, z = sagoma(2 * math.pi * u); b_ = 2 * math.pi * v; r = math.hypot(x, z); e = 1 + (.0008 + .0017 * math.cos(b_)) / r; return (s * (cx + x * e), fy(cx + x, cz + z) + .0019 * math.sin(b_) - .0006, cz + z * e)
+        def orlo(u, v): x, z = sagoma(2 * math.pi * u); b_ = 2 * math.pi * v; r = math.hypot(x, z); e = 1 + (.0010 + .0024 * math.cos(b_)) / r; return (s * (cx + x * e), fy(cx + x, cz + z) + .0019 * math.sin(b_) - .0006, cz + z * e)
         V, F, U = griglia(28, 6, orlo, True); nuovo('orlo', V, [q if s < 0 else q[::-1] for q in F], U, 'head', colore=colore, ruvido=.22)
         zs = cz + h * .27; xe = cx + largo / 2 - .001; orec = O['head'].y + .012
         def asta(u, v): # dal cerniera all'orecchio, poi scende
             y = fy(xe, zs) + (orec + .022 - fy(xe, zs)) * u; q = t.ray_cast(Vector((s * .2, y, zs)), Vector((-s, 0, 0)), .2); xx = max(xe + .001, abs(q[0].x) + .002 if q[0] else 0) if u < .75 else xasta; b_ = 2 * math.pi * v; giu = max(0, u - .78) / .22; return (s * (xx + .0011 * math.cos(b_)), y, zs + (.0026 - .001 * u) * math.sin(b_) - .020 * giu * giu)
         q = t.ray_cast(Vector((s * .2, orec - .03, zs)), Vector((-s, 0, 0)), .2); xasta = max(xe, abs(q[0].x) + .002 if q[0] else xe); V, F, U = griglia(4, 12, lambda u, v: asta(v, u), True); nuovo('asta', V, [q_ if s < 0 else q_[::-1] for q_ in F], U, 'head', colore=colore, ruvido=.25)
-    for zz, su_, r in ((cz + h * .16, .002, .0014), (cz + h * .40, .0015, .0014)): # doppio ponte
+    for zz, su_, r in ((cz + h * .16, .002, .0022), (cz + h * .40, .0015, .0022)): # doppio ponte
         xi = cx - largo * .5 * (.98 if zz < cz + h * .3 else .50)
         def ponte(u, v): x = xi * (2 * u - 1); b_ = 2 * math.pi * v; return (x, fy(x, zz) - .0005 + r * math.sin(b_), zz + su_ * math.sin(math.pi * u) + r * math.cos(b_))
         V, F, U = griglia(6, 9, lambda u, v: ponte(v, u), True); nuovo('ponte', V, F, U, 'head', colore=colore, ruvido=.22)
