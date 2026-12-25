@@ -124,5 +124,8 @@ position:fixed;inset:0;font:500 calc(var(--z,1)*clamp(13px,.45vw + 1.05vh,24px))
 @media (orientation:landscape){#gui.dita .tel:not(:has(.chiam)){font-size:1.12em;width:min(36em,64vw);height:calc(100% - .6em - var(--st))}#gui.dita .tel:not(:has(.chiam)) .app{grid-template-columns:repeat(6,1fr)}#gui.dita .tel .grande-ora{font-size:2.4em;margin-top:.1em}#gui.dita .tel .giorno{margin-bottom:.4em}#gui.dita .tel .pag .foto{grid-template-columns:repeat(4,1fr)}}
 #gui.dita .tel:has(.chiam){font-size:1em}
 /* sul PC l'ora sta gia' sul telefono e i soldi nell'app: il riquadro non resta tagliato dietro */#gui.tel-su:not(.dita)>.hud .alto-dx{opacity:0}
+/* la X del telefono: bianca, sempre allo stesso posto in ogni schermata; toccando fuori (.tel-fuori) si chiude lo stesso */
+.tel-fuori{position:absolute;inset:0;display:none}.in-telefono>.tel-fuori{display:block;pointer-events:auto}
+#gui .tel .chiu{position:absolute;right:.8em;top:2.35em;z-index:4;width:2.75em;height:2.75em;border-radius:50%;background:#f1f1ef;color:#111;display:flex;align-items:center;justify-content:center;box-shadow:0 .1em .6em #000a}#gui .tel .chiu:hover{background:var(--oro)}#gui .tel .chiu .ic{width:1.65em;height:1.65em;stroke-width:3}#gui.dita .tel .chiu{width:max(2.75em,46px);height:max(2.75em,46px)}.tel .tit{padding-right:4.4em}#gui .tel:has(.chiam) .chiu{display:none}
 @media (prefers-reduced-motion:reduce){#gui *{animation-duration:.01s!important}}
 `;
