@@ -76,7 +76,7 @@ export const ATTIVITA = [
   {"n": "PRINCIPE CARNI", "t": "macelleria", "s": "MACELLERIA", "civ": "6", "via": "Via Giosuè Carducci", "casa": 993, "muro": 4, "x": 9.45, "l": 4.4, "p": [-160.9, -89.4], "r": -2.925},
   {"n": "PROPOSTE", "t": "negozio", "s": "ABBIGLIAMENTO DONNA", "civ": "35", "via": "Via Mottola", "casa": 947, "muro": 1, "x": 5.51, "l": 4.4, "p": [-148.9, -288.8], "r": 1.541},
   {"n": "PUNTO CASALINGHI", "t": "negozio", "s": "CASALINGHI", "civ": "140", "via": "Corso Antonio Gramsci", "casa": 1059, "muro": 6, "x": 2.45, "l": 4.4, "p": [-139.8, 160.1], "r": 1.792},
-  {"n": "RED ANGEL", "t": "negozio", "s": "ABBIGLIAMENTO", "civ": "5", "via": "Piazza Lorenzo Greco", "casa": 1531, "muro": 1, "x": 6.66, "l": 4.4, "p": [-137.5, 51.6], "r": -2.909},
+  {"n": "RED ANGEL", "t": "negozio", "s": "ABBIGLIAMENTO", "civ": "5", "via": "Piazza Lorenzo Greco", "casa": 1033, "muro": 0, "x": 4.41, "l": 4.4, "p": [-143.5, 19.7], "r": 0.231},
   {"n": "RED BARBER", "t": "capelli", "s": "BARBIERE", "civ": "41", "via": "Via Regina Margherita", "casa": 519, "muro": 1, "x": 1.85, "l": 3.2, "p": [-235.3, 6.2], "r": 0.209},
   {"n": "REROC", "t": "negozio", "s": "ABBIGLIAMENTO", "civ": "31", "via": "Via Roma", "casa": 2125, "muro": 0, "x": 4.87, "l": 4.4, "p": [54.0, -230.2], "r": 0.016},
   {"n": "ROAN ELETTRONICA", "t": "negozio", "s": "ELETTRONICA", "civ": "6", "via": "Piazza Lorenzo Greco", "casa": 1538, "muro": 4, "x": 7.35, "l": 4.4, "p": [-128.6, 49.5], "r": -2.911},
