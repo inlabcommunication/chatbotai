@@ -16,7 +16,7 @@ const ocra = muri => casa('#dcb671', 3, muri, { soletta: '#d8bd84', persiana: '#
 const crema = muri => casa('#f3ecda', 3, muri, { pt: 4.1, ringhiera: '#f1ede4', soletta: '#dd9f7e', marca: '#dd9f7e', persiana: '#7a3f34', tapp: '#8a4a3c', zoccolo: T(.7, '#e8c4a8') });
 export default {
   case: {
-    ...scuola,
+    ...scuola, 1454: { ...scuola[1454], muri: { 6: { fori: [['fin_vetro', [2, 6.5], [0, 1], { l: 1.5, h: 1.5 }]], pezzi: [['insegna_piatta', 4.25, 2.95, { l: 4, h: .5, testo: 'SCUOLA MARCONI', f: '#f3efe2', k: '#23395b' }]] } } },
     // --- dal parco alla scuola, a ovest: casa crema con le persiane verdi, casa gialla con le strisce mattone, casa grigia
     1445: casa('#e6d9ba', 2, { 1: lungo(7.4, P2, { ...IP }) }, { ringhiera: '#2f5a44', persiana: '#2f5a58', zoccolo: T(1.1, '#5a5a5c'), serranda: '#8f9296' }),
     1443: casa('#e6d9ba', 2, { 1: lungo(9.1, P2, { ...IP }), 0: { fori: [['fin_vetro', [2, 5], [0, 1], {}]] } }, { ringhiera: '#2f5a44', persiana: '#2f5a58', zoccolo: T(1.1, '#5a5a5c'), serranda: '#8f9296' }),

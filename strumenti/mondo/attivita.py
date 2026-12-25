@@ -31,7 +31,7 @@ def ancore():
             if all((n-m)*(s-v)>0 for m,v in B if m==1 or f or m%2==n%2): B.append((n,s))
         CIVICI[via]=(capo,sorted(B),k,f)
 # il punto cade su una casa il cui muro giusto non e' segnato come 'su strada' nella pianta (piazzali, palazzine nel verde): per questi vale il muro piu' vicino al punto
-SUL_PUNTO={'CHIOCCIOLA CAFFÈ','TEKNÈ','STUDIO DENTISTICO SERGIO','ENJOY FITNESS','AUTOFFICINA MEG','NEW LINE',"L'ANTICO FORNO"}
+SUL_PUNTO={'CHIOCCIOLA CAFFÈ','TEKNÈ','STUDIO DENTISTICO SERGIO','ENJOY FITNESS','AUTOFFICINA MEG','NEW LINE','FOCACCERIA CHIELLI'}
 def metri(via,n,ln):
     """metri dal capo della via: il posto del numero fra quelli del suo lato, su tutto il tratto dove ci sono case; i punti sicuri tirano la misura"""
     _,A,k,fila=CIVICI[via]; L=[x for x in NUM.get(via) or range(1,31) if fila or x%2==n%2]; r=lambda n:sum(x<n for x in L)+.5; sl=-1 if fila or n%2 else 1; E=[]
