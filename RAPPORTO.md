@@ -68,6 +68,7 @@ Da ospite non partono missioni, telefonate o incontri. Parlando con chi sta nei 
 - Schermo nero all'improvviso: il gioco occupava troppa memoria della scheda grafica e il telefono la chiudeva. Ora sul telefono ne usa circa la metà (da 670 a 365 MB al massimo, stima). Se il telefono la chiude lo stesso, il gioco si riapre da solo dove eri, con la grafica più leggera. In più è stato tolto un lampo nero che capitava quando il gioco cambiava risoluzione da solo, e nessuna schermata nera può restare su più di 15 secondi.
 - Retromarcia: il pulsante del freno da fermi diventa RETRO e fa marcia indietro; si può anche tirare indietro la levetta. Provato su berlina, Ape, SUV e col muso contro un muro.
 - Telefono del gioco: ora riempie quasi tutto lo schermo del cellulare, e sul PC è molto più grande.
+- Telefono del gioco che non si sapeva come chiudere: ora c'è una X bianca in alto a destra in ogni schermata, e si chiude anche toccando fuori. La stessa X c'è negli elenchi dell'officina, dove dalla scelta del colore col dito non si poteva tornare indietro senza comprare.
 
 **Trovati nella revisione**
 - Persone: camminavano sollevate da terra di 8–28 cm; sui telefoni si muovevano a scatti; comparivano davanti agli occhi; petto sbagliato su tre uomini; Nico di profilo sembrava avere una gran pancia (era la felpa).
@@ -121,6 +122,7 @@ Fatte il 24 dicembre 2026, da programmi che giocano davvero il gioco e controlla
 | Limiti delle schede grafiche dei telefoni, qualità bassa, media e alta | dentro i limiti |
 | Schermo nero provocato apposta 4 volte: a piedi, in auto, dentro un negozio, gioco chiuso dal telefono | riparte da dove eri |
 | Retromarcia col dito, telefono dritto e girato | a posto |
+| X del telefono e tocco fuori, con telefono dritto, girato e PC; X negli elenchi dell'officina (25 dicembre) | si torna sempre a giocare, niente pagato |
 
 Dopo le prove della storia, dei giochi e degli urti ho cambiato solo il passo dei passanti, e l'ho riprovato.
 
