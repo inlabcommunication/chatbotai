@@ -81,6 +81,7 @@ export const ATTIVITA = [
   {"n": "RED BARBER", "t": "capelli", "s": "BARBIERE", "civ": "41", "via": "Via Regina Margherita", "casa": 519, "muro": 1, "x": 1.85, "l": 3.2, "p": [-235.3, 6.2], "r": 0.209},
   {"n": "REROC", "t": "negozio", "s": "ABBIGLIAMENTO", "civ": "31", "via": "Via Roma", "casa": 2125, "muro": 0, "x": 4.87, "l": 4.4, "p": [54.0, -230.2], "r": 0.016},
   {"n": "ROAN ELETTRONICA", "t": "negozio", "s": "ELETTRONICA", "civ": "6", "via": "Piazza Lorenzo Greco", "casa": 1538, "muro": 4, "x": 7.35, "l": 4.4, "p": [-128.6, 49.5], "r": -2.911},
+  {"n": "SALA GIOCHI", "t": "giochi", "s": "BILIARDO E FLIPPER", "civ": "", "via": "Corso Repubblica", "casa": 909, "muro": 3, "x": 2.2, "l": 3.9, "p": [-213.3, -242.9], "r": -1.596},
   {"n": "SAPORI & TRADIZIONI", "t": "alimentari", "s": "GASTRONOMIA ALIMENTARI", "civ": "10", "via": "Via Giulio Cesare", "casa": 1529, "muro": 6, "x": 5.8, "l": 3.2, "p": [-61.8, 34.4], "r": -2.925},
   {"n": "SP PARRUCCHIERI", "t": "capelli", "s": "PARRUCCHIERE", "civ": "22", "via": "Via Giuseppe Garibaldi", "casa": 1395, "muro": 3, "x": 3.8, "l": 3.2, "p": [-114.3, -285.5], "r": -1.622},
   {"n": "SPEED BIKE", "t": "negozio", "s": "BICICLETTE", "civ": "21", "via": "Corso Repubblica", "casa": 396, "muro": 2, "x": 3.48, "l": 4.4, "p": [-216.5, -326.0], "r": 1.488},

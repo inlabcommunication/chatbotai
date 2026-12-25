@@ -141,12 +141,12 @@ export const CAPITOLI = [
         await S.parla([['Mariangela', 'Ti stanno benissimo. Tienili pure, te li regalo!']]); S.G.stato.look.occhiali ||= 'sole'; S.G.bus.di('look', S.G.stato.look); S.relazione('Mariangela', 10);
       },
       async S => {
-        const a = await S.persona('amico', 'distributore', { lato: 1.8 }); await S.auto('gara', 'sportiva', 'distributore', { tinta: '#b3261e' }); await S.persona('Mimmo', 'distributore', { lato: 3.2 }); await S.persona('Sergio', 'distributore', { lato: 4.6 });
-        await S.incontra(a, { testo: `Raggiungi ${a.nome} al distributore` }); await S.parla([['amico', 'Eccoti! La rossa è di un amico: oggi la guidi tu. Si va fino alla campagna della Masseria.'], ['Mimmo', 'Con la mia piccolina vi lascio la polvere, a tutti.'], ['Sergio', 'Sì, sì. Ci vediamo al traguardo, se ci arrivi.'], ['amico', 'Occhio alle auto degli altri: la strada è di tutti.']]);
+        const a = await S.persona('amico', 'via_roma', { lato: 1.8 }); await S.auto('gara', 'sportiva', 'via_roma', { tinta: '#b3261e' }); await S.persona('Mimmo', 'via_roma', { lato: 3.2 }); await S.persona('Sergio', 'via_roma', { lato: 4.6 });
+        await S.incontra(a, { testo: `Raggiungi ${a.nome} in cima a Via Roma` }); await S.parla([['amico', 'Eccoti! La rossa è di un amico: oggi la guidi tu. Si parte da qui, si passa in piazza e giù per Corso Gramsci, poi tutto dritto fino alla campagna.'], ['Mimmo', 'Con la mia piccolina vi lascio la polvere, a tutti.'], ['Sergio', 'Sì, sì. Ci vediamo al traguardo, se ci arrivi.'], ['amico', 'Il percorso è segnato in giallo sulla mappa: il cerchio verde è la prossima tappa. E occhio alle auto degli altri!']]);
       },
       async S => {
-        await S.persona('amico', 'distributore', { lato: 1.8 }); const v = await S.auto('gara', 'sportiva', 'distributore', { tinta: '#b3261e' }), r1 = await S.auto('rivale1', 'cinquecento', 'distributore', { salta: 1, tinta: '#e9e2cf' }), r2 = await S.auto('rivale2', 'compatta', 'distributore', { salta: 2, tinta: '#2f6d4f' });
-        await S.sali(v, { testo: 'Sali sulla rossa' }); const p1 = await S.persona('Mimmo', null, { x: r1.pos.x + 2, z: r1.pos.z, resta: true }), p2 = await S.persona('Sergio', null, { x: r2.pos.x + 2, z: r2.pos.z, resta: true }); await S.gara(v, [[r1, p1], [r2, p2]], S.M.pista(), { passo: 20 });
+        await S.persona('amico', 'via_roma', { lato: 1.8 }); const v = await S.auto('gara', 'sportiva', 'via_roma', { tinta: '#b3261e' }), r1 = await S.auto('rivale1', 'cinquecento', 'via_roma', { salta: 1, tinta: '#e9e2cf' }), r2 = await S.auto('rivale2', 'compatta', 'via_roma', { salta: 2, tinta: '#2f6d4f' });
+        await S.sali(v, { testo: 'Sali sulla rossa' }); const p1 = await S.persona('Mimmo', null, { x: r1.pos.x + 2, z: r1.pos.z, resta: true }), p2 = await S.persona('Sergio', null, { x: r2.pos.x + 2, z: r2.pos.z, resta: true }); await S.gara(v, [[r1, p1], [r2, p2]], S.M.pista(1500), { passo: 20, finale: 26 });
         S.strada([['Mimmo', 'Vabbè, sono partito male. Bella gara!']], 4).catch(() => { }); S.G.vita?.effetti?.({ divertimento: 30 }); S.paga(20, 'gara tra amici'); await S.pausa(3);
       }]
   },
@@ -200,23 +200,42 @@ export const CAPITOLI = [
       }]
   }];
 
+/** chi rimette a posto la vecchia Stoccarda insieme a Gianmarco: due attivita' di Palagiano. Nome, mestiere e battute si cambiano solo qui */
+export const SQUADRA = [
+  { nome: 'Il carrozziere di Palagiano', modello: 'uomo02', via: 'il carrozziere', ciao: 'Mamma mia, in che stato è! Però la scocca è buona: ci penso io. Lamiera dritta e vernice nuova.', fatto: 'Guarda che linea. Adesso sì che è una macchina.' },
+  { nome: 'L’artigiano di Palagiano', modello: 'uomo04', via: 'un artigiano', ciao: 'E alle finiture penso io: quando ho finito ti ci specchi dentro. Di che colore la facciamo?', fatto: 'Ecco fatto. Trattala bene: ci abbiamo messo le mani in quattro.' }
+];
+const VECCHIA = '#8d8672', COLORI_SFIDA = [['Blu', '#1d4f9e'], ['Rosso', '#b3261e'], ['Verde inglese', '#1f4d36'], ['Giallo', '#e2b21c']];
+/** la Stoccarda di Gianmarco: prima spenta e ammaccata, poi del colore scelto */
+const stoccarda = (S, dove) => S.auto('sfida', 'sportiva', dove, { tinta: S.mem.tintaSfida || COLORI_SFIDA[0][1] });
+const roccoPronto = async S => { const t = await S.auto('toro', 'toro', 'via_roma', { salta: 1 }), b = await S.auto('terza', 'berlina', 'via_roma', { salta: 2, tinta: '#2b2e33' }); return [t, b]; }, PISTA = S => S.M.pista(0, true);
+
 // Sfide fuori dalla trama: non contano come capitoli e si rifanno quando si vuole finche' non si vincono.
 export const EXTRA = {
-  /** dal livello 5: tre auto, tre chilometri. Chi vince si tiene la Toro */ toro: {
+  /** dal livello 5: Rocco provoca, tu non hai la macchina, in quattro si rimette a nuovo una vecchia Stoccarda. Poi tre auto e quattro chilometri: chi vince si tiene la Toro */ toro: {
     titolo: 'La sfida di Rocco', sotto: 'In palio c’è la Toro Furioso', premio: 100, livello: 5,
-    chiama: ['amico', S => ['Oh, in paese non si parla che di te!', 'Hai presente Rocco, quello con la Toro? Ti vuole sfidare: se vinci, la Toro è tua.', 'Gianmarco ti presta una sportiva per la gara. Passa prima da DIRAM!']],
+    chiama: ['amico', S => ['Oh, qui in piazza c’è un problema. Hai presente Rocco, quello con la Toro?', 'Sgomma davanti alla gente, dà fastidio a tutti e va dicendo che nessuno ha il coraggio di sfidarlo.', 'Ha fatto pure il tuo nome! Vieni in piazza, davanti alla locomotiva.']],
     tappe: [async S => {
-      const g = await S.persona('Gianmarco', 'diram', { lato: 1.6 }); await S.auto('sfida', 'sportiva', 'diram', { tinta: '#1d4f9e' }); await S.incontra(g, { testo: 'Passa da Gianmarco, da DIRAM' });
-      await S.parla([['Gianmarco', 'Eccola, pronta: freni nuovi e motore a puntino. Con questa la Toro la puoi prendere.', 'indica'], ['Gianmarco', 'Un consiglio: frena prima delle curve, non dentro. Rocco lì va sempre lungo.'], ['io', 'Te la riporto intera. Più o meno.']]);
+      await S.auto('toro', 'toro', 'arrivo'); const r = await S.persona('Rocco', 'arrivo', { lato: 2.2, modello: 'uomo06' }), a = await S.persona('amico', 'arrivo', { lato: -1.8 }); await S.incontra(r, { testo: 'Vai in piazza: Rocco sta dando fastidio a tutti', invito: 'Affronta Rocco' });
+      await S.parla([['Rocco', 'Eccol{o|a}, finalmente! In paese dicono che vai forte. A me viene da ridere.', 'indica'], ['amico', 'Rocco, qui passano i bambini. Le sgommate valle a fare da un’altra parte.'], ['Rocco', 'Facciamo così: una gara. Da Via Roma fino a Sacramento. Se vinci, la Toro è tua e io in piazza non mi faccio più vedere.'], ['io', 'Ci sto.'], ['Rocco', 'Ah, e con che cosa corri? Con la bicicletta? Quando trovi una macchina vera, sai dove sono!'], [a.nome, 'Ha ragione: una macchina adatta non ce l’hai. Prova da Gianmarco, magari conosce qualcuno.']]);
     }, async S => {
-      const v = await S.auto('sfida', 'sportiva', 'diram', { tinta: '#1d4f9e' }), t = await S.auto('toro', 'toro', 'distributore', { salta: 1 }); await S.auto('terza', 'berlina', 'distributore', { salta: 2, tinta: '#2b2e33' }); await S.persona('Rocco', 'distributore', { lato: 2.6, modello: 'uomo06' });
-      await S.sali(v, { testo: 'Sali sulla sportiva' }); await S.vai('distributore', { auto: v, testo: 'Vai al distributore: Rocco ti aspetta', r: 9, torna: 'Torna sulla sportiva' }); void t;
-      await S.parla([['Rocco', 'Allora sei venut{o|a} davvero. La vedi? La Toro. In paese ce n’è una sola.'], ['Rocco', 'Tre chilometri, fino alla campagna. Se arrivi prim{o|a} le chiavi sono tue. Se perdi, mi lavi la macchina.'], ['io', 'Prepara le chiavi.']]);
+      const g = await S.persona('Gianmarco', 'diram', { lato: 1.6 }); await S.incontra(g, { testo: 'Chiedi aiuto a Gianmarco, da DIRAM' });
+      await S.parla([['io', 'Gianmarco, mi serve una macchina per battere Rocco. Conosci qualcuno che mi può dare una mano?'], ['Gianmarco', 'Senti, io una macchina ce l’ho: una vecchia Stoccarda, ferma da anni. Va aggiustata, però sotto c’è un motore che canta.', 'indica'], ['Gianmarco', `Se vuoi parlo con due amici di Palagiano, ${SQUADRA[0].via} e ${SQUADRA[1].via}: facciamo un lavoro tutti insieme e la sistemiamo.`], ['io', 'Magari! Chiamali subito.']]);
     }, async S => {
-      const v = await S.auto('sfida', 'sportiva', 'distributore', { tinta: '#1d4f9e' }), t = await S.auto('toro', 'toro', 'distributore', { salta: 1 }), b = await S.auto('terza', 'berlina', 'distributore', { salta: 2, tinta: '#2b2e33' }); await S.sali(v, { testo: 'Sali sulla sportiva' });
-      const p1 = await S.persona('Rocco', null, { x: t.pos.x + 2, z: t.pos.z, resta: true, modello: 'uomo06' }), p2 = await S.persona('Sergio', null, { x: b.pos.x + 2, z: b.pos.z, resta: true }); await S.gara(v, [[t, p1], [b, p2]], S.M.pista(3200), { passo: 23 }); await S.pausa(1.5);
+      const g = await S.persona('Gianmarco', 'diram', { lato: 1.6 }), v = await S.auto('sfida', 'sportiva', 'diram', { tinta: VECCHIA }), [A, B] = SQUADRA; v.sporco = .95; v.tinta = VECCHIA; v.vista?.colora?.(VECCHIA); if (v.telaio) v.telaio.danni = .45; v.danni = .45; const p1 = await S.persona(A.nome, 'diram', { lato: 3.4, modello: A.modello }), p2 = await S.persona(B.nome, 'diram', { lato: -2.4, modello: B.modello });
+      await S.incontra(p1, { testo: 'Conosci la squadra che sistema la macchina', invito: 'Saluta la squadra' }); await S.parla([['Gianmarco', 'Eccoci tutti. La Stoccarda è quella lì: sembra un rottame, ma fra poco non la riconosci.', 'indica'], [A.nome, A.ciao], ['Gianmarco', 'Io mi occupo del motore, ma mi serve una mano coi pezzi: vieni dentro.']]);
+      await S.attivita('ricambi', { testo: 'Trova i pezzi giusti per la Stoccarda', colpi: 3, nome: 'Motore', abilita: 'meccanica' }); await S.parla([['Gianmarco', 'Senti come gira! Il motore è a posto.'], [B.nome, B.ciao]]); const c = await S.scegli('Di che colore la vuoi?', COLORI_SFIDA.map(q => q[0])), tinta = (COLORI_SFIDA[c] || COLORI_SFIDA[0])[1]; S.mem.tintaSfida = tinta;
+      const nuova = () => { v.danni = 0; if (v.telaio) v.telaio.danni = 0; if (S.G.garage) S.G.garage.vernicia(v, tinta, true); else { v.tinta = tinta; v.vista?.colora?.(tinta); } S.G.garage?.lava?.(v, true); }; S.obiettivo('La squadra è al lavoro'); if (!S.prova) await S.G.vita?.scenette?.fai?.('ripara', { v, persona: A.modello, rotta: true, meta: nuova }); S.viva(); nuova();
+      S.G.suono?.suona?.('missione'); await S.incontra(p1, { testo: 'Guarda come è venuta', invito: 'Guarda la Stoccarda' }); await S.parla([[A.nome, A.fatto], [B.nome, B.fatto], ['Gianmarco', 'Un consiglio: frena prima delle curve, non dentro. Rocco lì va sempre lungo.'], ['io', 'Grazie, ragazzi. Se vinco, il merito è vostro.']]); void g; void p2;
     }, async S => {
-      const f = S.M.pista(3200)[1], q = strada(S.G, f, 1.6), v = await S.auto('toro', 'toro', null, { x: q.x, z: q.z, r: q.r }), r = await S.persona('Rocco', null, { x: q.x + 2.4, z: q.z + 1, modello: 'uomo06' }); if (r.auto) r.scendiSubito(); if (Math.hypot(r.pos.x - v.pos.x, r.pos.z - v.pos.z) > 8) r.metti(v.pos.x + Math.cos(v.r) * 2, v.pos.z - Math.sin(v.r) * 2); await S.incontra(r, { testo: 'Vai da Rocco a prendere le chiavi', invito: 'Prendi le chiavi' });
+      const v = await stoccarda(S, 'diram'); await roccoPronto(S); await S.persona('Rocco', 'via_roma', { lato: 2.6, modello: 'uomo06' });
+      await S.sali(v, { testo: 'Sali sulla Stoccarda' }); await S.vai('via_roma', { auto: v, testo: 'Vai in cima a Via Roma: Rocco ti aspetta', r: 9, torna: 'Torna sulla Stoccarda' });
+      await S.parla([['Rocco', 'E quella da dove esce? Bella, sì. Ma la Toro è un’altra cosa.'], ['Rocco', 'Giù per Via Roma, la piazza, il giro da Via Matteotti e Via Cairoli, Corso Gramsci… e poi tutto dritto fino a Sacramento. Quattro chilometri.'], ['io', 'Prepara le chiavi.']]);
+    }, async S => {
+      const v = await stoccarda(S, 'via_roma'), [t, b] = await roccoPronto(S); await S.sali(v, { testo: 'Sali sulla Stoccarda' });
+      const p1 = await S.persona('Rocco', null, { x: t.pos.x + 2, z: t.pos.z, resta: true, modello: 'uomo06' }), p2 = await S.persona('Sergio', null, { x: b.pos.x + 2, z: b.pos.z, resta: true }); await S.gara(v, [[t, p1], [b, p2]], PISTA(S), { passo: 24, finale: 36, bravura: 1.08, aspetta: .16 }); await S.pausa(1.5);
+    }, async S => {
+      const f = PISTA(S).at(-1), q = strada(S.G, f, 1.6), v = await S.auto('toro', 'toro', null, { x: q.x, z: q.z, r: q.r }), r = await S.persona('Rocco', null, { x: q.x + 2.4, z: q.z + 1, modello: 'uomo06' }); if (r.auto) r.scendiSubito(); if (Math.hypot(r.pos.x - v.pos.x, r.pos.z - v.pos.z) > 8) r.metti(v.pos.x + Math.cos(v.r) * 2, v.pos.z - Math.sin(v.r) * 2); await S.incontra(r, { testo: 'Vai da Rocco a prendere le chiavi', invito: 'Prendi le chiavi' });
       await S.parla([['Rocco', 'Non ci credo. Mai perso una gara, io. Mai.'], ['Rocco', 'Ma la parola è parola: tieni, è tua. Trattamela bene!'], ['io', 'Come una regina.']]); S.G.stato.memoria.toro = true; if (v.telaio) v.telaio.danni = 0; v.danni = 0; v.chiusa = null; v.rara = false; S.M.regala(S, 'toro', v); S.G.bus.di('notifica', { titolo: 'La Toro Furioso è tua!', testo: 'La trovi sempre nel telefono, in Garage.', icona: 'auto', tempo: 8 }); await S.sali(v, { testo: 'Sali sulla tua Toro' }); await S.pausa(1);
     }]
   }
