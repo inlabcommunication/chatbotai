@@ -51,6 +51,6 @@ export default {
     394: casa(1, { fori: [['fin_persiane', 1.6, 0, { tinta: '#a4452f' }], ['porta_pannelli', 4, 0, {}], pf(2.8, 1)], balconi: [bal(1.8, 4.2, 1, { ring: 'dritta', d: .9 })] })
   },
   via: { oggetti: [[[-223, -262], [-209, -262], [-206.5, -352], [-219, -352]]] },
-  oggetti: [...[-268, -284, -300, -316, -332].map((z, i) => ['lampione_antico', -213.55 + i * .42, z, 90]), ['lampione_antico', -218.1, -308, 90], ['lampione_antico', -216.6, -324, 90],
+  oggetti: [...[[-212.75, -268], [-212.4, -284], [-211.55, -300], [-210.7, -316], [-209.85, -332]].map(([x, z]) => ['lampione_antico', x, z, 90]) /* sul marciapiede: la strada piega */, ['lampione_antico', -218.1, -308, 90], ['lampione_antico', -216.6, -324, 90],
     ['bidone_giallo', -217.9, -228.2, 90], ['bidone_blu', -218.0, -229.1, 90], ['bidone_verde', -218.1, -230, 90]]
 };
