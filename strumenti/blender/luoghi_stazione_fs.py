@@ -1,12 +1,12 @@
-# Stazione ferroviaria di oggi: fabbricato basso a un piano con fascia piana, avancorpo d'ingresso, due pensiline scure lungo i binari, cabina ocra, orologio.
+# Stazione ferroviaria di oggi: fabbricato basso in lastre di travertino, veranda bianca della sala d'attesa, tettoie grigie sfalsate, panchine verdi, due pensiline scure lungo i binari, cabina ocra. Prima: luoghi_trame_stazione.py.
 # Coordinate locali: +x lungo i binari verso est, +z verso i binari (sud); origine al centro del fabbricato, y=0 = marciapiede (quota 5.70).
 import sys; sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 from luoghi_base import *
 QUOTA=5.70; ORI=(678.5,237.25); ROT=.1862; C,S=math.cos(ROT),math.sin(ROT)
-MAT.update({'pannelli':('pannelli',3.6,(1,1,1),.9,0),'masselli':('masselli',.9,(1,1,1),.9,0),'cemliscio':('cemliscio',4,(1,1,1),.9,0),'ocra':('ocra',4,(1,1,1),.9,0),'acciaio':(None,1,(.055,.062,.066),.5,.4),'tettolam':(None,1,(.30,.31,.31),.55,.4),'grigioferro':(None,1,(.30,.31,.31),.5,.5),'giallo':(None,1,(.62,.44,.05),.8,0),'telaiob':(None,1,(.62,.60,.54),.6,.1),'neon':(None,1,(.8,.8,.78),.5,0)}); MAT['cemliscio']=('calce',4,(1,1,1),.9,0)
+MAT.update({'pannelli':('pannelli',3.6,(1,1,1),.9,0),'masselli':('masselli',.9,(1,1,1),.9,0),'cemliscio':('cemliscio',4,(1,1,1),.9,0),'ocra':('ocra',4,(1,1,1),.9,0),'acciaio':(None,1,(.055,.062,.066),.5,.4),'tettolam':(None,1,(.30,.31,.31),.55,.4),'grigioferro':(None,1,(.30,.31,.31),.5,.5),'giallo':(None,1,(.62,.44,.05),.8,0),'telaiob':(None,1,(.62,.60,.54),.6,.1),'neon':(None,1,(.8,.8,.78),.5,0)}); MAT.update({'travertino':('travertino',4,(1,1,1),.85,0),'biancov':(None,1,(.80,.80,.78),.55,0),'verdep':(None,1,(.012,.085,.045),.5,.2),'grata':(None,1,(.085,.042,.022),.7,0),'serrgr':(None,1,(.36,.38,.39),.6,.2)}); MAT['cemliscio']=('calce',4,(1,1,1),.9,0)
 W=lambda x,z:(ORI[0]+x*C+z*S,ORI[1]-x*S+z*C); L=lambda X,Z:((X-ORI[0])*C-(Z-ORI[1])*S,(X-ORI[0])*S+(Z-ORI[1])*C); terr=lambda x,z:terra_vera(*W(x,z))-QUOTA
 def costruisci(B):
-    B.semplice=True; B.passo=6; m='pannelli'; hx,hz=20.15,5.85; H=4.85; XP=3.6; rnd=B.rnd
+    B.semplice=True; B.passo=6; m='travertino'; hx,hz=20.15,5.85; H=4.85; XP=3.6; rnd=B.rnd
     # --- marciapiedi: attorno al fabbricato, primo e secondo binario
     def piastra(x0,x1,z0,z1,y=0,sotto=1.9,strato='masselli',bordi=True):
         B.piano([(x0,z0),(x1,z0),(x1,z1),(x0,z1)],y,strato,passo=6)
@@ -25,11 +25,14 @@ def costruisci(B):
     FN=dict(prof=.22,stile='finestra',nu=4,trav=[.38,.78],telaio='telaiob',dav=1); lon=dict(stile='finestra')
     def corpo(a,b,h,F,y=0,mt=m): P=Parete(B,a,b,y); P.muro([(0,-.6),(P.L,-.6),(P.L,h),(0,h)],mt,F); return P
     # fronte strada (nord): finestre misurate sulla foto, larghe 1,3-1,7 m
-    fx=[-17.7,-14.6,-11.8,-5.9,-3.1]; P=corpo((hx,-hz),(-hx,-hz),H,[dict(FN,u=hx-x,v=1.68,w=1.35,h=1.2) for x in fx])
+    fx=[-17.2,-13.2,-9.2,-5.2,-1.2,2.6]; P=corpo((hx,-hz),(-hx,-hz),H,[dict(FN,u=hx-x,v=1.68,w=1.5,h=1.45) for x in fx])
     for x in fx:
-        if not B.lod: u=hx-x; [P.box(u-.68+k*.17,u-.655+k*.17,1.68,2.88,-.06,-.035,'telaiob') for k in range(1,8)]; P.box(u-.78,u+.78,1.58,1.68,0,.05,'cemliscio',.01)
+        u=hx-x; P.box(u-.95,u+.95,1.5,1.68,0,.05,'cemliscio'); P.box(u-.95,u+.95,3.13,3.3,0,.05,'cemliscio'); [P.box(u+k-.09,u+k+.09,1.68,3.13,0,.05,'cemliscio') for k in (-.86,.86)]
+        if not B.lod: [P.box(u-.72+k*.18,u-.68+k*.18,1.70,3.11,-.03,.01,'grata') for k in range(9)]; [P.box(u-.75,u+.75,1.7+k*.2,1.74+k*.2,-.03,.005,'grata') for k in range(8)]
+        else: P.box(u-.75,u+.75,1.7,3.1,-.02,.005,'grata')
     corpo((-hx,-hz),(-hx,hz),H,[dict(FN,u=u,v=1.68,w=1.35,h=1.2) for u in (3.2,8.4)])
-    corpo((hx,hz),(hx,-hz),H,[dict(FN,u=u,v=1.68,w=1.35,h=1.2) for u in (3.2,8.4)])
+    K=corpo((hx,hz),(hx,-hz),H,[]); [(K.box(u-w,u+w,y0,y1,0,.05,'serrgr'),K.box(u-w-.1,u+w+.1,y1,y1+.16,0,.12,'cemliscio')) for u,w,y0,y1 in ((2.6,1.1,.05,2.7),(6.2,.9,1.1,2.7),(9.4,1.1,.05,2.7))]
+    if not B.lod: [K.box(u-w,u+w,.2+k*.22,.215+k*.22,.05,.062,'cemliscio',tono=.7) for u,w,k0 in ((2.6,1.1,0),(6.2,.9,5),(9.4,1.1,0)) for k in range(k0,11)]
     # fronte binari (sud): porte e vetrate della sala d'attesa, cartelli del nome
     q=[(-16.5,0),(-13,1),(-8,0),(-3.5,2),(1.5,2),(6.5,1),(11,0),(15.5,1)]
     R=corpo((-hx,hz),(hx,hz),H,[dict(u=x+hx,v=.02,w=2.4,h=2.5,prof=.22,stile='vetrata',nu=3,trav=[2.05],telaio='telaiob') if t==2 else dict(u=x+hx,v=.02,w=1.0,h=2.2,prof=.18,stile='porta',nu=1) if t else dict(FN,u=x+hx,v=1.4,w=1.5,h=1.3) for x,t in q])
@@ -37,16 +40,20 @@ def costruisci(B):
     # fascia piana in alto, soletta sporgente a meta', tetto
     ang=[(-hx,hz),(hx,hz),(hx,-hz),(-hx,-hz)]
     B.cornicione(ang,H,[(0,-.04),(.07,-.04),(.07,.16),(-.25,.16),(-.25,-.5)],'cemliscio',True,.93); B.piano([(-hx+.2,-hz+.2),(hx-.2,-hz+.2),(hx-.2,hz-.2),(-hx+.2,hz-.2)],H-.35,'cemliscio',tono=.75)
-    for a,b in ((-19.6,-9.2),(-7.6,XP)): B.scatola(a,b,3.36,3.50,-hz-1.05,-hz,'cemliscio',.015,None,.85)
+    for a,b,y,w in ((-20.3,-13.6,3.95,1.75),(-14.4,-7.2,3.62,1.5),(-8.0,-1.4,3.95,1.75),(-2.2,4.4,3.62,1.5)): # tettoie grigie sfalsate
+        B.scatola(a,b,y,y+.2,-hz-w,-hz,'tettolam',.015); B.scatola(a+.1,b-.1,y-.05,y,-hz-w+.1,-hz,'acciaio')
+    for x in (-7.6,-.2): B.tubo((x,0,-hz-.07),(x,3.6,-hz-.07),.05,'grigioferro',6)
     for x,z in ((-12,1),(-4,-2),(8,2)): B.scatola(x-.7,x+.7,H-.4,H+.75,z-.45,z+.45,'grigioferro',.03)
     B.tubo((-6,H-.3,2),(-6,H+3.2,2),.025,'grigioferro'); [B.tubo((-6-w,H+h,2),(-6+w,H+h,2),.012,'grigioferro',4) for w,h in ((.6,2.4),(.5,2.7),(.4,3.0))] if not B.lod else None
-    # avancorpo d'ingresso piu' basso a est, col tetto rossiccio e il portico
-    x0,x1,z0=XP,15.6,-hz-4.2; h=3.05
-    corpo((x1,z0),(x0+3.4,z0),h,[dict(u=2.0,v=1.2,w=1.6,h=1.2,**{k:FN[k] for k in FN}),dict(u=5.6,v=.02,w=2.2,h=2.35,prof=.2,stile='vetrata',nu=2,trav=[1.95],telaio='telaiob')],mt='cemliscio'); corpo((x1,-hz),(x1,z0),h,[],mt='cemliscio'); corpo((x0+3.4,z0),(x0+3.4,-hz),h,[dict(u=2.1,v=.02,w=2.6,h=2.35,prof=.2,stile='vetrata',nu=3,trav=[1.95],telaio='telaiob')],mt='cemliscio')
-    B.scatola(x0-.3,x1+.35,h,h+.30,z0-.45,-hz,'cemliscio',.02,None,1.02); B.piano([(x0-.1,z0-.25),(x1+.15,z0-.25),(x1+.15,-hz),(x0-.1,-hz)],h+.31,'cotto'); [B.scatola(x-.14,x+.14,-.2,h,z0-.1,z0+.18,'cemliscio',.02) for x in (x0+.05,)]; B.scatola(x0+.9,x0+1.7,2.35,2.95,z0-.02,z0+.06,'acciaio',.01)
-    B.f([(x0-.2,-.5,z0-.3),(x1+.2,-.5,z0-.3),(x1+.2,0,z0-.3),(x0-.2,0,z0-.3)],'cemliscio',(0,0,-1)); B.piano([(x0-.2,z0-.3),(x1+.2,z0-.3),(x1+.2,-8.3),(x0-.2,-8.3)],0,'masselli'); B.urto(x0-.2,x1+.2,z0-.3,-8.2,-1.5,0)
-    B.urto(-hx,hx,-hz,hz,0,H+.2); B.urto(x0+3.4,x1,z0,-hz,0,h+.3); B.urto(x0-.1,x0+.2,z0-.1,z0+.2,0,h)
-    B.porte=[dict(nome='stazione_fs',p=[-3.5,0,hz],verso=0,larghezza=2.4),dict(nome='stazione_fs',p=[x0+3.4,0,z0+2.1],verso=-pi/2,larghezza=2.6)]
+    # veranda bianca della sala d'attesa: zoccolo a pannelli, finestre in fila, porta a vetri verso ovest
+    x0,x1,z0=5.2,18.2,-hz-4.2; h=2.75; ve=dict(prof=.1,stile='finestra',nu=1,trav=[],telaio='biancov')
+    corpo((x1,z0),(x0,z0),h,[dict(ve,u=1.0+i*1.38,v=.95,w=1.05,h=1.35) for i in range(9)],mt='biancov'); corpo((x1,-hz),(x1,z0),h,[dict(ve,u=u,v=.95,w=1.05,h=1.35) for u in (1.1,2.9)],mt='biancov')
+    corpo((x0,z0),(x0,-hz),h,[dict(u=1.15,v=.95,w=1.1,h=1.35,**ve),dict(u=2.95,v=.02,w=1.5,h=2.2,prof=.1,stile='vetrata',nu=2,trav=[],telaio='biancov')],mt='biancov')
+    B.scatola(x0-.25,x1+.25,h,h+.24,z0-.3,-hz,'biancov',.02); B.piano([(x0-.2,z0-.25),(x1+.2,z0-.25),(x1+.2,-hz),(x0-.2,-hz)],h+.245,'cemliscio',tono=.85)
+    B.scatola(15.2,19.2,3.62,4.42,-hz-.14,-hz-.02,'acciaio'); B.f([(19.15,3.67,-hz-.15),(15.25,3.67,-hz-.15),(15.25,4.37,-hz-.15),(19.15,4.37,-hz-.15)],'scritta',(0,0,-1),[(0,0),(1,0),(1,1),(0,1)])
+    B.scatola(x0-1.6,x1+1.6,-.6,0,z0-1.3,-8.3,'masselli'); B.urto(x0-1.6,x1+1.6,z0-1.3,-8.3,-1.5,0)
+    B.urto(-hx,hx,-hz,hz,0,H+.2); B.urto(x0,x1,z0,-hz,0,h+.24)
+    B.porte=[dict(nome='stazione_fs',p=[-3.5,0,hz],verso=0,larghezza=2.4),dict(nome='stazione_fs',p=[x0,0,z0+2.95],verso=-pi/2,larghezza=1.5)]
     # --- pensiline: colonne a Y, travi, lamiera a impluvio, neon
     def pensilina(x0,x1,zc,mz,y=4.05):
         n=15; pa=(x1-x0)/n; d=.42
@@ -76,18 +83,15 @@ def costruisci(B):
     # antenna, panche sul fronte, orologio su palo, fioriere
     B.tornio((-31.5,terr(-31.5,4),4.2),[(.22,-.3),(.2,.1),(.1,17.5)],'grigioferro',8); B.urto(-31.7,-31.3,4,4.4,-2,17)
     for k in range(3): a=2*pi*k/3; B.scatola(-31.5+.38*math.cos(a)-.09,-31.5+.38*math.cos(a)+.09,14.9,16.7,4.2+.38*math.sin(a)-.09,4.2+.38*math.sin(a)+.09,'telaiob',.02)
-    for x in (-15.9,-10,-8.6,-1.2):
-        B.scatola(x-.85,x+.85,.42,.47,-hz-.62,-hz-.2,'acciaio',.01); B.scatola(x-.85,x+.85,.55,.85,-hz-.2,-hz-.16,'acciaio',.01); [B.scatola(x+k-.03,x+k+.03,0,.55,-hz-.6,-hz-.18,'acciaio') for k in (-.7,.7)]
-    ox,oz=1.6,-hz-3.4; B.tubo((ox,0,oz),(ox,3.3,oz),.05,'acciaio',8); B.urto(ox-.1,ox+.1,oz-.1,oz+.1,0,3.3)
-    for s in (-1,1):
-        c=V((ox,3.65,oz+s*.09)); n=8 if B.lod else 24; B.f([c+V((.36*math.cos(t),.36*math.sin(t),0)) for t in [2*pi*j/n for j in range(n)]],'neon',(0,0,s))
-        if not B.lod:
-            B.tubo(c+V((0,0,s*.008)),c+V((.13,.15,s*.008)),.014,'acciaio',4); B.tubo(c+V((0,0,s*.008)),c+V((-.03,.29,s*.008)),.010,'acciaio',4)
-            for j in range(12): t=pi/6*j; B.tubo(c+V((.29*math.cos(t),.29*math.sin(t),s*.004)),c+V((.33*math.cos(t),.33*math.sin(t),s*.004)),.009,'acciaio',3)
-    B.tornio((0,0,0),[(.40,-.09),(.40,.09)],'acciaio',22,lambda x,yy,z:V((ox+x,3.65+z,oz+yy)))
+    for x in (-15.2,-11.2,-3.2,.7):
+        for k in (-1,1): B.scatola(x+k*.95-.07,x+k*.95+.07,0,.5,-hz-.95,-hz-.35,'biancov',.03)
+        for k in range(4): B.scatola(x-.88,x+.88,.42,.46,-hz-.92+k*.13,-hz-.82+k*.13,'verdep'); 
+        for k in range(3): B.scatola(x-.88,x+.88,.56+k*.13,.66+k*.13,-hz-.41+k*.03,-hz-.37+k*.03,'verdep')
+        for k in (-.8,.8): B.scatola(x+k-.03,x+k+.03,.4,.92,-hz-.36,-hz-.31,'verdep')
+        B.urto(x-1,x+1,-hz-.95,-hz-.3,0,.5)
     # pali alti del parcheggio con due luci
     for X_,Z_,h in ((690,221.5,9),(712,222,9),(656.5,217.6,9),(668,199.5,9)):
         x,z=L(X_,Z_); y=terr(x,z); B.tornio((x,y,z),[(.11,-.3),(.10,.1),(.055,h)],'grigioferro',8); B.urto(x-.13,x+.13,z-.13,z+.13,-1,y+h)
         for s in (-1,1): B.scatola(x+s*.45-.38,x+s*.45+.38,y+h-.04,y+h+.10,z-.14,z+.14,'grigioferro',.04); B.scatola(x+s*.5-.25,x+s*.5+.25,y+h-.06,y+h-.04,z-.1,z+.1,'luce'); B.luci.append([round(x+s*.5,1),round(y+h-.2,1),round(z,1)])
 Q=lambda x,z:[round(v,1) for v in W(x,z)]
-produci('stazione_fs',costruisci,ORI,ROT,[Q(-49,-11),Q(59,-11),Q(59,32),Q(-49,32)],0,4.,extra=dict(quota=QUOTA,fronte=pi,alberi=[['pino_domestico',661.5,225.0,1.0],['cipresso',681.2,224.6,.9],['cipresso',679.9,225.4,.75],['oleandro',674,227.6,.7],['oleandro',666.5,229,.7],['oleandro',655,221,.8],['oleandro',650.5,218.5,.8],['oleandro',686,224.5,.7],['leccio',640,212,1.0],['leccio',694,224,.9]],nota='+x locale = est lungo i binari, +z = verso i binari; fronte strada a nord (verso pi); bordo del primo marciapiede a z 14.65, asse dei binari del gioco a z 18.5, secondo marciapiede da z 22.35; alberi = consigliati dalla foto 111'))
+produci('stazione_fs',costruisci,ORI,ROT,[Q(-49,-11),Q(59,-11),Q(59,32),Q(-49,32)],0,4.,extra=dict(quota=QUOTA,fronte=pi,alberi=[['pino_aleppo',700.5,205.5,1.0],['pino_aleppo',683,217.6,.95],['pino_aleppo',667.5,221,.85],['oleandro_alto',695,209.5,.7],['cespuglio',704,203.5,1.1],['cespuglio',689,215.8,1.2],['cespuglio',678,218.8,1.1],['cespuglio',673.5,219.8,1.2],['cespuglio',662.5,221.8,1.1]],nota='+x locale = est lungo i binari, +z = verso i binari; fronte strada a nord (verso pi); bordo del primo marciapiede a z 14.65, asse dei binari del gioco a z 18.5, secondo marciapiede da z 22.35; alberi = consigliati dalla foto 111'))
