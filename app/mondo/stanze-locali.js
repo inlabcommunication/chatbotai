@@ -116,7 +116,7 @@ export const STANZE = {
       for (const [x, z] of [[-2.6, -1], [-2.6, 1.8], [.8, -1.4], [.8, 1.8], [2.8, -3]]) A.plafone(S, x, z, 1.4, .14, { i: 12, c: '#fff6ea' });
     } },
   casa: { l: 11.4, p: 8.6, h: 3.25, porta: -2.6, luce: [-1.8, .6], esp: 0.85, amb: .5, aperture: [{ lato: 'f', x: -2.6, w: 1.1, y: 0, h: 2.25, passa: 1 }, { lato: 'f', x: -4.5, w: 1.0, y: .95, h: 1.2 }, { lato: 'f', x: -.4, w: 1.1, y: .95, h: 1.2 }, { lato: 'f', x: 4.0, w: 1.1, y: .95, h: 1.2 }], legno: '#5f7a5a',
-    gente: [], punti: { banco: [-1.2, -2.7, PI], gioco: [-1.2, -2.85, PI, [-2.2, 1.7, -2.2], [-1.1, 1.0, -3.7], 46], letto: [2.75, .6, D], armadio: [3.0, 3.1, 0], cucina: [-1.2, -2.85, PI], camino: [-4.0, .2, -D], tv: [-4.75, 1.75, -D], bagno: [3.9, -2.4, PI] },
+    gente: [], punti: { banco: [-1.2, -2.7, PI], gioco: [-1.2, -2.85, PI, [-2.2, 1.7, -2.2], [-1.1, 1.0, -3.7], 46], letto: [2.75, .6, D], armadio: [3.0, 3.1, 0], cucina: [-1.2, -2.85, PI], camino: [-4.0, .2, -D], tv: [-4.75, 1.75, -D], bagno: [4.7, -2.6, PI], lavabo: [2.6, -3.3, PI] },
     dormire: { x: 4.3, z: .75, r: -D },
     fa(S) {
       const m = A.MATERIALI(S), pi = ['pietra_liscia', { c: '#f1e8d8' }], Z = S.p / 2; S.guscio({ pav: ['cotto', { c: '#d9c6b2', r: .7 }], muri: pi, soff: ['intonaco', { c: '#f1e6d2' }], zoccolo: null }).infissi(null, '#5f7a5a'); K.travi(S, 8);

@@ -1,5 +1,5 @@
 // La vita di tutti i giorni: il tempo che passa, i bisogni, le abilita, le relazioni, l'esperienza, gli eventi del giorno, la casa alla Masseria.
-import { VUOTO, scrivi } from './salvataggio.js'; import { posto } from './luoghi.js'; import { alBuio, attesa, buio, cl, donna, premuto, scegli, testo } from './aiuti.js';
+import { VUOTO, scrivi } from './salvataggio.js'; import { posto } from './luoghi.js'; import { creaScenette } from './scenette.js'; import { alBuio, attesa, buio, cl, donna, premuto, scegli, testo } from './aiuti.js';
 export const ABILITA = { guida: 'Guida', cucina: 'Cucina', fotografia: 'Fotografia', cocktail: 'Cocktail', meccanica: 'Meccanica', padel: 'Padel', carisma: 'Carisma', forma: 'Forma fisica', lotta: 'Lotta' };
 export const BISOGNI = { energia: 'Energia', fame: 'Fame', igiene: 'Igiene', divertimento: 'Divertimento', socialita: 'Socialità', salute: 'Salute' };
 export const GIORNI = ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'];
@@ -10,9 +10,10 @@ export const ABITANTI = ['Rosa', 'Michele', 'Lucia', 'Franco', 'Anna', 'Vito', '
 /** un giorno di gioco = 48 minuti veri */
 export const ORE_AL_SECONDO = 24 / (48 * 60); const CALO = { fame: 1.7, energia: 1.1, igiene: 1, divertimento: 1.2, socialita: 1 }; // punti persi in un minuto vero
 const CENNI = { fame: 'Lo stomaco brontola: un boccone al bar o a casa ci vuole.', energia: 'Hai sonno: un caffè, o un letto alla Masseria.', igiene: 'Una doccia non guasterebbe.', divertimento: 'Troppo lavoro: concediti qualcosa di bello.', socialita: 'Due chiacchiere con qualcuno ti farebbero bene.' };
+/** cosa si legge finita la scena */ const FATTO = { mangia: ['Che buone! Fame passata.', 'cibo'], doccia: ['Fresco e pulito.', 'spunta'], denti: ['Viso e denti puliti.', 'spunta'], tv: ['Bella partita. Un po’ di relax ci voleva.', 'spunta'] };
 export async function creaVita(G) {
   const s = () => G.stato, comp = () => { const v = VUOTO(); for (const k in v) if (s()[k] === undefined || s()[k] === null && k !== 'amica') s()[k] = v[k]; }; comp();
-  const V = { ferma: false, ABILITA, BISOGNI, GIORNI, EVENTI, ABITANTI }; let minuto = -1, tCenno = 120, tLento = 0, tFerito = -99, strada = 0, passi = 0, dorme = false;
+  const V = { ferma: false, ABILITA, BISOGNI, GIORNI, EVENTI, ABITANTI, /** mangiare, lavarsi, guardare la TV: si vede farlo */ scenette: creaScenette(G) }; let minuto = -1, tCenno = 120, tLento = 0, tFerito = -99, strada = 0, passi = 0, dorme = false;
   // ---------- bisogni
   V.bisogno = (n, d = 0) => { if (!(n in BISOGNI)) return 0; if (d) { if (n === 'salute') { const P = G.giocatore; if (P && !P.ko) P.salute = cl(P.salute + d, 1, 100); s().salute = P ? P.salute : cl((s().salute ?? 100) + d, 0, 100); } else s()[n] = cl((s()[n] ?? 80) + d, 0, 100); } return s()[n]; };
   /** piu effetti insieme: {fame:20, energia:5} */ V.effetti = o => { for (const k in o) V.bisogno(k, o[k]); };
@@ -39,7 +40,7 @@ export async function creaVita(G) {
       const ok = scrivi(G); G.bus.di('sveglia', { giorno: s().giorno }); const n = (s().auto || []).filter(a => a.mia).length; G.bus.di('notifica', s().ospite ? { titolo: 'Buongiorno', testo: 'Da ospite la partita non si salva: crea il tuo personaggio dal menu.', icona: 'sole', tempo: 5 } : ok ? { titolo: `Buongiorno, è ${V.giornoNome().toLowerCase()}`, testo: `Partita salvata${n ? ` · auto tue: ${n}` : ''}. Oggi: ${V.evento().nome}`, icona: 'salva', tempo: 5 } : { titolo: 'Buongiorno', testo: 'Attenzione: questo browser non permette di salvare.', icona: 'avviso', tempo: 6 }); return ok; } finally { await luce(); P.bloccato = blocco; dorme = false; } };
   /** cose da fare in casa: [voce, effetti, minuti, abilita, costo] */
   V.azioniCasa = { doccia: ['Fai la doccia', { igiene: 100 }, 20], denti: ['Lavati i denti', { igiene: 15, salute: 3 }, 5], mangia: ['Mangia (2 €)', { fame: 45, energia: 10 }, 30, null, 2], tv: ['Guarda la TV', { divertimento: 25, energia: 5 }, 60], piscina: ['Nuota in piscina', { divertimento: 20, salute: 8, energia: -8, igiene: 10 }, 45, 'forma'] };
-  V.fai = async k => { const a = V.azioniCasa[k]; if (!a) return false; if (a[4] && !G.paga(-a[4], a[0])) return false; await alBuio(G, .35, () => { V.passa(a[2] / 60); V.effetti(a[1]); if (a[3]) V.esercita(a[3], 5); }); return true; };
+  V.fai = async k => { const a = V.azioniCasa[k]; if (!a) return false; if (a[4] && !G.paga(-a[4], a[0])) return false; const fatto = () => { V.passa(a[2] / 60); V.effetti(a[1]); if (a[3]) V.esercita(a[3], 5); }; if (V.scenette.puo(k)) { await V.scenette.fai(k); fatto(); if (FATTO[k]) G.bus.di('notifica', { testo: FATTO[k][0], icona: FATTO[k][1], tempo: 3 }); } else await alBuio(G, .35, fatto); return true; };
   /** menu di casa (usato dal portone della Masseria se il modulo degli interni non ha il suo) */
   V.casa = async () => { const K = Object.keys(V.azioniCasa), i = await scegli(G, 'Masseria Sacramento', [s().ospite ? 'Riposa' : 'Dormi e salva', ...K.map(k => ({ testo: V.azioniCasa[k][0], spento: V.azioniCasa[k][4] > (s().soldi || 0) })), 'Esci']); if (i === 0) return V.dormi(); if (K[i - 1]) return V.fai(K[i - 1]); return false; };
   // ---------- le cose fatte allenano
