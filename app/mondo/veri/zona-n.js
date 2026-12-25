@@ -28,7 +28,7 @@ export default {
     1466: casa('#f2e7cd', 3, { 2: lungo(8.4, P3, { d: 1.3 }, [['porta_pannelli', [2.2, 5], 0, {}], ['fin_vetro', 7, 0, {}]]) }, { ringhiera: '#9c5a52', soletta: '#dcb878' }),
     1470: casa('#f2e7cd', 3, { 5: coppia(11.2, P3, { d: 1.3 }), 4: fin(8.9, [0, 1, 2]) }, { ringhiera: GRIGIO, soletta: '#dcb878' }),
     // il palazzo color pesca a cinque piani
-    1485: pesca(5, { 2: coppia(10.5, P5), 3: { fori: [['saracinesca', 2, 0, {}], ['fin_vetro', [2, 5.6], P5, {}]] } }), 1483: pesca(5, { 2: coppia(9.8, P5) }), 1482: pesca(4, { 1: coppia(9.1, P4), 0: fin(8.7, [0, 1, 2, 3]) }),
+    1485: pesca(5, { 2: coppia(10.5, P5), 3: { fori: [['saracinesca', 2, 0, {}], ['fin_vetro', [2, 5.6], P5, {}]] } }), 1483: pesca(5, { 2: coppia(9.8, P5) }), 1482: pesca(4, { 1: coppia(9.1, P4), 0: coppia(8.7, P4) }),
     // bianca col tetto rosso, garage con la bouganvillea, beige coi balconi grigi, crema coi balconi bianchi e rossi
     1498: casa('#f3efe6', 3, { 10: lungo(8.4, P3, { d: 1.3, ...pieno('#f7f5ef', .75), ring: 'tubi' }), 9: lungo(6.3, P3, { d: 1.3, ...pieno('#f7f5ef', .75), ring: 'tubi' }, [['porta_vetri', 3, 0, {}]]), 5: { fori: [['porta_pannelli', [2.2, 7.4], 0, { tinta: '#4a4038' }], ['finestrino', 4.8, 0, {}], pf([2.6, 6.8], P3, 'pf_persiane')], balconi: [bal(.3, 8.9, P3, { d: 1.2 })], pezzi: [['condizionatore', 5, 5.9, {}]] } }, { tetto: 'falde', ringhiera: GRIGIO, persiana: '#4a5a60', marca: '#e8d2b6' }),
     1496: casa('#f0dcb0', 3, { 3: lungo(8.1, P3, { d: 1.3, ...pieno('#f3efe8'), ring: 0 }, [['porta_pannelli', 2, 0, {}], ['fin_persiane', 5.4, 0, {}]]), 2: fin(7.3, [0, 1, 2]) }, { pt: 3.6, soletta: '#a56a63', persiana: '#8a2f26', zoccolo: T(1.2, '#efe9de') }),
