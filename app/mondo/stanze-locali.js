@@ -1,7 +1,7 @@
 // Le stanze vere e proprie: misure, aperture, chi ci sta, punti utili e la funzione che le arreda. (0,0) al centro, +z verso la strada.
 // gente: [chi, persona, x, z, r, clip]; chi 'T' = titolare. punti: x,z,r nella stanza; cam da/a [x,y,z].
 import * as THREE from 'three';
-import * as A from './arredi.js'; import * as K from './merci.js'; import * as Giochi from './gioco-mixo.js'; import { suono } from '../motore/caricatore.js';
+import * as A from './arredi.js'; import * as K from './merci.js'; import * as Giochi from './gioco-mixo.js'; import { arredaCamera } from './camera-mia.js'; import { suono } from '../motore/caricatore.js';
 const PI = Math.PI, D = PI / 2, caso = A.caso, FONT = '"Insegna C",Georgia,serif', SANS = '"Insegna M",Inter,system-ui,sans-serif', ORAFO = '"Insegna O",Georgia,serif', DOLCE = '"Insegna P",Georgia,serif', CORSIVO = '"Insegna V",Georgia,serif';
 /** gli stessi caratteri delle insegne in strada, caricati prima di dipingere le scritte */
 const INSEGNE = { 'Insegna C': 'cormorant-600', 'Insegna M': 'montserrat-700', 'Insegna O': 'cinzel-600', 'Insegna P': 'playfair-700', 'Insegna V': 'vibes-400' }; let scritte = null;
@@ -116,7 +116,7 @@ export const STANZE = {
       for (const [x, z] of [[-2.6, -1], [-2.6, 1.8], [.8, -1.4], [.8, 1.8], [2.8, -3]]) A.plafone(S, x, z, 1.4, .14, { i: 12, c: '#fff6ea' });
     } },
   casa: { l: 11.4, p: 8.6, h: 3.25, porta: -2.6, luce: [-1.8, .6], esp: 0.85, amb: .5, aperture: [{ lato: 'f', x: -2.6, w: 1.1, y: 0, h: 2.25, passa: 1 }, { lato: 'f', x: -4.5, w: 1.0, y: .95, h: 1.2 }, { lato: 'f', x: -.4, w: 1.1, y: .95, h: 1.2 }, { lato: 'f', x: 4.0, w: 1.1, y: .95, h: 1.2 }], legno: '#5f7a5a',
-    gente: [], punti: { banco: [-1.2, -2.7, PI], gioco: [-1.2, -2.85, PI, [-2.2, 1.7, -2.2], [-1.1, 1.0, -3.7], 46], letto: [2.75, .6, D], armadio: [3.0, 3.1, 0], cucina: [-1.2, -2.85, PI], camino: [-4.0, .2, -D], tv: [-4.75, 1.75, -D], bagno: [4.7, -2.6, PI], lavabo: [2.6, -3.3, PI] },
+    gente: [], punti: { banco: [-1.2, -2.7, PI], gioco: [-1.2, -2.85, PI, [-2.2, 1.7, -2.2], [-1.1, 1.0, -3.7], 46], letto: [2.75, .6, D], armadio: [3.0, 3.1, 0], cucina: [-1.2, -2.85, PI], camino: [-4.0, .2, -D], tv: [-4.75, 1.75, -D], computer: [4.3, 2.88, D], bagno: [4.7, -2.6, PI], lavabo: [2.6, -3.3, PI] },
     dormire: { x: 4.3, z: .75, r: -D },
     fa(S) {
       const m = A.MATERIALI(S), pi = ['pietra_liscia', { c: '#f1e8d8' }], Z = S.p / 2; S.guscio({ pav: ['cotto', { c: '#d9c6b2', r: .7 }], muri: pi, soff: ['intonaco', { c: '#f1e6d2' }], zoccolo: null }).infissi(null, '#5f7a5a'); K.travi(S, 8);
@@ -129,7 +129,7 @@ export const STANZE = {
       S.qui(-4.6, -3.95, 0, S => { S.box(m.noce, 0, .08, 0, 1.6, .82, .5, { sm: .015 }); for (const a of [-1, 0, 1]) { S.box(m.noceS, a * .52, .14, .255, .47, .5, .018); S.box(m.noceS, a * .52, .68, .255, .47, .16, .018); S.add(new THREE.SphereGeometry(.014, 9, 7), m.ottone, a * .52, .76, .275); } S.box(m.noce, 0, .9, 0, 1.68, .035, .55); A.bottiglie(S, -.6, .935, 0, -.1, 4, .11); K.candela(S, .5, .935, .05); S.solido(0, 0, .82, .27, .93); }); A.quadro(S, 1.33, 1.75, -.6, -D, .9, .66, paesaggio(S, 2), { cornice: m.noce });
       A.pendente(S, -.35, 1.2, 1.9, { i: 9 }); A.pendente(S, -4.1, .75, 2.2, { i: 7 }); S.luce(-1.3, 2.4, -3.1, 7, '#ffd9a8', 5);
       // camera
-      A.letto(S, 4.3, .55, -D, 1.6, { coperta: '#8c4a34' }); A.comodino(S, 5.4, 1.75, -D); A.comodino(S, 5.4, -.65, -D); A.tappeto(S, 2.7, .55, 1.0, 1.9, '#33424f', '#d9c49a'); A.armadio(S, 2.95, 3.95, PI, 1.9, 2.25); A.specchio(S, 1.7, .5, 3.1, D, .55, 1.6, { cornice: m.noce }); A.sedia(S, 5.3, 3.6, -2.2, { sella: S.M(null, { c: '#c9a56a', r: .9 }) }); A.tenda(S, 3.3, 4.2, PI, .4, 1.5, .8); A.tenda(S, 4.72, 4.2, PI, .4, 1.5, .8); A.quadro(S, 5.68, 1.7, .55, -D, 1.0, .7, paesaggio(S, 5), { cornice: m.noce }); A.pendente(S, 3.5, .8, 2.35, { i: 6 });
+      S.paese = n => paesaggio(S, n); arredaCamera(S);
       // bagno
       A.doccia(S, 5.15, -3.75, 0); A.wc(S, 3.95, -3.9, 0); A.lavabo(S, 2.6, -4.0, 0); A.specchio(S, 2.6, 1.25, -4.28, 0, .6, .8, { cornice: m.noce }); S.luce(3.4, 2.7, -3, 9, '#fff0d8', 5);
     } },
