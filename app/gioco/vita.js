@@ -1,10 +1,10 @@
 // La vita di tutti i giorni: il tempo che passa, i bisogni, le abilita, le relazioni, l'esperienza, gli eventi del giorno, la casa alla Masseria.
 import { VUOTO, scrivi } from './salvataggio.js'; import { posto } from './luoghi.js'; import { creaScenette } from './scenette.js'; import { alBuio, attesa, buio, cl, donna, premuto, scegli, testo } from './aiuti.js';
-export const ABILITA = { guida: 'Guida', cucina: 'Cucina', fotografia: 'Fotografia', cocktail: 'Cocktail', meccanica: 'Meccanica', padel: 'Padel', carisma: 'Carisma', forma: 'Forma fisica', lotta: 'Lotta' };
+export const ABILITA = { guida: 'Guida', cucina: 'Cucina', fotografia: 'Fotografia', cocktail: 'Cocktail', meccanica: 'Meccanica', padel: 'Padel', carisma: 'Carisma', forma: 'Forma fisica', lotta: 'Lotta', bar: 'Giochi da bar' };
 export const BISOGNI = { energia: 'Energia', fame: 'Fame', igiene: 'Igiene', divertimento: 'Divertimento', socialita: 'Socialità', salute: 'Salute' };
 export const GIORNI = ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'];
 /** eventi di fantasia, uno per giorno: non sono il calendario vero del paese */
-export const EVENTI = [{ nome: 'Mercatino', dove: 'chiesa', ora: 9 }, { nome: 'Torneo di biliardo al Mixò', dove: 'mixo', ora: 20 }, { nome: 'Torneo di padel', dove: 'padel', ora: 18 }, { nome: 'Serata quiz', dove: 'mixo', ora: 21 }, { nome: 'DJ set', dove: 'mixo', ora: 22 }, { nome: 'Festa in piazza', dove: 'locomotiva', ora: 21 }, { nome: 'Pranzo e barbecue alla Masseria', dove: 'sacramento', ora: 13 }];
+export const EVENTI = [{ nome: 'Mercatino', dove: 'chiesa', ora: 9 }, { nome: 'Torneo di biliardo al Mixò', dove: 'mixo', ora: 20, gioco: 'biliardo' }, { nome: 'Torneo di padel', dove: 'padel', ora: 18 }, { nome: 'Torneo di briscola al Mixò', dove: 'mixo', ora: 20, gioco: 'carte' }, { nome: 'Torneo di freccette e DJ set al Mixò', dove: 'mixo', ora: 21, gioco: 'freccette' }, { nome: 'Festa in piazza', dove: 'locomotiva', ora: 21 }, { nome: 'Pranzo e barbecue alla Masseria', dove: 'sacramento', ora: 13 }];
 /** abitanti con nome, di fantasia: tornano sempre uguali */
 export const ABITANTI = ['Rosa', 'Michele', 'Lucia', 'Franco', 'Anna', 'Vito', 'Carmela', 'Peppino', 'Teresa', 'Mimmo', 'Nunzia', 'Sergio'];
 /** un giorno di gioco = 48 minuti veri */

@@ -1,7 +1,7 @@
 // Le stanze vere e proprie: misure, aperture, chi ci sta, punti utili e la funzione che le arreda. (0,0) al centro, +z verso la strada.
 // gente: [chi, persona, x, z, r, clip]; chi 'T' = titolare. punti: x,z,r nella stanza; cam da/a [x,y,z].
 import * as THREE from 'three';
-import * as A from './arredi.js'; import * as K from './merci.js'; import { suono } from '../motore/caricatore.js';
+import * as A from './arredi.js'; import * as K from './merci.js'; import * as Giochi from './gioco-mixo.js'; import { suono } from '../motore/caricatore.js';
 const PI = Math.PI, D = PI / 2, caso = A.caso, FONT = '"Insegna C",Georgia,serif', SANS = '"Insegna M",Inter,system-ui,sans-serif', ORAFO = '"Insegna O",Georgia,serif', DOLCE = '"Insegna P",Georgia,serif', CORSIVO = '"Insegna V",Georgia,serif';
 /** gli stessi caratteri delle insegne in strada, caricati prima di dipingere le scritte */
 const INSEGNE = { 'Insegna C': 'cormorant-600', 'Insegna M': 'montserrat-700', 'Insegna O': 'cinzel-600', 'Insegna P': 'playfair-700', 'Insegna V': 'vibes-400' }; let scritte = null;
@@ -13,8 +13,8 @@ const insegna = (S, t, x, y, z, r, w, o = {}) => S.piano(S.M(null, { c: '#ffffff
 const paesaggio = (S, n) => S.scritta(384, 288, (g, W, H) => { const c = g.createLinearGradient(0, 0, 0, H); c.addColorStop(0, ['#8fb3c9', '#d9a878', '#a9bfca'][n % 3]); c.addColorStop(.55, '#f1ddb4'); g.fillStyle = c; g.fillRect(0, 0, W, H); for (let k = 0; k < 4; k++) { g.fillStyle = ['#a59a7a', '#94884f', '#7d7a3f', '#6d5a34'][k]; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W; x += 12) g.lineTo(x, H * (.5 + k * .1) + Math.sin(x * .013 * (k + 1) + n * 2 + k) * 14); g.lineTo(W, H); g.fill(); } for (let i = 0; i < 14; i++) { const x = caso(i + n) * W, y = H * (.66 + caso(i * 3 + n) * .28), R = 9 + (y / H) * 16; g.fillStyle = '#4b3b28'; g.fillRect(x - 2, y, 4, R * .9); for (let k = 0; k < 26; k++) { g.fillStyle = ['#5f7048', '#76855a', '#47573a', '#8f9b72'][k % 4]; g.beginPath(); g.ellipse(x + (caso(k + i) - .5) * R * 2, y - R * .4 + (caso(k * 5 + i) - .5) * R * 1.1, R * .3, R * .2, k, 0, 7); g.fill(); } } });
 export const STANZE = {
   mixo: { l: 8, p: 9.4, h: 3.3, porta: 2.4, luce: [0, .4], amb: .5, aperture: [{ lato: 'f', x: 2.4, w: 1.4, y: 0, h: 2.45, passa: 1, ante: 2 }, { lato: 'f', x: -1.1, w: 4, y: .55, h: 1.95 }],
-    gente: [['T', 'antonio', -3.0, -.4, D, 'barista'], ['c1', 'donna02', 3.31, -.98, -D, 'seduto_parla'], ['c2', 'uomo02', 1.55, -1.5, D, 'beve_seduto'], ['c3', 'uomo05', -1.1, 1.75, -D - .3, 'beve_piedi']],
-    punti: { titolare: [-3, -.4, D], banco: [-.75, -.4, -D], gioco: [-3.02, -1.5, -D, [-1.75, 1.95, -.35], [-3.55, 1.12, -1.6], 46], barman: [-3, -2.4, D, [-.6, 1.72, -1.6], [-3.1, 1.2, -2.45], 42], caffe: [-3.02, -1.5, -D, [-1.75, 1.95, -.35], [-3.55, 1.12, -1.6], 46] },
+    gente: [['T', 'antonio', -3.0, -.4, D, 'barista'], ['c1', 'donna02', 3.31, -.98, -D, 'seduto_parla'], ['c2', 'uomo02', 1.55, -1.5, D, 'beve_seduto'], ['c3', 'uomo05', -1.1, 1.75, -D - .3, 'beve_piedi'], ['bil', 'uomo03', 2.7, -4.33, 0, 'braccia_conserte'], ['car', 'uomo01', -2.55, 2.63, 0, 'seduto_parla']],
+    punti: { titolare: [-3, -.4, D], banco: [-.75, -.4, -D], gioco: [-3.02, -1.5, -D, [-1.75, 1.95, -.35], [-3.55, 1.12, -1.6], 46], biliardo: [1.5, -2.08, PI], giocaBiliardo: [.35, -4.33, 0], freccette: [1.62, 1.6, D], giocaFreccette: [1.4, 1.6, D], carte: [-1.62, 3.35, -D], giocaCarte: [-2.55, 4.07, PI], barman: [-3, -2.4, D, [-.6, 1.72, -1.6], [-3.1, 1.2, -2.45], 42], caffe: [-3.02, -1.5, -D, [-1.75, 1.95, -.35], [-3.55, 1.12, -1.6], 46] },
     fa(S) {
       const m = A.MATERIALI(S), H = S.h; S.guscio({ pav: ['legno', { c: '#7a5238', r: .55 }], muri: ['intonaco', { c: '#41585a' }], soff: ['intonaco', { c: '#d9d2c4' }], zoccolo: ['legno', { c: '#33211a', r: .6 }], cornice: ['legno', { c: '#33211a', r: .6 }] }).infissi('#17181a');
       // bancone e retrobanco
@@ -26,10 +26,10 @@ export const STANZE = {
       for (const z of [-2.3, -.6, 1.1]) A.pendente(S, -2.05, z, 2.12, { mat: m.ottone, i: 7 });
       // salottini a destra e in fondo
       A.divano(S, 3.42, -1, -D, 2.3, { c: '#8a4a2c' }); A.tavolo(S, 2.42, -1.05, { tondo: .36, h: .72, piano: m.marmo, gamba: m.nero }); A.sedia(S, 1.55, -1.5, D, { sella: S.M(null, { c: '#2f4a48', r: .8 }) }); A.sedia(S, 1.62, -.45, D + .4, { sella: S.M(null, { c: '#2f4a48', r: .8 }) }); K.candela(S, 2.42, .72, -1.02); K.calice(S, 2.6, .72, -.85, '#8c1420'); K.calice(S, 2.2, .72, -1.25, '#e8b84a');
-      A.divano(S, 1.5, -4.2, 0, 2.6, { c: '#2f5250' }); A.tavolo(S, .9, -3.2, { tondo: .34, h: .55, piano: m.noce, gamba: m.nero }); A.tavolo(S, 2.2, -3.2, { tondo: .34, h: .55, piano: m.noce, gamba: m.nero }); K.candela(S, .9, .55, -3.2); K.fiori(S, 2.2, .55, -3.2); A.divano(S, 3.42, -3.6, -D, 1.3, { c: '#2f5250' });
-      A.tavolo(S, 3.0, 1.9, { tondo: .34, h: .74, piano: m.marmo, gamba: m.nero }); A.sedia(S, 3.0, 1.2, 0); A.sedia(S, 3.05, 2.6, PI); A.tazzine(S, 2.95, .74, 1.9, 1, 1); A.pianta(S, 3.55, 3.7, 1.8); A.pianta(S, -3.5, 3.6, 1.5); A.pianta(S, -.6, -4.25, 1.7);
-      for (const [i, z] of [-3.4, -1.7, 0].entries()) A.quadro(S, 3.97, 1.75, z, -D, .8, .6, paesaggio(S, i), { cornice: m.ottone }); S.box(S.M('legno', { c: '#5a3c2a', r: .6 }), 1.4, 0, -4.67, 5, 1.15, .035, { ruotaUV: true }); insegna(S, 'Mixò', 1.5, 2.1, -4.66, 0, 1.9, { h: 420, px: 330 });
-      for (const [x, z] of [[2.4, -1.05], [1.5, -3.2]]) A.pendente(S, x, z, 2.05, { i: 7 }); A.tappeto(S, 1.5, -3.1, 3, 1.7, '#5a2a22', '#c9a56a'); S.luce(1.2, 2.9, 2.4, 8, '#ffd9a8', 7);
+      /* in fondo il biliardo, a destra le freccette, vicino alla vetrina le carte */ Giochi.biliardo(S); Giochi.freccette(S); Giochi.carte(S);
+      A.pianta(S, 3.55, 3.7, 1.8); A.pianta(S, -3.62, 4.3, 1.4); A.pianta(S, -.75, -4.25, 1.7);
+      for (const [i, z] of [-3.1, -1.7, -.3].entries()) A.quadro(S, 3.97, 1.75, z, -D, .8, .6, paesaggio(S, i), { cornice: m.ottone }); S.box(S.M('legno', { c: '#5a3c2a', r: .6 }), 1.4, 0, -4.67, 5, 1.15, .035, { ruotaUV: true }); insegna(S, 'Mixò', 1.5, 2.1, -4.66, 0, 1.9, { h: 420, px: 330 });
+      A.pendente(S, 2.4, -1.05, 2.05, { i: 7 }); A.pendente(S, -2.55, 3.35, 1.95, { i: 6 }); S.luce(1.2, 2.9, 2.4, 8, '#ffd9a8', 7);
     } },
   capone: { l: 7.8, p: 8.4, h: 3.05, porta: 2.3, luce: [.2, .5], esp: 0.68, amb: .9, aperture: [{ lato: 'f', x: 2.3, w: 1.3, y: 0, h: 2.4, passa: 1 }, { lato: 'f', x: -1.1, w: 4.4, y: .5, h: 1.95 }],
     gente: [['T', 'ruolo-ottica', .1, -2.35, 0, 'fermo_donna'], ['c1', 'uomo04', -2.7, .5, -D, 'prova_occhiali'], ['c2', 'donna04', 1.0, 1.05, .1, 'siedi']],
