@@ -19,14 +19,15 @@ m.update(gender=1. if C['sesso'] == 'm' else 0., age=M.get('eta', .5), muscle=M.
 if C['sesso'] == 'f': m.update(cupsize=M.get('seno', .45), firmness=M.get('sodo', .5))
 m['race'] = {'asian': M.get('asia', 0.), 'caucasian': 1. - M.get('asia', 0.) - M.get('africa', 0.), 'african': M.get('africa', 0.)}
 b = HumanService.create_human(macro_detail_dict=m, feet_on_ground=True, scale=0.1)
+if C.get('foto'): Q_ = json.load(open(os.path.join(QUI, '../persone/visi', nome + '.json'))); C['viso'] = {**Q_['viso'], **C.get('viso', {})}; C['punti'] = Q_['punti']
 for t, w in {**C.get('viso', {})}.items():
-    if nome != 'nico' and t[:5] != 'mouth': w = max(-1, min(1, w * 1.7))
+    if nome != 'nico' and not C.get('foto') and t[:5] != 'mouth': w = max(-1, min(1, w * 1.7))
     if w < 0:
         for x, y in (('incr', 'decr'), ('up', 'down'), ('forward', 'backward'), ('convex', 'concave'), ('out', 'in')):
             if t.endswith('-' + x): t = t[:-len(x)] + y; w = -w; break
     for q in ([t] if TargetService.target_full_path(t) else ['l-' + t, 'r-' + t]):
         f = TargetService.target_full_path(q)
-        if f: TargetService.load_target(b, f, weight=w * (random.uniform(.88, 1.12) if q[:2] in ('l-', 'r-') else 1), name=os.path.basename(f).split('.')[0])
+        if f: TargetService.load_target(b, f, weight=w * (random.uniform(.88, 1.12) if q[:2] in ('l-', 'r-') and not C.get('foto') else 1), name=os.path.basename(f).split('.')[0])
         else: log('BERSAGLIO MANCANTE', q)
 HumanService.add_builtin_rig(b, 'game_engine'); rig = b.parent
 def mhclo(cat, n): return glob.glob(f'{D}/{cat}/{n}/*.mhclo')[0]
@@ -155,7 +156,7 @@ def cappello_cuoco():
     def f(u, v):
         a = 2 * math.pi * u; k = round(v * (len(prof) - 1)); q, h = prof[k]; onda = 1 + (.035 * math.sin(a * 12) if 3 <= k <= 7 else 0); r = Rr[round(u * N) % N] * q * onda; return (math.sin(a) * r, cy - math.cos(a) * r + (h * .12 if k > 3 else 0), cz + h + .012 * math.cos(a))
     V, F, U = griglia(N, len(prof), f, True); nuovo('toque', V, F, U, 'head', tipo='cappello', colore=(.86, .85, .82), ruvido=.9, pieghe=.4)
-def grembiule(colore, alto=None, basso=None, largo=.19, pettorina=True):
+def grembiule(colore, alto=None, basso=None, largo=.19, pettorina=True, collo=.035, segue=False):
     """telo davanti che segue il corpo senza entrarci"""
     t = bvh([tagliato(p['o']) for p in parti if p['tipo'] in ('maglia', 'pantaloni', 'completo', 'abito')]); vita = O['spine_01'].z + .02; alto = O['spine_03'].z + .06 if alto is None else alto; basso = O['calf_l'].z + .06 if basso is None else basso; nu, nv = 21, 26; Y = {}; cy = O['spine_01'].y
     for j in range(nv):
@@ -170,12 +171,15 @@ def grembiule(colore, alto=None, basso=None, largo=.19, pettorina=True):
     for _ in range(6): # tende il telo tra le gambe
         for j in range(nv):
             for i in range(1, nu - 1): Y[i, j][1] = min(Y[i, j][1], (Y[i - 1, j][1] + Y[i + 1, j][1]) / 2)
+    if segue: # davanti alle cosce il telo sta piu' largo: camminando la gamba non lo buca
+        for (i, j), q in Y.items(): q[1] -= .032 * max(0, min(1, (O['pelvis'].z - q[2]) / .12))
     V = [Y[i, j] for j in range(nv) for i in range(nu)]; F = [[j * nu + i, j * nu + i + 1, (j + 1) * nu + i + 1, (j + 1) * nu + i] for j in range(nv - 1) for i in range(nu - 1)]
     corpo = [p['o'] for p in parti if p['tipo'] in ('pantaloni', 'completo', 'abito')][-1]
     maglia = [p['o'] for p in parti if p['tipo'] in ('maglia', 'completo', 'abito')][-1]
     def peso(p):
-        k = max(0, min(1, (O['pelvis'].z - .02 - p.z) / .3)); s = max(0, min(1, .5 + p.x / .16)); s = s * s * (3 - 2 * s)
-        if k > 0: return {'pelvis': 1 - k * .8, 'thigh_l': k * .8 * s + 1e-4, 'thigh_r': k * .8 * (1 - s) + 1e-4}
+        k = max(0, min(1, (O['pelvis'].z + (.05 if segue else -.02) - p.z) / (.13 if segue else .3))); s = max(0, min(1, .5 + p.x / (.40 if segue else .16))); s = s * s * (3 - 2 * s)
+        kk = 1 if segue else .8
+        if k > 0: return {'pelvis': 1 - k * kk, 'thigh_l': k * kk * s + 1e-4, 'thigh_r': k * kk * (1 - s) + 1e-4}
         q = max(0, min(1, (p.z - O['spine_01'].z) / (O['spine_03'].z - O['spine_01'].z))); return {'pelvis': max(0, 1 - 3 * q), 'spine_01': max(0, min(3 * q, 2 - 3 * q)), 'spine_02': max(0, 1 - abs(3 * q - 2)), 'spine_03': max(0, 3 * q - 2)}
     nuovo('grembiule', V, F, [(i / nu, j / nv) for j in range(nv) for i in range(nu)], peso, colore=colore, ruvido=.9, pieghe=.8, tipo='grembiule', facce=700)
     N = 40; tb = busto() # laccio in vita e al collo
@@ -184,7 +188,7 @@ def grembiule(colore, alto=None, basso=None, largo=.19, pettorina=True):
     if pettorina:
         for s in (-1, 1):
             def br(u, v):
-                x = s * (largo * .55 * (1 - u) + .055 * u); z = alto + (O['neck_01'].z + .035 - alto) * u; h = tb.ray_cast(Vector((x, cy - .6, z)), Vector((0, 1, 0)), .8); return (x + s * (v - .5) * .02, (h[0].y if h[0] else O['neck_01'].y) - .007, z)
+                x = s * (largo * .55 * (1 - u) + .055 * u); z = alto + (O['neck_01'].z + collo - alto) * u; h = tb.ray_cast(Vector((x, cy - .6, z)), Vector((0, 1, 0)), .8); return (x + s * (v - .5) * .02, (h[0].y if h[0] else O['neck_01'].y) - .007, z)
             V, F, U = griglia(8, 2, br); nuovo('bretella', V, F, U, maglia, colore=colore, ruvido=.9)
 def tasconi(colore, src):
     """tasche laterali da pantaloni cargo"""
@@ -211,6 +215,10 @@ def bandoliera(colore):
     for i in range(N):
         a = 2 * math.pi * i / N; q = (d * math.cos(a) * 1.0 + n2 * math.sin(a)); h = t.ray_cast(c + q * .6, -q, .6); P.append(h[0] + q * .006 if h[0] else c + q * .12)
     lat = d.cross(n2).normalized(); f = lambda u, v: tuple(P[round(u * N) % N] + lat * (v - .5) * .045); V, F, U = griglia(N, 2, f, True); nuovo('bandoliera', V, F, U, [p['o'] for p in parti if p['tipo'] in ('maglia', 'completo')][-1], colore=colore, ruvido=.45)
+for p in parti: # occhiali su misura: stringe il frontale intorno al centro degli occhi, alza sul naso; le stanghette restano attaccate alle orecchie
+    if p['tipo'] == 'occhiali' and (p.get('stringe') or p.get('alza')):
+        ve = p['o'].data.vertices; y0 = min(v.co.y for v in ve); zm = sum(v.co.z for v in ve if v.co.y < y0 + .02) / max(1, sum(v.co.y < y0 + .02 for v in ve)); s_ = p.get('stringe', 1)
+        for v in ve: k = max(0, min(1, 1 - (v.co.y - y0 - .025) / .07)); f_ = 1 + (s_ - 1) * k; v.co.x *= f_; v.co.z = zm + (v.co.z - zm) * f_ + p.get('alza', 0) * k
 # maglie un po' piu larghe in vita: cadono dritte, non aderenti
 for p in parti:
     L_ = p.get('largo', .014 if p['tipo'] == 'maglia' and C['sesso'] == 'm' else 0)
@@ -291,10 +299,58 @@ for p in parti:
         for g in [(ng[g.group], g.weight) for g in v.groups]:
             if g[0][:8] in ('upperarm', 'clavicle', 'lowerarm'): via += g[1] * k; gi[g[0]].add([v.index], g[1] * (1 - k), 'REPLACE')
         if via: me_.add([v.index], via, 'ADD')
-AZIONI = dict(cintura=cintura, cappello_a_visiera=cappello_a_visiera, cappello_cuoco=cappello_cuoco, grembiule=grembiule, tasconi=tasconi, orologio=orologio, bandoliera=bandoliera)
-QUOTE = {'vita': O['spine_01'].z + .035, 'fianchi': O['pelvis'].z + .06}
+def toppa(x, z, largo, alto, colore, punta=0, spess=.0035, giro=0, borchie=0, **k):
+    """tasca cucita sul grembiule: segue il telo; punta = quanto scende al centro in basso; borchie = quante, in alto"""
+    o = [p['o'] for p in parti if p['tipo'] == 'grembiule'][0]; t = bvh([o]); co_, si_ = math.cos(giro), math.sin(giro); cy = O['spine_01'].y
+    def su(px, pz, fuori): h = t.ray_cast(Vector((px, cy - .8, pz)), Vector((0, 1, 0)), 1.2); return (px, (h[0].y if h[0] else cy - .15) - fuori, pz)
+    def f(u, v):
+        dx, dz = (u - .5) * largo, (v - .5) * alto
+        if punta: dz -= punta * (1 - abs(2 * u - 1)) * (1 - v)
+        return su(x + dx * co_ - dz * si_, z + dx * si_ + dz * co_, .0015 if min(u, 1 - u, v, 1 - v) < 1e-6 else spess)
+    V, F, U = griglia(11, 9, f); nuovo('toppa', V, F, U, o, colore=colore, ruvido=.8, pieghe=k.get('pieghe', .5))
+    for i in range(borchie):
+        c = Vector(f(.08 + .84 * i / max(1, borchie - 1), .93)); V = [c + Vector((0, -.0022, 0))] + [c + Vector((math.cos(q) * .0055, 0, math.sin(q) * .0055)) for q in np.linspace(0, 2 * math.pi, 8, endpoint=False)]
+        nuovo('borchia', V, [[0, 1 + j, 1 + (j + 1) % 8] for j in range(8)], None, o, colore=(.50, .33, .10), ruvido=.3)
+def anello(x, z, r=.013, colore=(.50, .33, .10)):
+    """occhiello d'ottone sul grembiule"""
+    o = [p['o'] for p in parti if p['tipo'] == 'grembiule'][0]; h = bvh([o]).ray_cast(Vector((x, O['spine_01'].y - .8, z)), Vector((0, 1, 0)), 1.2); y = (h[0].y if h[0] else O['spine_01'].y - .15) - .006
+    def f(u, v): a, b_ = 2 * math.pi * u, 2 * math.pi * v; q = r + .0032 * math.cos(b_); return (x + math.cos(a) * q, y + .0032 * math.sin(b_), z + math.sin(a) * q)
+    V, F, U = griglia(16, 6, f, True); nuovo('anello', V, F, U, o, colore=colore, ruvido=.3)
+def bracciale(l='r', colore=(.62, .62, .62)):
+    a, e = O['hand_' + l], O['lowerarm_' + l]; d = (e - a).normalized(); c = a + d * .018; q0 = d.orthogonal().normalized(); q1 = d.cross(q0); t = bvh(di('pelle')); N = 24
+    def f(u, v): i = round(u * N) % N; g = 2 * math.pi * i / N; q = q0 * math.cos(g) + q1 * math.sin(g); h = t.ray_cast(c + q * .08, -q, .08); r = (.08 - h[3] if h[0] else .03) + (.0005, .0045, .0045, .0005)[round(v * 3)] + (.0012 if i % 2 else 0); return tuple(c + q * r + d * ((0, .2, .8, 1)[round(v * 3)] - .5) * .009)
+    V, F, U = griglia(N, 4, f, True); nuovo('bracciale', V, F, U, 'lowerarm_' + l, colore=colore, ruvido=.25)
+def goccia(colore=(.014, .014, .016), alto_=(.004, .004, .004), basso_=(.075, .075, .075), largo=.058, h=.050):
+    """occhiali da sole a goccia: montatura sottile, doppio ponte, lenti sfumate"""
+    oc = [p['o'] for p in parti if p['tipo'] == 'occhi'][0]; L_ = [v.co for v in oc.data.vertices if v.co.x > 0]; ex = (min(v.x for v in L_) + max(v.x for v in L_)) / 2; ez = (min(v.z for v in L_) + max(v.z for v in L_)) / 2; ey = min(v.y for v in L_); t = bvh(di('pelle')); cx, cz = max(ex + .002, largo / 2 + .008), ez - .004
+    def sagoma(a): # goccia: piatta sopra verso l'esterno, piena in basso, taglio in dentro verso il naso
+        c, s = math.cos(a), math.sin(a); x = math.copysign(abs(c) ** .82, c) * largo / 2; z = math.copysign(abs(s) ** .86, s) * h / 2; giu = max(0, -s); return x * (1 - (.20 if c < 0 else .10) * giu) + .002 * giu, z * (.86 if s > 0 else 1.08) + (.0035 * c if s > 0 else 0)
+    A_ = [sagoma(2 * math.pi * i / 28) for i in range(28)]; davanti = 9.
+    for x, z in A_ + [(x * .5, z * .5) for x, z in A_]:
+        q = t.ray_cast(Vector((cx + x, ey - .3, cz + z)), Vector((0, 1, 0)), .5)
+        if q[0]: davanti = min(davanti, q[0].y - (cx + x) ** 2 * -1.6)
+    y0 = min(davanti - .003, ey - .009); fy = lambda x, z: y0 + 1.6 * x * x - (cz - z) * -.06   # curva sul viso e un po' inclinata
+    import tempfile; f = tempfile.mktemp('.png'); im = bpy.data.images.new('lente', 8, 64); px = []
+    for j in range(64):
+        k = max(0., min(1., (j / 63 - .08) / .48)); k = k * k * (3 - 2 * k); c = [(b_ * (1 - k) + a_ * k) ** (1 / 2.2) for a_, b_ in zip(alto_, basso_)]; px += [*c, 1.] * 8
+    im.pixels = px; im.filepath_raw = f; im.file_format = 'PNG'; im.save()
+    for s in (1, -1):
+        def lente(u, v): x, z = sagoma(2 * math.pi * u); return (s * (cx + x * v), fy(cx + x * v, cz + z * v) - .0012 * (1 - v * v), cz + z * v)
+        V, F, _ = griglia(28, 4, lente, True); F = [q if s > 0 else q[::-1] for q in F]; U = [(.5, max(.02, min(.98, (v[2] - cz) / (h * 1.06) + .5))) for v in V]; nuovo('lente', V, F, U, 'head', ruvido=.22, pieghe=0); parti[-1]['dif'] = f; parti[-1]['densita'] = 1.5
+        def orlo(u, v): x, z = sagoma(2 * math.pi * u); b_ = 2 * math.pi * v; r = math.hypot(x, z); e = 1 + (.0008 + .0017 * math.cos(b_)) / r; return (s * (cx + x * e), fy(cx + x, cz + z) + .0019 * math.sin(b_) - .0006, cz + z * e)
+        V, F, U = griglia(28, 6, orlo, True); nuovo('orlo', V, [q if s < 0 else q[::-1] for q in F], U, 'head', colore=colore, ruvido=.22)
+        zs = cz + h * .27; xe = cx + largo / 2 - .001; orec = O['head'].y + .012
+        def asta(u, v): # dal cerniera all'orecchio, poi scende
+            y = fy(xe, zs) + (orec + .022 - fy(xe, zs)) * u; q = t.ray_cast(Vector((s * .2, y, zs)), Vector((-s, 0, 0)), .2); xx = max(xe + .001, abs(q[0].x) + .002 if q[0] else 0) if u < .75 else xasta; b_ = 2 * math.pi * v; giu = max(0, u - .78) / .22; return (s * (xx + .0011 * math.cos(b_)), y, zs + (.0026 - .001 * u) * math.sin(b_) - .020 * giu * giu)
+        q = t.ray_cast(Vector((s * .2, orec - .03, zs)), Vector((-s, 0, 0)), .2); xasta = max(xe, abs(q[0].x) + .002 if q[0] else xe); V, F, U = griglia(4, 12, lambda u, v: asta(v, u), True); nuovo('asta', V, [q_ if s < 0 else q_[::-1] for q_ in F], U, 'head', colore=colore, ruvido=.25)
+    for zz, su_, r in ((cz + h * .16, .002, .0014), (cz + h * .40, .0015, .0014)): # doppio ponte
+        xi = cx - largo * .5 * (.98 if zz < cz + h * .3 else .50)
+        def ponte(u, v): x = xi * (2 * u - 1); b_ = 2 * math.pi * v; return (x, fy(x, zz) - .0005 + r * math.sin(b_), zz + su_ * math.sin(math.pi * u) + r * math.cos(b_))
+        V, F, U = griglia(6, 9, lambda u, v: ponte(v, u), True); nuovo('ponte', V, F, U, 'head', colore=colore, ruvido=.22)
+AZIONI = dict(toppa=toppa, goccia=goccia, anello=anello, bracciale=bracciale, cintura=cintura, cappello_a_visiera=cappello_a_visiera, cappello_cuoco=cappello_cuoco, grembiule=grembiule, tasconi=tasconi, orologio=orologio, bandoliera=bandoliera)
+QUOTE = {'vita': O['spine_01'].z + .035, 'fianchi': O['pelvis'].z + .06, 'petto': O['spine_03'].z - .06, 'petto_alto': O['spine_03'].z + .035, 'cavallo': O['pelvis'].z - .02, 'sterno': O['spine_03'].z + .085, 'taschino': O['spine_03'].z - .008, 'sterno_giu': O['spine_03'].z + .062, 'ginocchio': O['calf_l'].z - .06}
 for az in C.get('extra', []):
-    k = {x: (QUOTE.get(y, y) if isinstance(y, str) and x == 'z' else y) for x, y in az.items() if x != 'fai'}; AZIONI[az['fai']](**k)
+    k = {x: (QUOTE.get(y, y) if isinstance(y, str) and x in ('z', 'alto', 'basso') else y) for x, y in az.items() if x != 'fai'}; AZIONI[az['fai']](**k)
 
 # strati: quello sotto rientra e sparisce dove e' coperto con margine
 SOPRA = {'pelle': ('maglia', 'completo', 'abito', 'pantaloni'), 'scarpe': ('pantaloni', 'completo'), 'pantaloni': ('maglia', 'abito', 'grembiule'), 'maglia': ('abito', 'grembiule'), 'completo': ('grembiule',), 'abito': ('grembiule',)}
