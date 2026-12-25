@@ -65,35 +65,33 @@ export class Regia {
   // ---------- andare
   /** conto alla rovescia: se scade si fallisce */
   tempo(s, perche = 'Tempo scaduto') { let t = s; const b = barra(this.G, 'Tempo'), via = this.guardia('tempo', dt => { t -= dt; b.metti(t / s, `Tempo ${Math.floor(Math.max(0, t) / 60)}:${String(Math.floor(Math.max(0, t) % 60)).padStart(2, '0')}`, t < s * .25 ? ROSSO : undefined); return t <= 0 ? perche : null; }); this.critico++; const fine = this.tieni(() => { via(); b.via(); this.critico--; }); fine.resta = () => t; return fine; }
-  /** sposta il giocatore (con la sua auto): solo per le prove, le riprese e "salta il viaggio" */
+  /** sposta il giocatore (con la sua auto): solo per le prove, le riprese */
   porta(x, z, r) { const v = this.P.auto; if (v) { const s = this.G.rete.vicina(x, z, 6), q = s && r === undefined ? this.G.rete.lungo(s.arco, s.d) : null; const occ = p => this.G.veicoli.tutti.some(w => w !== v && dist(w.pos, p) < 5); if (s && occ({ x, z }) && !this.prova) for (const k of [7, -7, 14, -14, 21, -21]) { const p = this.G.rete.lungo(s.arco, s.d + k); if (!occ(p)) { x = p.x; z = p.z; break; } } if (this.prova) for (const w of [...this.G.veicoli.tutti]) if (w !== v && !w.occupante && !w.guidatore && !w.missione && dist(w.pos, { x, z }) < 5.5) w.via(); /* la prova si teletrasporta: non sopra le auto lasciate dalle partite di prima */ v.telaio.metti(x, z, r ?? (q ? Math.atan2(q.dx, q.dz) : v.r)); this.G.camera?.dietro?.(r ?? v.r); } else { this.P.metti(x, z, r ?? this.P.r); } }
   /** dove si ferma un'auto per un luogo */
   sosta(l) { const G = this.G; if (typeof l === 'object') { return { r: 0, ...l }; } const M = G.citta.posti.masseria; if (['masseria', 'sacramento', 'casa'].includes(l) && M?.m?.parcheggi?.length) { const L = M.m.parcheggi.map(([x, z, r]) => { const [a, b] = M.W(x, z); return { x: a, z: b, r: r || 0 }; }), n = L.find(q => !G.veicoli.tutti.some(v => v !== this.P.auto && dist(v.pos, q) < 4)); return n || L[0]; } return strada(G, l, 1.6); }
-  /** raggiungi un luogo. o: {testo, r, auto:true|veicolo (bisogna arrivarci con quello), tempo, parole:[battute durante il viaggio], salta:false} */
+  /** raggiungi un luogo. o: {testo, r, auto:true|veicolo (bisogna arrivarci con quello), tempo, parole:[battute durante il viaggio]} */
   async vai(l, o = {}) {
     const G = this.G, P = this.P, conAuto = !!o.auto, q = o.punto || (conAuto ? this.sosta(l) : posto(G, l)), n = q.nome ?? posto(G, l).nome, R = o.r || (conAuto ? 4.5 : 2.8), t0 = o.testo || `Raggiungi ${n}`, v = typeof o.auto === 'object' ? o.auto : null; const segno = this.M.segnali.luogo(q.x, q.z, { r: conAuto ? 3 : 1.4 }), togli = this.tieni(() => segno.via()), T = o.tempo ? this.tempo(o.tempo) : null; let mostro = '', parole = o.parole;
     const inAuto = () => !conAuto || (P.stato === 'auto' && (!v || P.auto === v)); let freccia = null; if (v) { this.nonRompere(v); this.voluta = v; }
-    const inv = this.lontano(q, { auto: conAuto, quando: inAuto, salta: o.tempo ? false : o.salta });
+    const inv = this.lontano(q, { auto: conAuto }); this.serveAuto = conAuto;
     try {
       await this.finche(() => {
         const dentro = inAuto(), d = dist(G.fuoco, q), t = dentro ? (!conAuto && P.auto && d < 25 ? 'Scendi e ' + t0[0].toLowerCase() + t0.slice(1) : t0) : v ? (o.torna || 'Sali in auto') : 'Trova un’auto'; if (t !== mostro) { mostro = t; this.obiettivo(t, dentro ? { x: q.x, z: q.z, nome: n } : v ? { x: v.pos.x, z: v.pos.z } : null); freccia?.(); freccia = !dentro && v ? this.segna('auto', v, { icona: 'auto' }) : null; }
         if (dentro && parole && (!conAuto || Math.abs(P.auto.v) > 2 || this.prova)) { const L = parole; parole = null; this.strada(L).catch(() => { }); }
         return dentro && d < R && (conAuto ? Math.abs(P.auto.v) < 1.5 : !P.auto && P.stato === 'piedi');
       }, { risolvi: () => { if (conAuto && !inAuto()) { this.mettiAlVolante(v); return; } if (!conAuto && P.auto) { this.giu(); return; } this.porta(q.x, q.z, conAuto ? q.r : undefined); if (P.auto) { P.auto.telaio.comandi.freno = 1; } } });
-    } finally { inv(); freccia?.(); togli(); T?.(); this.voluta = null; }
+    } finally { inv(); freccia?.(); togli(); T?.(); this.voluta = null; this.serveAuto = false; }
     return q;
   }
-  /** meta lontana: a piedi fa trovare un'auto vicina, in auto offre di saltare il viaggio. Torna la funzione che toglie tutto. o: {auto: si guida un'auto precisa, salta:false, quando} */
+  /** meta lontana: a piedi fa trovare un'auto vicina, in auto ci si va davvero (niente salti: chi ha fretta paga il taxi, app Mappa). Torna la funzione che toglie tutto. o: {auto: si guida un'auto precisa} */
   lontano(q, o = {}) {
     const G = this.G, P = this.P, d0 = dist(G.fuoco, q), via = []; if (d0 < 450 || this.prova) return () => { };
-    if (d0 > 700 && o.salta !== false) via.push(this.tieni(this.inviti.metti({ get x() { return P.pos.x; }, get z() { return P.pos.z; }, r: 1e6, dopo: 9, auto: 'si', testo: 'Salta il viaggio', quando: () => P.stato === 'auto' && (!o.quando || o.quando()) && dist(G.fuoco, q) > 150, fa: () => { this.#saltaViaggio(o.auto ? q : strada(G, { x: q.x, z: q.z }, 1.6)); } })));
     if (!o.auto && P.stato === 'piedi') (async () => {
       const libere = G.veicoli.tutti.filter(v => !v.morta && !v.occupante && v.danni < .7 && v.nome !== 'gazzella' && (v.mia || v.idStoria) && dist(v.pos, P.pos) < 140).sort((a, b) => dist(a.pos, P.pos) - dist(b.pos, P.pos)), v = libere[0] || await this.auto('passaggio', 'cinquecento', { x: P.pos.x, z: P.pos.z }, { tinta: '#8fb0b5' });
-      if (this.chiusa || via.finita) return; this.voluta = v; const s = this.segna('passaggio', v, { icona: 'auto', nome: 'Auto' }); via.push(s); this.aiuto('È lontano: prendi l’auto qui vicino, ha le chiavi dentro.', 7); this.finche(() => via.finita || P.auto).then(() => { s(); if (this.voluta === v) this.voluta = null; }).catch(() => { });
+      if (this.chiusa || via.finita) return; this.voluta = v; const s = this.segna('passaggio', v, { icona: 'auto', nome: 'Auto' }); via.push(s); this.aiuto('È lontano: prendi l’auto qui vicino, ha le chiavi dentro. Oppure paga un taxi: telefono, app Mappa.', 8); this.finche(() => via.finita || P.auto).then(() => { s(); if (this.voluta === v) this.voluta = null; }).catch(() => { });
     })().catch(() => { });
     return () => { via.finita = true; via.forEach(f => f()); };
   }
-  async #saltaViaggio(q) { const G = this.G, d = dist(G.fuoco, q), luce = await buio(G, .5); if (this.P.auto && !this.chiusa) { this.porta(q.x, q.z, q.r); G.vita?.passa?.(Math.min(.5, d / 9000)); } await luce(); }
   giu() { if (this.P.stato === 'auto') this.P.scendi(true); }
   /** solo per la prova automatica: al volante senza animazione */
   mettiAlVolante(v) { const P = this.P; if (P.auto && P.auto !== v) { this.giu(); return; } if (P.stato !== 'piedi') return; v ||= this.G.veicoli.vicina(P.pos, 200) || null; if (!v?.vista) return; const d = v.meta.larghezza / 2 + .7, c = Math.cos(v.r), s = Math.sin(v.r); P.metti(v.pos.x + c * d, v.pos.z - s * d, v.r); P.sali(v); }
@@ -101,7 +99,7 @@ export class Regia {
   /** avvicinati a una persona e premi E per parlarle */
   async incontra(a, o = {}) {
     const P = this.P; let ok = false; const t = o.testo || `Parla con ${a.nome}`; this.obiettivo(t, { x: a.pos.x, z: a.pos.z, nome: a.nome }); const s = this.segna('chi', a, { icona: 'persona', nome: a.nome }), i = this.tieni(this.inviti.metti({ get x() { return a.pos.x; }, get z() { return a.pos.z; }, r: 2.4, dopo: -1, testo: o.invito || `Parla con ${a.nome}`, fa: () => { ok = true; } }));
-    let tm = 0, giraX = a.pos.x, giraZ = a.pos.z; const T = o.tempo ? this.tempo(o.tempo) : null, lon = this.lontano(a.pos, { salta: o.tempo ? false : o.salta }); let sc = false; const meta = () => ({ x: a.pos.x, z: a.pos.z, nome: a.nome }); try { await this.finche(dt => { const giu = !!P.auto && a.distanza() < 14; if (giu !== sc) { sc = giu; this.obiettivo(giu ? 'Scendi e ' + t[0].toLowerCase() + t.slice(1) : t, meta()); } if ((tm += dt) > 2) { tm = 0; if (Math.hypot(a.pos.x - giraX, a.pos.z - giraZ) > 6) { giraX = a.pos.x; giraZ = a.pos.z; this.G.radar?.meta?.({ x: giraX, z: giraZ, nome: a.nome }); } } return ok; }, { risolvi: () => { if (P.auto) { this.giu(); return; } if (P.stato !== 'piedi') return; if (a.distanza() > 2) { const k = a.r + (this.giroP = (this.giroP || 0) + 1.1); this.porta(a.pos.x + Math.sin(k) * 1.2, a.pos.z + Math.cos(k) * 1.2, k + Math.PI); } else ok = true; } }); } finally { s(); i(); lon(); T?.(); }
+    let tm = 0, giraX = a.pos.x, giraZ = a.pos.z; const T = o.tempo ? this.tempo(o.tempo) : null, lon = this.lontano(a.pos); let sc = false; const meta = () => ({ x: a.pos.x, z: a.pos.z, nome: a.nome }); try { await this.finche(dt => { const giu = !!P.auto && a.distanza() < 14; if (giu !== sc) { sc = giu; this.obiettivo(giu ? 'Scendi e ' + t[0].toLowerCase() + t.slice(1) : t, meta()); } if ((tm += dt) > 2) { tm = 0; if (Math.hypot(a.pos.x - giraX, a.pos.z - giraZ) > 6) { giraX = a.pos.x; giraZ = a.pos.z; this.G.radar?.meta?.({ x: giraX, z: giraZ, nome: a.nome }); } } return ok; }, { risolvi: () => { if (P.auto) { this.giu(); return; } if (P.stato !== 'piedi') return; if (a.distanza() > 2) { const k = a.r + (this.giroP = (this.giroP || 0) + 1.1); this.porta(a.pos.x + Math.sin(k) * 1.2, a.pos.z + Math.cos(k) * 1.2, k + Math.PI); } else ok = true; } }); } finally { s(); i(); lon(); T?.(); }
     return a;
   }
   /** seguire qualcuno a piedi: cammina davanti e ti aspetta. parole = quello che dice per strada */
@@ -132,11 +130,11 @@ export class Regia {
   /** la cosa trasportata si rovina con gli urti dell'auto */
   fragile(v, titolo) { let vita = 1; const b = barra(this.G, titolo, '#f3a6c0'), via = this.G.bus.su('urtoAuto', d => { if (d.v === v) { vita -= cl((d.dv - 1) * .055, 0, .5); b.metti(vita, null, vita < .4 ? ROSSO : undefined); } }), g = this.guardia('fragile', () => (vita <= 0 ? `${titolo}: è andata distrutta` : null)); b.metti(1); this.critico++; const fine = this.tieni(() => { via(); g(); b.via(); this.critico--; }); fine.resta = () => vita; return fine; }
   /** consegne a tempo con un mezzo: tappe = [{x,z,nome} | luogo] */
-  async consegne(v, tappe, o = {}) { const T = this.tempo(o.tempo || 60 * tappe.length); let n = 0; for (const l of tappe) { await this.vai(l, { auto: v, testo: `${o.testo || 'Consegna'} (${n}/${tappe.length})`, r: 5, torna: o.torna }); n++; this.G.suono?.suona?.('soldi'); this.G.bus.di('notifica', { titolo: 'Consegnato', testo: tappe.length - n ? `Ne ${tappe.length - n === 1 ? 'manca una' : 'mancano ' + (tappe.length - n)}` : 'Tutto consegnato', icona: 'scatola', tempo: 2.5 }); } const r = T.resta(); T(); return r; }
+  async consegne(v, tappe, o = {}) { const T = this.tempo(o.tempo || 60 * tappe.length); let n = 0; for (const l of tappe) { await this.vai(l, { auto: v, testo: `${o.testo || 'Consegna'} (${n}/${tappe.length})`, r: 5, torna: o.torna }); n++; o.fatta?.(n); this.G.suono?.suona?.('soldi'); this.G.bus.di('notifica', { titolo: 'Consegnato', testo: tappe.length - n ? `Ne ${tappe.length - n === 1 ? 'manca una' : 'mancano ' + (tappe.length - n)}` : 'Tutto consegnato', icona: 'scatola', tempo: 2.5 }); } const r = T.resta(); T(); return r; }
   // ---------- attivita, con riserva
   /** un'attivita vera del paese; se il modulo non c'e', una prova di mano (colpi) */
   async attivita(id, o = {}) {
-    this.obiettivo(o.testo || 'Fai la tua parte'); this.critico++; try { for (let g = 0; ; g++) { let r = null; if (!this.prova && G_ha(this.G, id)) { try { r = await this.G.attivita.avvia(id, { missione: true }); } catch (e) { console.warn('attivita', id, e.message); } await this.fuori(); } if (!r) r = { riuscita: await this.colpi(o.colpi || 3, o.nome) }; if (r.riuscita !== false) { if (o.abilita) this.G.vita?.esercita?.(o.abilita, 6); return r; } const s = await this.scegli('Non è venuta bene. Riproviamo?', ['Riprova', ...(g > 0 ? ['Va bene così'] : [])]); if (s === 1) return r; } } finally { this.critico--; } }
+    this.obiettivo(o.testo || 'Fai la tua parte'); this.critico++; try { for (let g = 0; ; g++) { let r = null; if (!this.prova && G_ha(this.G, id)) { try { r = await this.G.attivita.avvia(id, { missione: true, dati: o.dati }); } catch (e) { console.warn('attivita', id, e.message); } await this.fuori(); } if (!r) r = { riuscita: await this.colpi(o.colpi || 3, o.nome) }; if (r.riuscita !== false) { if (o.abilita) this.G.vita?.esercita?.(o.abilita, 6); return r; } const s = await this.scegli('Non è venuta bene. Riproviamo?', ['Riprova', ...(g > 0 ? ['Va bene così'] : [])]); if (s === 1) return r; } } finally { this.critico--; } }
   /** se si e' rimasti dentro un locale, si esce in strada */
   async fuori() { if (this.G.interni?.dentro) try { await this.G.interni.esci?.(); } catch { } this.viva(); }
   /** ferma il segno quando la barra e' verde */
