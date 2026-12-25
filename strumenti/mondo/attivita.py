@@ -31,7 +31,7 @@ def ancore():
             if all((n-m)*(s-v)>0 for m,v in B if m==1 or f or m%2==n%2): B.append((n,s))
         CIVICI[via]=(capo,sorted(B),k,f)
 # il punto cade su una casa il cui muro giusto non e' segnato come 'su strada' nella pianta (piazzali, palazzine nel verde): per questi vale il muro piu' vicino al punto
-SUL_PUNTO={'CHIOCCIOLA CAFFÈ','TEKNÈ','STUDIO DENTISTICO SERGIO','ENJOY FITNESS','AUTOFFICINA MEG','NEW LINE','FOCACCERIA CHIELLI'}
+SUL_PUNTO={'CHIOCCIOLA CAFFÈ','TEKNÈ','STUDIO DENTISTICO SERGIO','ENJOY FITNESS','AUTOFFICINA MEG','NEW LINE','FOCACCERIA CHIELLI','FARMACIA LOPERFIDO'}
 def metri(via,n,ln):
     """metri dal capo della via: il posto del numero fra quelli del suo lato, su tutto il tratto dove ci sono case; i punti sicuri tirano la misura"""
     _,A,k,fila=CIVICI[via]; L=[x for x in NUM.get(via) or range(1,31) if fila or x%2==n%2]; r=lambda n:sum(x<n for x in L)+.5; sl=-1 if fila or n%2 else 1; E=[]
@@ -48,7 +48,7 @@ def metri(via,n,ln):
     for (r0,a),(r1,b) in zip(Q,Q[1:]):
         if x<=r1 and r1>r0: return a+(b-a)*(x-r0)/(r1-r0)
     return s1
-D=json.load(open(QUI+'/pianta.json')); OCC={v['casa'] for v in D['locali'].values()}|{1415,1406,991,326,1502,983,442,2180} # dalla terza: piano terra troppo basso per un'insegna, o casa coperta
+D=json.load(open(QUI+'/pianta.json')); OCC={v['casa'] for v in D['locali'].values()}|{1415,991,326,1502,983,442,2180} # dalla terza: piano terra troppo basso per un'insegna, o casa coperta
 M=[]
 from shapely.geometry import Polygon
 LU=[]
@@ -67,7 +67,7 @@ for u in D['case']:
         L=math.dist(a,b)
         if L<2.3: continue
         dx,dz=(b[0]-a[0])/L,(b[1]-a[1])/L; M.append(dict(u=u,j=j,a=a,dx=dx,dz=dz,nx=-dz,nz=dx,L=L,pieno=[],strada=u['k'][j]==3))
-LARGO={'supermercato':5.6,'officina':5.6,'fai_da_te':4.6,'arredo':4.6,'ristorante':4.4,'bar':4.4,'negozio':4.4,'banca':4.4,'macelleria':4.4,'poste':4.4,'palestra':4.4}
+LARGO={'supermercato':5.6,'officina':5.6,'fai_da_te':4.6,'arredo':4.6,'ristorante':4.4,'bar':4.4,'negozio':4.4,'banca':4.4,'macelleria':4.4,'caseificio':4.4,'poste':4.4,'palestra':4.4}
 def cerca(r,libera=False):
     tipo=r['tipo']; largo={'LA STREGA':7.6}.get(r['insegna']) or LARGO.get(tipo,3.2 if tipo!='alloggio' else 1.8); via=r['via']; n=int(''.join(c for c in r['civico'].split('/')[0] if c.isdigit()) or 0); q=None; lato=0; ln=None
     if r['punto']: q=P(*map(float,r['punto'].split()))
