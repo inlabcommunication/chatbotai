@@ -21,7 +21,8 @@ export function bollo(k, x, y, r, ic, colore = '#fff', fondo = '#14171b') { k.be
 const CARATTERI = [['Barlow C', 500, 'barlow-500'], ['Barlow C', 600, 'barlow-600'], ['Barlow C', 700, 'barlow-700'], ['Barlow C', 700, 'barlow-700-italic', 'italic'], ['Titoli', 400, 'titoli']]; let vestita = null;
 /** stile e caratteri, una volta sola */
 export function vesti() { if (vestita) return vestita; const s = document.createElement('style'); s.id = 'stile-gioco'; s.textContent = STILE; document.head.append(s); return vestita = Promise.allSettled(CARATTERI.map(async ([f, w, n, st]) => { const c = new FontFace(f, await suono(`caratteri/${n}.woff2`), { weight: String(w), style: st || 'normal' }); await c.load(); document.fonts.add(c); })); }
-export const OPZIONI = { qualita: '', musica: .6, effetti: .9, voci: 1, sensibilita: 1, inverti: false, testi: 'normali' };
+export const OPZIONI = { qualita: '', musica: .6, effetti: .9, voci: 1, muto: false, sensibilita: 1, inverti: false, testi: 'normali' };
+/** le due facce del pulsante dell'audio: quale si vede lo decide la classe 'muto' su #gui */ export const DUE_AUDIO = `<i class="a1">${icona('volume')}</i><i class="a0">${icona('volume_no')}</i>`;
 /** il punto di incontro dei moduli a schermo: G.interfaccia */
 export function interfaccia(G) {
   if (G.interfaccia) return G.interfaccia; const radice = document.getElementById('gui') || el('<div id="gui"></div>'), C = G.comandi, blocchi = new Map(), ascolti = []; let vecchie = {}; try { vecchie = Salva.opzioni?.() || {}; } catch { }
@@ -37,6 +38,10 @@ export function interfaccia(G) {
   /** muove la scelta fra i pulsanti di un riquadro con frecce o controller */
   I.naviga = (dove, a) => { const l = [...dove.querySelectorAll('button:not(:disabled),input,summary')].filter(b => b.offsetParent !== null); if (!l.length) return false; let i = l.indexOf(document.activeElement); if (a === 'giu' || a === 'su') { i = i < 0 ? 0 : (i + (a === 'giu' ? 1 : -1) + l.length) % l.length; l[i].focus(); l[i].scrollIntoView({ block: 'nearest' }); return true; } if ((a === 'azione' || a === 'salta') && i >= 0) { l[i].click(); return true; } if ((a === 'sx' || a === 'dx') && l[i]?.type === 'range') { l[i][a === 'dx' ? 'stepUp' : 'stepDown'](); l[i].dispatchEvent(new Event('input', { bubbles: true })); return true; } return false; };
   /** applica (e salva) le impostazioni */
-  I.applica = (n = {}, salva = true) => { const o = Object.assign(I.opz, n); C.sens = +o.sensibilita || 1; C.invertiY = !!o.inverti; classe(radice, 'testi-grandi', o.testi === 'grandi'); G.suono?.volumi?.({ musica: o.musica, effetti: o.effetti, voci: o.voci }); G.bus.di('opzioni', o); if (salva) { try { if (Salva.scriviOpzioni) Salva.scriviOpzioni(o); else localStorage.setItem('palagianello-opzioni', JSON.stringify(o)); } catch { } } };
+  I.applica = (n = {}, salva = true) => { const o = Object.assign(I.opz, n); C.sens = +o.sensibilita || 1; C.invertiY = !!o.inverti; classe(radice, 'testi-grandi', o.testi === 'grandi'); G.suono?.volumi?.({ musica: o.musica, effetti: o.effetti, voci: o.voci, muto: o.muto }); classe(radice, 'muto', !!o.muto); radice.querySelectorAll('[data-k=muto] button').forEach(b => b.classList.toggle('si', !!b.dataset.v === !!o.muto)); G.bus.di('opzioni', o); if (salva) { try { if (Salva.scriviOpzioni) Salva.scriviOpzioni(o); else localStorage.setItem('palagianello-opzioni', JSON.stringify(o)); } catch { } } };
+  /** spegne e riaccende tutto l'audio (tasto N, pulsante con l'altoparlante); i volumi scelti restano quelli */
+  I.audio = si => { I.applica({ muto: !si }); G.hud?.notifica?.({ titolo: si ? 'Audio acceso' : 'Audio spento', testo: C.tocco ? 'Si cambia col pulsante in alto a destra' : si ? 'Premi N per spegnerlo' : 'Premi N per riaccenderlo', icona: si ? 'volume' : 'volume_no', tempo: 2 }); };
+  I.tastoAudio = dove => { const b = el(`<button class="aud" aria-label="Accendi o spegni l’audio" title="Audio (N)">${DUE_AUDIO}</button>`, dove); b.onclick = () => I.audio(!!I.opz.muto); return b; };
+  I.ascolta(a => a === 'muto' && (I.audio(!!I.opz.muto), true), 100);
   I.applica({}, false); return I;
 }
