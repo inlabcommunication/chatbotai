@@ -111,6 +111,11 @@ def case():
         if n not in iv: iv[n]=len(vie);vie.append(n)
         T_.append([len(F),round((u['y']-BASE)*50),round((u['ymin']-BASE)*50),round(u['pt']*50),round(u.get('pi',3.1)*50),u['piani'],round(u['par']*50),STI.index(u['stile']),TE.index(u['tetto']),ZO.index(u['zona']),round(u['tinta']*255),int(bool(u.get('princ'))),iv[n]])
     T_=np.array(T_); scrivi('case',dict(t=np.concatenate([d16(c) for c in T_.T]),x=d32(PX),z=d32(PZ),k=np.array(LK,'uint8'),y=d16(np.array(LY))),dict(n=len(U),campi=['n','y','ymin','pt','pi','piani','par','stile','tetto','zona','tinta','princ','via'],stili=STI,tetti=TE,zone=ZO,vie=vie,scala=1/50))
+def discesa(): # la strada che scende all'anfiteatro si ferma in cima, sotto si va a piedi: si corregge rete.json gia' scritto
+    R=json.load(open(OUT+'rete.json')); D=lambda x,z:-215<x<-122 and -735<z<-690; pn=[R['pn'][i:i+2] for i in range(0,len(R['pn']),2)]; fuori=lambda m:[c for q in zip(m[::2],m[1::2]) if not D(*q) for c in q]
+    for a in R['archi']: a[2]=fuori(a[2])
+    R['nodi']=[[-122.4-(.8 if z<-712 else 0),-701.6] if D(x,z) else [x,z] for x,z in R['nodi']]; n0=len(R['pe']); R['pe']=[e for e in R['pe'] if not (D(*pn[e[0]]) or D(*pn[e[1]]))]; R['posti']=[q for q in R['posti'] if not D(q[0],q[1])]
+    json.dump(R,open(OUT+'rete.json','w'),ensure_ascii=False,separators=(',',':')); print('discesa: marciapiedi tolti',n0-len(R['pe']))
 def rete():
     R=pickle.load(open(LAV+'rete.pkl','rb')); r=lambda v:round(float(v),2)
     json.dump(dict(nodi=R['nodi'],archi=[[a['a'],a['b'],[c for p in a['p'][1:-1] for c in p],a['c'],a['m'],a['ow'],a['so'],r(a['v']),a['n'],int(a['ponte']),a['k'][:3],a['cl'][:3]] for a in R['archi']],pn=[c for p in R['pn'] for c in p],pe=[[a,b,[c for p in (q[1:-1] if len(q)>2 else []) for c in p],t,i] for a,b,q,t,i in R['pe']],zebre=[[*a,*b,an,c] for a,b,an,c in R['zebre']],posti=R['posti']),open(OUT+'rete.json','w'),ensure_ascii=False,default=lambda o:o.item(),separators=(',',':')); print('rete',os.path.getsize(OUT+'rete.json')//1000,'KB')
