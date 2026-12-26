@@ -1,0 +1,971 @@
+{
+ "nota": "Persone prese dalla raccolta Microsoft Rocketbox (Copyright (c) 2020 Microsoft, licenza MIT) e ritoccate per il gioco.",
+ "mappa": {
+  "Bip01 Pelvis": "pelvis",
+  "Bip01 Spine": "spine_01",
+  "Bip01 Spine1": "spine_02",
+  "Bip01 Spine2": "spine_03",
+  "Bip01 Neck": "neck_01",
+  "Bip01 Head": "head"
+ },
+ "persone": {
+  "uomo01": {
+   "modello": "Male_Adult_03",
+   "sesso": "m",
+   "eta": "anziano",
+   "alto": 1.7
+  },
+  "uomo02": {
+   "modello": "Male_Adult_01",
+   "sesso": "m",
+   "eta": "giovane",
+   "tinte": {
+    "pantaloni": [
+     "#8c7a5e",
+     "#5b6068",
+     "#c9b48a",
+     "#3f4a5c"
+    ],
+    "capelli": [
+     "#3a271c",
+     "#241a15",
+     "#4d3424",
+     "#5a4030",
+     "#1b1512"
+    ]
+   },
+   "alto": 1.76
+  },
+  "uomo03": {
+   "modello": "Male_Adult_11",
+   "sesso": "m",
+   "eta": "adulto",
+   "tinte": {
+    "maglia": [
+     "#2d3a2c",
+     "#8fa9c7",
+     "#e4e0d6",
+     "#5a2f35",
+     "#30405c"
+    ],
+    "pantaloni": [
+     "#2c3548",
+     "#3a3a3c",
+     "#8c7a5e",
+     "#4b4438",
+     "#5b6068"
+    ]
+   },
+   "alto": 1.77
+  },
+  "uomo04": {
+   "modello": "Male_Adult_05",
+   "sesso": "m",
+   "eta": "anziano",
+   "alto": 1.72
+  },
+  "uomo05": {
+   "modello": "Male_Adult_14",
+   "sesso": "m",
+   "eta": "adulto",
+   "tinte": {
+    "maglia": [
+     "#8f9488",
+     "#dfe6ee",
+     "#8fa9c7",
+     "#b9c7a8",
+     "#d8c3b0"
+    ],
+    "pantaloni": [
+     "#2c3548",
+     "#3a3a3c",
+     "#8c7a5e",
+     "#4b4438",
+     "#5b6068"
+    ]
+   },
+   "alto": 1.74
+  },
+  "uomo06": {
+   "modello": "Business_Male_07",
+   "sesso": "m",
+   "eta": "adulto",
+   "tinte": {
+    "pantaloni": [
+     "#2c3548",
+     "#3a3a3c",
+     "#8c7a5e",
+     "#4b4438",
+     "#5b6068"
+    ]
+   },
+   "alto": 1.75
+  },
+  "uomo07": {
+   "modello": "Male_Adult_13",
+   "sesso": "m",
+   "eta": "adulto",
+   "tinte": {
+    "pantaloni": [
+     "#2c3548",
+     "#3a3a3c",
+     "#8c7a5e",
+     "#4b4438",
+     "#5b6068"
+    ]
+   },
+   "alto": 1.75
+  },
+  "uomo08": {
+   "modello": "Male_Adult_02",
+   "sesso": "m",
+   "eta": "giovane",
+   "tinte": {
+    "maglia": [
+     "#cdbfae",
+     "#6d3030",
+     "#3c4d63",
+     "#4b5a48"
+    ],
+    "pantaloni": [
+     "#2c3548",
+     "#3a3a3c",
+     "#8c7a5e",
+     "#4b4438",
+     "#5b6068"
+    ]
+   },
+   "alto": 1.79,
+   "pelle": 0.018
+  },
+  "uomo09": {
+   "modello": "Male_Adult_16",
+   "sesso": "m",
+   "eta": "giovane",
+   "tinte": {
+    "pantaloni": [
+     "#2c3548",
+     "#3a3a3c",
+     "#8c7a5e",
+     "#4b4438",
+     "#5b6068"
+    ]
+   },
+   "alto": 1.8
+  },
+  "uomo10": {
+   "modello": "Business_Male_04",
+   "sesso": "m",
+   "eta": "anziano",
+   "alto": 1.73
+  },
+  "uomo11": {
+   "modello": "Business_Male_03",
+   "sesso": "m",
+   "eta": "adulto",
+   "alto": 1.8
+  },
+  "uomo12": {
+   "modello": "Male_Adult_09",
+   "sesso": "m",
+   "eta": "giovane",
+   "tinte": {
+    "pantaloni": [
+     "#2c3548",
+     "#3a3a3c",
+     "#8c7a5e",
+     "#4b4438",
+     "#5b6068"
+    ]
+   },
+   "alto": 1.75
+  },
+  "donna01": {
+   "modello": "Business_Female_02",
+   "sesso": "f",
+   "eta": "anziano",
+   "alto": 1.6
+  },
+  "donna02": {
+   "modello": "Female_Adult_12",
+   "sesso": "f",
+   "eta": "giovane",
+   "alto": 1.64
+  },
+  "donna03": {
+   "modello": "Female_Adult_07",
+   "sesso": "f",
+   "eta": "adulto",
+   "tinte": {
+    "pantaloni": [
+     "#33476b",
+     "#22242a",
+     "#6f86a6",
+     "#8f8878",
+     "#c9c2b0"
+    ]
+   },
+   "alto": 1.66
+  },
+  "donna04": {
+   "modello": "Female_Adult_09",
+   "sesso": "f",
+   "eta": "anziano",
+   "tinte": {
+    "capelli": [
+     "#9a958e",
+     "#c9c5be",
+     "#6f6a64",
+     "#b8b2a8"
+    ]
+   },
+   "alto": 1.61
+  },
+  "donna05": {
+   "modello": "Female_Adult_13",
+   "sesso": "f",
+   "eta": "adulto",
+   "tinte": {
+    "pantaloni": [
+     "#33476b",
+     "#22242a",
+     "#6f86a6",
+     "#8f8878",
+     "#c9c2b0"
+    ]
+   },
+   "alto": 1.68
+  },
+  "donna06": {
+   "modello": "Female_Adult_17",
+   "sesso": "f",
+   "eta": "adulto",
+   "tinte": {
+    "maglia": [
+     "#c8553d",
+     "#e7d9c0",
+     "#3f5f7a",
+     "#7f3f58",
+     "#e6b84c",
+     "#f1efe9",
+     "#2d2d33",
+     "#6f8f7a"
+    ],
+    "pantaloni": [
+     "#33476b",
+     "#22242a",
+     "#6f86a6",
+     "#8f8878",
+     "#c9c2b0"
+    ]
+   },
+   "alto": 1.67
+  },
+  "donna07": {
+   "modello": "Female_Adult_01",
+   "sesso": "f",
+   "eta": "giovane",
+   "tinte": {
+    "maglia": [
+     "#c8553d",
+     "#e7d9c0",
+     "#3f5f7a",
+     "#7f3f58",
+     "#e6b84c",
+     "#f1efe9",
+     "#2d2d33",
+     "#6f8f7a"
+    ],
+    "pantaloni": [
+     "#33476b",
+     "#22242a",
+     "#6f86a6",
+     "#8f8878",
+     "#c9c2b0"
+    ]
+   },
+   "alto": 1.68
+  },
+  "donna08": {
+   "modello": "Female_Adult_11",
+   "sesso": "f",
+   "eta": "adulto",
+   "alto": 1.65
+  },
+  "donna09": {
+   "modello": "Female_Adult_04",
+   "sesso": "f",
+   "eta": "giovane",
+   "alto": 1.67
+  },
+  "donna10": {
+   "modello": "Female_Adult_03",
+   "sesso": "f",
+   "eta": "giovane",
+   "tinte": {
+    "maglia": [
+     "#c8553d",
+     "#e7d9c0",
+     "#3f5f7a",
+     "#7f3f58",
+     "#e6b84c",
+     "#f1efe9",
+     "#2d2d33",
+     "#6f8f7a"
+    ],
+    "pantaloni": [
+     "#33476b",
+     "#22242a",
+     "#6f86a6",
+     "#8f8878",
+     "#c9c2b0"
+    ]
+   },
+   "alto": 1.64
+  },
+  "donna11": {
+   "modello": "Business_Female_03",
+   "sesso": "f",
+   "eta": "adulto",
+   "alto": 1.63
+  },
+  "donna12": {
+   "modello": "Female_Party_02",
+   "sesso": "f",
+   "eta": "giovane",
+   "alto": 1.68
+  },
+  "eroe-u1": {
+   "modello": "Male_Adult_08",
+   "sesso": "m",
+   "eta": "giovane",
+   "tinte": {
+    "maglia": [
+     "#8c2f2b",
+     "#2f3b52",
+     "#e4e0d6",
+     "#3f4f3f",
+     "#2a2a2c",
+     "#8fa9c7",
+     "#b98a4a"
+    ],
+    "pantaloni": [
+     "#2c3548",
+     "#3a3a3c",
+     "#8c7a5e",
+     "#4b4438",
+     "#5b6068"
+    ],
+    "capelli": [
+     "#3a271c",
+     "#241a15",
+     "#4d3424",
+     "#5a4030",
+     "#1b1512"
+    ]
+   },
+   "alto": 1.79,
+   "ossa": "piene"
+  },
+  "eroe-u2": {
+   "modello": "Male_Adult_20",
+   "sesso": "m",
+   "eta": "giovane",
+   "tinte": {
+    "maglia": [
+     "#8c2f2b",
+     "#2f3b52",
+     "#e4e0d6",
+     "#3f4f3f",
+     "#2a2a2c",
+     "#8fa9c7",
+     "#b98a4a"
+    ],
+    "pantaloni": [
+     "#2c3548",
+     "#3a3a3c",
+     "#8c7a5e",
+     "#4b4438",
+     "#5b6068"
+    ],
+    "capelli": [
+     "#3a271c",
+     "#241a15",
+     "#4d3424",
+     "#5a4030",
+     "#1b1512"
+    ]
+   },
+   "alto": 1.78,
+   "ossa": "piene"
+  },
+  "eroe-u3": {
+   "modello": "Male_Adult_06",
+   "sesso": "m",
+   "eta": "giovane",
+   "tinte": {
+    "maglia": [
+     "#8c2f2b",
+     "#2f3b52",
+     "#e4e0d6",
+     "#3f4f3f",
+     "#2a2a2c",
+     "#8fa9c7",
+     "#b98a4a"
+    ],
+    "pantaloni": [
+     "#2c3548",
+     "#3a3a3c",
+     "#8c7a5e",
+     "#4b4438",
+     "#5b6068"
+    ],
+    "capelli": [
+     "#3a271c",
+     "#241a15",
+     "#4d3424",
+     "#5a4030",
+     "#1b1512"
+    ]
+   },
+   "alto": 1.8,
+   "ossa": "piene"
+  },
+  "eroe-u4": {
+   "modello": "Business_Male_06",
+   "sesso": "m",
+   "eta": "giovane",
+   "tinte": {
+    "maglia": [
+     "#8c2f2b",
+     "#2f3b52",
+     "#e4e0d6",
+     "#3f4f3f",
+     "#2a2a2c",
+     "#8fa9c7",
+     "#b98a4a"
+    ],
+    "pantaloni": [
+     "#2c3548",
+     "#3a3a3c",
+     "#8c7a5e",
+     "#4b4438",
+     "#5b6068"
+    ],
+    "capelli": [
+     "#3a271c",
+     "#241a15",
+     "#4d3424",
+     "#5a4030",
+     "#1b1512"
+    ]
+   },
+   "alto": 1.79,
+   "ossa": "piene"
+  },
+  "eroe-d1": {
+   "modello": "Female_Adult_08",
+   "sesso": "f",
+   "eta": "giovane",
+   "tinte": {
+    "maglia": [
+     "#c8553d",
+     "#e7d9c0",
+     "#3f5f7a",
+     "#7f3f58",
+     "#e6b84c",
+     "#f1efe9",
+     "#2d2d33",
+     "#6f8f7a"
+    ],
+    "pantaloni": [
+     "#33476b",
+     "#22242a",
+     "#6f86a6",
+     "#8f8878",
+     "#c9c2b0"
+    ],
+    "capelli": [
+     "#3a271c",
+     "#241a15",
+     "#4d3424",
+     "#5a4030",
+     "#1b1512"
+    ]
+   },
+   "alto": 1.68,
+   "ossa": "piene"
+  },
+  "eroe-d2": {
+   "modello": "Female_Adult_14",
+   "sesso": "f",
+   "eta": "giovane",
+   "tinte": {
+    "maglia": [
+     "#c8553d",
+     "#e7d9c0",
+     "#3f5f7a",
+     "#7f3f58",
+     "#e6b84c",
+     "#f1efe9",
+     "#2d2d33",
+     "#6f8f7a"
+    ],
+    "pantaloni": [
+     "#33476b",
+     "#22242a",
+     "#6f86a6",
+     "#8f8878",
+     "#c9c2b0"
+    ],
+    "capelli": [
+     "#3a271c",
+     "#241a15",
+     "#4d3424",
+     "#5a4030",
+     "#1b1512"
+    ]
+   },
+   "alto": 1.67,
+   "ossa": "piene"
+  },
+  "eroe-d3": {
+   "modello": "Female_Adult_05",
+   "sesso": "f",
+   "eta": "giovane",
+   "tinte": {
+    "maglia": [
+     "#c8553d",
+     "#e7d9c0",
+     "#3f5f7a",
+     "#7f3f58",
+     "#e6b84c",
+     "#f1efe9",
+     "#2d2d33",
+     "#6f8f7a"
+    ],
+    "pantaloni": [
+     "#33476b",
+     "#22242a",
+     "#6f86a6",
+     "#8f8878",
+     "#c9c2b0"
+    ],
+    "capelli": [
+     "#3a271c",
+     "#241a15",
+     "#4d3424",
+     "#5a4030",
+     "#1b1512"
+    ]
+   },
+   "alto": 1.66,
+   "ossa": "piene"
+  },
+  "eroe-d4": {
+   "modello": "Female_Adult_15",
+   "sesso": "f",
+   "eta": "giovane",
+   "tinte": {
+    "maglia": [
+     "#c8553d",
+     "#e7d9c0",
+     "#3f5f7a",
+     "#7f3f58",
+     "#e6b84c",
+     "#f1efe9",
+     "#2d2d33",
+     "#6f8f7a"
+    ],
+    "pantaloni": [
+     "#33476b",
+     "#22242a",
+     "#6f86a6",
+     "#8f8878",
+     "#c9c2b0"
+    ],
+    "capelli": [
+     "#3a271c",
+     "#241a15",
+     "#4d3424",
+     "#5a4030",
+     "#1b1512"
+    ]
+   },
+   "alto": 1.69,
+   "ossa": "piene"
+  },
+  "ruolo-barista": {
+   "modello": "Business_Male_06",
+   "sesso": "m",
+   "eta": "adulto",
+   "alto": 1.77,
+   "ruolo": "barista",
+   "ossa": "piene"
+  },
+  "ruolo-benzinaio": {
+   "modello": "Wood_Male_01",
+   "sesso": "m",
+   "eta": "adulto",
+   "alto": 1.76,
+   "ruolo": "benzinaio",
+   "ossa": "piene"
+  },
+  "ruolo-carabiniere": {
+   "modello": "Police_Male_03",
+   "sesso": "m",
+   "eta": "adulto",
+   "ruolo": "carabiniere",
+   "ossa": "piene",
+   "copri": [
+    [
+     "body",
+     0.42,
+     0.75,
+     0.58,
+     0.82
+    ],
+    [
+     "body",
+     0.575,
+     0.41,
+     0.65,
+     0.46
+    ],
+    [
+     "body",
+     0.285,
+     0.47,
+     0.33,
+     0.52
+    ],
+    [
+     "body",
+     0.68,
+     0.47,
+     0.725,
+     0.52
+    ],
+    [
+     "head",
+     0.65,
+     0.045,
+     0.735,
+     0.09
+    ],
+    [
+     "head",
+     0.53,
+     0.02,
+     0.6,
+     0.09
+    ],
+    [
+     "head",
+     0.8,
+     0.02,
+     0.862,
+     0.09
+    ],
+    [
+     "body",
+     0.0,
+     0.183,
+     0.245,
+     0.225,
+     [
+      0.045,
+      0.045,
+      0.055
+     ]
+    ],
+    [
+     "body",
+     0.755,
+     0.183,
+     1,
+     0.225,
+     [
+      0.045,
+      0.045,
+      0.055
+     ]
+    ]
+   ],
+   "strisce": [
+    [
+     "body",
+     0.12,
+     0.565,
+     0.18,
+     1,
+     [
+      0.62,
+      0.05,
+      0.06
+     ]
+    ],
+    [
+     "body",
+     0.81,
+     0.565,
+     0.87,
+     1,
+     [
+      0.62,
+      0.05,
+      0.06
+     ]
+    ]
+   ],
+   "scritte": [
+    [
+     "body",
+     0.497,
+     0.785,
+     0.0185,
+     "CARABINIERI",
+     180
+    ],
+    [
+     "body",
+     0.613,
+     0.435,
+     0.0095,
+     "CARABINIERI",
+     -5
+    ]
+   ]
+  },
+  "ruolo-carabiniera": {
+   "modello": "Security_Female_01",
+   "sesso": "f",
+   "eta": "adulto",
+   "ruolo": "carabiniera",
+   "ossa": "piene",
+   "copri": [
+    [
+     "body",
+     0.41,
+     0.72,
+     0.59,
+     0.775
+    ],
+    [
+     "body",
+     0.37,
+     0.495,
+     0.435,
+     0.54
+    ],
+    [
+     "hat",
+     0.52,
+     0.165,
+     0.68,
+     0.245
+    ]
+   ],
+   "strisce": [],
+   "scritte": [
+    [
+     "body",
+     0.5,
+     0.748,
+     0.0185,
+     "CARABINIERI",
+     180
+    ],
+    [
+     "body",
+     0.405,
+     0.517,
+     0.0085,
+     "CARABINIERI",
+     8
+    ],
+    [
+     "hat",
+     0.6,
+     0.205,
+     0.02,
+     "CARABINIERI",
+     0
+    ]
+   ]
+  },
+  "ruolo-chef": {
+   "modello": "Medical_Male_01",
+   "sesso": "m",
+   "eta": "adulto",
+   "alto": 1.78,
+   "ruolo": "chef",
+   "ossa": "piene",
+   "via": [
+    [
+     "body",
+     0.42,
+     0.03,
+     0.65,
+     0.118
+    ]
+   ]
+  },
+  "ruolo-forestale": {
+   "modello": "Security_Male_01",
+   "sesso": "m",
+   "eta": "adulto",
+   "ruolo": "forestale",
+   "ossa": "piene",
+   "copri": [
+    [
+     "body",
+     0.115,
+     0.44,
+     0.195,
+     0.515
+    ],
+    [
+     "body",
+     0.82,
+     0.44,
+     0.9,
+     0.515
+    ],
+    [
+     "body",
+     0.53,
+     0.525,
+     0.59,
+     0.555
+    ]
+   ],
+   "tinte": {
+    "maglia": [
+     "#4c5636"
+    ],
+    "pantaloni": [
+     "#39402f"
+    ]
+   }
+  },
+  "ruolo-molon": {
+   "modello": "Male_Adult_16",
+   "sesso": "m",
+   "eta": "giovane",
+   "alto": 1.78,
+   "ruolo": "molon",
+   "ossa": "piene"
+  },
+  "ruolo-nonna": {
+   "modello": "Female_Adult_02",
+   "sesso": "f",
+   "eta": "anziano",
+   "tinte": {
+    "capelli": [
+     "#9a958e",
+     "#c9c5be",
+     "#6f6a64",
+     "#b8b2a8"
+    ]
+   },
+   "alto": 1.56,
+   "ruolo": "nonna",
+   "ossa": "piene"
+  },
+  "ruolo-orafo": {
+   "modello": "Male_Adult_07",
+   "sesso": "m",
+   "eta": "adulto",
+   "alto": 1.78,
+   "ruolo": "orafo",
+   "ossa": "piene"
+  },
+  "ruolo-ottica": {
+   "modello": "Business_Female_04",
+   "sesso": "f",
+   "eta": "adulto",
+   "alto": 1.7,
+   "ruolo": "ottica",
+   "ossa": "piene"
+  },
+  "ruolo-padellista": {
+   "modello": "Sports_Male_04",
+   "sesso": "m",
+   "eta": "giovane",
+   "alto": 1.8,
+   "ruolo": "padellista",
+   "ossa": "piene",
+   "tinte": {
+    "maglia": [
+     "#2d6fb0",
+     "#c23b5a",
+     "#e4e0d6"
+    ]
+   }
+  },
+  "ruolo-padellista_donna": {
+   "modello": "Sports_Female_02",
+   "sesso": "f",
+   "eta": "giovane",
+   "alto": 1.7,
+   "ruolo": "padellista",
+   "ossa": "piene",
+   "tinte": {
+    "maglia": [
+     "#2d6fb0",
+     "#c23b5a",
+     "#e4e0d6"
+    ]
+   }
+  },
+  "ruolo-pompiere": {
+   "modello": "Fire_Male_01",
+   "sesso": "m",
+   "eta": "adulto",
+   "ruolo": "pompiere",
+   "ossa": "piene"
+  },
+  "ruolo-ricambista": {
+   "modello": "Construction_Male_04",
+   "sesso": "m",
+   "eta": "adulto",
+   "alto": 1.78,
+   "ruolo": "ricambista",
+   "ossa": "piene",
+   "togli": [
+    "helmet",
+    "tools"
+   ]
+  },
+  "bimbo01": {
+   "modello": "Male_Child_01",
+   "sesso": "m",
+   "eta": "bambino",
+   "alto": 1.38
+  },
+  "bimbo02": {
+   "modello": "Male_Child_02",
+   "sesso": "m",
+   "eta": "bambino",
+   "alto": 1.34
+  },
+  "bimba01": {
+   "modello": "Female_Child_01",
+   "sesso": "f",
+   "eta": "bambino",
+   "alto": 1.36
+  },
+  "operaio": {
+   "modello": "Construction_Male_02",
+   "sesso": "m",
+   "eta": "adulto"
+  },
+  "dottore": {
+   "modello": "Medical_Male_03",
+   "sesso": "m",
+   "eta": "adulto",
+   "alto": 1.76
+  }
+ }
+}

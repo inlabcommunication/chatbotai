@@ -20,7 +20,7 @@ writeFileSync(SITO + '/gioco.js', js); writeFileSync(SITO + '/index.html', base.
 writeFileSync(SITO + '/versione.json', JSON.stringify({ v: versione })); writeFileSync(SITO + '/app.webmanifest', JSON.stringify({ name: NOME, short_name: 'Palagianello', lang: 'it', start_url: './', scope: './', display: 'standalone', background_color: '#0b0d10', theme_color: '#0b0d10', icons: [192, 512].map(n => ({ src: `risorse/interfaccia/icona-${n}.png`, sizes: `${n}x${n}`, type: 'image/png', purpose: 'any' })) }));
 let peso = 0; for (const f of res) { const d = `${SITO}/risorse/${f}`; mkdirSync(dirname(d), { recursive: true }); copyFileSync('risorse/' + f, d); peso += statSync(d).size; }
 // i ringraziamenti alle opere altrui viaggiano sempre col gioco
-const cred = readdirSync('crediti').filter(f => f.endsWith('.json')); mkdirSync(SITO + '/crediti', { recursive: true }); for (const f of cred) copyFileSync('crediti/' + f, `${SITO}/crediti/${f}`);
+const cred = readdirSync('crediti').filter(f => f.endsWith('.json')); mkdirSync(SITO + '/crediti', { recursive: true }); for (const f of [...cred, 'rocketbox-licenza-MIT.txt']) copyFileSync('crediti/' + f, `${SITO}/crediti/${f}`);
 console.log(`${SITO}: ${res.length + cred.length + 4} file, codice ${KB(js.length)}, risorse ${MB(peso)}`);
 const grossi = res.map(f => [statSync('risorse/' + f).size, f]).sort((x, y) => y[0] - x[0]); if (!veloce) console.log('i piu pesanti: ' + grossi.slice(0, 6).map(([n, f]) => `${f} ${MB(n)}`).join(', '));
 if (unico) {
