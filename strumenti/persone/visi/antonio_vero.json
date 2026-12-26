@@ -1,0 +1,284 @@
+{
+ "dati": "/opt/lavoro/persone/lav/dati_m11.npz",
+ "trama": "/home/user/microsoft/microsoft-rocketbox/Assets/Avatars/Adults/Male_Adult_11/Textures/m001_head_color.tga",
+ "uscita": "/opt/lavoro/persone/visi/antonio/ant",
+ "foto": [
+  {
+   "punti": "/opt/lavoro/persone/visi/antonio/ant_g.json",
+   "trama": "/opt/lavoro/persone/visi/antonio/ant_g.png",
+   "occhiali": "/opt/lavoro/persone/visi/antonio/occ.png",
+   "lenti": "/opt/lavoro/persone/visi/antonio/lenti.png",
+   "lenti_chiare": 0.1,
+   "peso": 1,
+   "ovale": 0.9,
+   "dist": 0.9
+  },
+  {
+   "punti": "/opt/lavoro/persone/visi/antonio/ant_a.json",
+   "peso": 0.5,
+   "bocca": 0.05,
+   "ovale": 0.3
+  },
+  {
+   "punti": "/opt/lavoro/persone/visi/antonio/ant_b.json",
+   "peso": 0.5,
+   "bocca": 0.05,
+   "ovale": 0.3
+  }
+ ],
+ "opzioni": {
+  "peso_vicini": 1.6,
+  "barba_mm": 9,
+  "capelli_mm": 10,
+  "largo": 1.04,
+  "orecchio": {
+   "uv": [
+    0.2,
+    0.57,
+    0.28,
+    0.71
+   ],
+   "mm": [
+    5,
+    4,
+    -8
+   ],
+   "scala": 1.12
+  },
+  "iride": {
+   "dove": [
+    0.263,
+    0.932,
+    0.019
+   ],
+   "colore": [
+    0.42,
+    0.27,
+    0.17
+   ]
+  },
+  "pelle": [
+   0.755,
+   0.545,
+   0.425
+  ],
+  "sfumatura": [
+   0.004,
+   0.075,
+   -0.085,
+   0.01,
+   0.7
+  ]
+ },
+ "corpo": {
+  "trama": "/home/user/microsoft/microsoft-rocketbox/Assets/Avatars/Adults/Male_Adult_11/Textures/m001_body_color.tga",
+  "pelle_zone": [
+   [
+    0,
+    0,
+    0.31,
+    0.42
+   ],
+   [
+    0.69,
+    0,
+    1,
+    0.42
+   ]
+  ],
+  "stoffe": [
+   {
+    "zone": [
+     [
+      0.325,
+      0,
+      0.675,
+      1
+     ],
+     [
+      0,
+      0.38,
+      0.31,
+      0.5635
+     ],
+     [
+      0.69,
+      0.38,
+      1,
+      0.5635
+     ]
+    ],
+    "colore": [
+     0.135,
+     0.135,
+     0.145
+    ]
+   },
+   {
+    "zone": [
+     [
+      0.2,
+      0,
+      0.35,
+      0.27
+     ],
+     [
+      0.65,
+      0,
+      0.8,
+      0.27
+     ]
+    ],
+    "colore": [
+     0.13,
+     0.13,
+     0.135
+    ],
+    "togli_pelle": 1
+   },
+   {
+    "zone": [
+     [
+      0,
+      0.5635,
+      0.31,
+      1
+     ],
+     [
+      0.69,
+      0.5635,
+      1,
+      1
+     ]
+    ],
+    "colore": [
+     0.21,
+     0.27,
+     0.38
+    ],
+    "contrasto": 0.8
+   }
+  ],
+  "tatuaggi": [
+   {
+    "immagine": "/opt/lavoro/persone/visi/antonio/antonio-mixo.png",
+    "ritaglio": [
+     745,
+     672,
+     850,
+     855
+    ],
+    "uv": [
+     0.775,
+     0.168,
+     0.88,
+     0.312
+    ],
+    "forza": 1.0,
+    "bordi": [
+     [
+      672,
+      760,
+      846
+     ],
+     [
+      765,
+      748,
+      836
+     ],
+     [
+      855,
+      743,
+      808
+     ]
+    ]
+   },
+   {
+    "immagine": "/opt/lavoro/persone/visi/antonio/antonio-mixo.png",
+    "ritaglio": [
+     300,
+     690,
+     398,
+     850
+    ],
+    "uv": [
+     0.13,
+     0.175,
+     0.225,
+     0.305
+    ],
+    "forza": 1.0,
+    "bordi": [
+     [
+      690,
+      324,
+      397
+     ],
+     [
+      752,
+      311,
+      397
+     ],
+     [
+      790,
+      307,
+      390
+     ],
+     [
+      850,
+      303,
+      362
+     ]
+    ]
+   }
+  ],
+  "fasce": [
+   {
+    "uv": [
+     0.745,
+     0.146,
+     0.945,
+     0.158
+    ],
+    "colore": [
+     0.6,
+     0.6,
+     0.6
+    ],
+    "quadrante": [
+     0.868,
+     0.152,
+     0.016,
+     0.013
+    ]
+   },
+   {
+    "uv": [
+     0.055,
+     0.146,
+     0.25,
+     0.154
+    ],
+    "colore": [
+     0.1,
+     0.09,
+     0.085
+    ],
+    "perline": 1
+   },
+   {
+    "uv": [
+     0.055,
+     0.157,
+     0.25,
+     0.163
+    ],
+    "colore": [
+     0.62,
+     0.6,
+     0.56
+    ]
+   }
+  ]
+ }
+}

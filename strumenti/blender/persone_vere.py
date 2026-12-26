@@ -8,7 +8,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.fbx(filep
 arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE'); pezzi = [o for o in bpy.data.objects if o.type == 'MESH']
 for o in pezzi:
     if o.data.shape_keys: bpy.context.view_layer.objects.active = o; o.active_shape_key_index = 0; o.shape_key_clear()
-o = max(pezzi, key=lambda x: len(x.data.polygons)); me = o.data
+o = max(pezzi, key=lambda x: len(x.data.polygons)); me = o.data; VR = C.get('vero'); VR and (sys.path.insert(0, QUI), __import__('persona_del_paese').forma(o, VR)) # persone del paese: viso e corporatura
 # ---------- una trama sola: corpo a sinistra, testa a destra in alto, capelli e ciglia (trasparenti) sotto la testa
 def leggi(p, a=False):
     i = bpy.data.images.load(p); i.colorspace_settings.name = 'Non-Color'; w, h = i.size; v = np.empty(w * h * 4, 'f4'); i.pixels.foreach_get(v); return v.reshape(h, w, 4)
@@ -29,18 +29,22 @@ import re
 pre = o.data.materials[0].name.split('_')[0] + '_' # in qualche cartella ci sono le trame di due persone
 nomi_ = {re.sub(r'(_a)?\.tga$', '', os.path.basename(f).split('_', 1)[1]): f for f in glob.glob(f'{D}/Textures/{pre}*.tga')}; trova = lambda k: [nomi_[k]] if k in nomi_ else []
 T = {k: trova(k) for k in ('body_color', 'body_normal', 'body_specular', 'head_color', 'head_normal', 'head_specular', 'opacity_color')}
+if VR: T.update({k + '_color': [VR[k]] for k in ('head', 'body') if VR.get(k)})
 L = lato; celle = {'body': (0, 0, L, L), 'head': (L, 0, L, L)}; W, H = 2 * L, L # in pixel dal basso
 op = leggi(T['opacity_color'][0]) if T['opacity_color'] else None
 if op is not None: celle['opacity'] = (W, 0, L // 2 if op.shape[1] < op.shape[0] else L, L); W += celle['opacity'][2]
 altre = sorted(k[:-6] for k in nomi_ if k.endswith('_color') and k[:-6] not in ('body', 'head', 'opacity'))
 for i, k in enumerate(altre): celle[k] = (W + (i // 2) * (L // 2), (i % 2) * (L // 2), L // 2, L // 2)
-W += (len(altre) + 1) // 2 * (L // 2); T.update({f'{k}_{t}': trova(f'{k}_{t}') or (trova(k.replace('_opacity', '') + '_' + t) if t != 'color' else []) for k in altre for t in ('color', 'normal', 'specular')})
+W += (len(altre) + 1) // 2 * (L // 2)
+if VR and (VR.get('grembiule') or VR.get('occhiali')): celle['aggiunte'] = (W, 0, L // 2, L); W += L // 2
+T.update({f'{k}_{t}': trova(f'{k}_{t}') or (trova(k.replace('_opacity', '') + '_' + t) if t != 'color' else []) for k in altre for t in ('color', 'normal', 'specular')})
 col = np.ones((H, W, 4), 'f4'); nor = np.ones((H, W, 4), 'f4'); nor[..., :3] = (.5, .5, 1); spe = np.full((H, W, 1), .15, 'f4')
 for k in ['body', 'head'] + altre:
     x, y, w, h = celle[k]; q = riduci(leggi(T[k + '_color'][0]), w, h); q[..., 3] = q[..., 3] if 'opacity' in k else 1; col[y:y + h, x:x + w] = q; 
     if T[k + '_normal']: nor[y:y + h, x:x + w, :3] = riduci(leggi(T[k + '_normal'][0]), w, h)[..., :3]
     if T[k + '_specular']: spe[y:y + h, x:x + w] = riduci(leggi(T[k + '_specular'][0]), w, h)[..., :3].mean(-1, keepdims=True)
 if op is not None: x, y, w, h = celle['opacity']; col[y:y + h, x:x + w] = spandi(riduci_a(op, w, h))
+if 'aggiunte' in celle: from persona_del_paese import trama_aggiunte; x, y, w, h = celle['aggiunte']; col[y:y + h, x:x + w], spe[y:y + h, x:x + w] = trama_aggiunte(VR, w, h)
 np.savez_compressed(LAV + nome + '_vera.npz', spe=spe, celle=json.dumps(celle))
 # ritocchi: rettangoli della trama (testa o corpo, coordinate 0..1 dal basso) coperti col colore di accanto, o ridipinti
 for k, x0, y0, x1, y1, *c_ in C.get('copri', []):
@@ -122,6 +126,7 @@ if C.get('togli'):
 ops = [k for k, t in enumerate(tipo) if t == 'opacity']; att = me.attributes.new('capello', 'INT', 'FACE')
 for f in me.polygons: att.data[f.index].value = int(f.material_index in ops); f.material_index = 0
 me.materials.clear(); me.materials.append(m); bpy.context.view_layer.objects.active = o; o.name = 'lod0'
+if 'aggiunte' in celle: from persona_del_paese import aggiungi; aggiungi(o, arm, VR, celle['aggiunte'], W, H)
 o1 = o.copy(); o1.data = o.data.copy(); o1.name = 'lod1'; bpy.context.scene.collection.objects.link(o1); bpy.context.view_layer.objects.active = o1; md = o1.modifiers.new('d', 'DECIMATE'); md.ratio = C.get('lod1', 1500) / len(o1.data.polygons); o1.modifiers.move(len(o1.modifiers) - 1, 0); bpy.ops.object.modifier_apply(modifier='d')
 for x in list(bpy.data.objects):
     if x not in (o, o1, arm): bpy.data.objects.remove(x)
