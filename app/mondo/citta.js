@@ -3,7 +3,7 @@ import * as THREE from 'three'; import { unisciLontano } from './lontani.js'; im
 import { modello, copia, pacco, vettori, immagine, precarica, serve } from '../motore/caricatore.js';
 import { Diario } from '../motore/diario.js'; import { creaTerreno, LATO } from './terreno.js';
 import { creaMateriale, comuni, rifaiPile } from './materiale.js';
-import { leggiCase, progetta, vicino, lontano, monta, Tela } from './case.js'; import { MONTATE, ATTIVITA } from './attivita.js'; import { DENTRO_ATTIVITA, montaAttivita } from './locali.js'; import { SCRITTE, POSTI, NUMERI, CELLE, tinta } from './vera.js'; import { TOLTE, misura, nuove, sgombro, sciogli, bussola, ALBERI, RECINTI, CAMPI, TENDONI } from './veri/indice.js'; import { tendoni } from './tendoni.js'; import { filiMuro, filiStrada, filiPali, filiSottili } from './fili.js';
+import { leggiCase, progetta, vicino, lontano, monta, Tela } from './case.js'; import { MONTATE, ATTIVITA } from './attivita.js'; import { DENTRO_ATTIVITA, montaAttivita } from './locali.js'; import { SCRITTE, POSTI, NUMERI, CELLE, tinta } from './vera.js'; import { TOLTE, misura, nuove, sgombro, sciogli, bussola, ALBERI, RECINTI, CAMPI, TENDONI } from './veri/indice.js'; import { tendoni } from './tendoni.js'; import { creaRotonda } from './rotonda.js'; import { filiMuro, filiStrada, filiPali, filiSottili } from './fili.js';
 import { Lotti } from './lotti.js'; import { Urti } from './urti.js'; import { creaRete } from './rete.js'; import { creaPonti } from './ponti.js'; import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'; import { mappaAerea, chiomeLontane } from './campagna.js'; import { arreda } from './arreda.js'; import { S as ST } from './strati.js';
 const VICINO = 260; /* metri: i luoghi da avere prima di cominciare */
 const _M = new THREE.Matrix4(), _P = new THREE.Matrix4(), _C = new THREE.Color(), _v = new THREE.Vector3(), BIANCO = new THREE.Color(1, 1, 1);
@@ -157,5 +157,5 @@ export async function creaCitta(scena, q, avviso = () => { }) {
   /** un oggetto leggero viene urtato: sparisce dal lotto fermo (ci pensa la fisica a farlo rotolare) */
   C.stacca = o => { if (o.via) return false; o.via = true; if (o.urto) urti.togli(o.urto); LO.togli(o.i); o.i = -1; return true; };
   /** dove si nuota: {x0,z0,x1,z1,y (pelo dell'acqua), bordo (quota del bordo)} */ C.vasche = posti.flatMap(L => (L.m.vasche || []).map(v => { const a = L.W(v.r[0], v.r[1]), b = L.W(v.r[2], v.r[3]); return { x0: Math.min(a[0], b[0]), z0: Math.min(a[1], b[1]), x1: Math.max(a[0], b[0]), z1: Math.max(a[1], b[1]), y: L.y + v.y, bordo: L.y + v.bordo, luogo: L.nome }; }));
-  C.scena = arredo.scena; C.coperta = coperta; return C;
+  C.scena = arredo.scena; C.coperta = coperta; C.rotonda = creaRotonda(T, rad); return C;
 }

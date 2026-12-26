@@ -187,3 +187,10 @@ Coordinate: metri, x est, z sud, y su. `rotation.y=r` guarda verso `(sin r, cos 
 - Quattro e cinque stelle (`app/attori/fuoco.js`): i carabinieri sparano (`G.forze.fuoco.spara`) e arriva l'elicottero (`G.forze.elicotteri`, due a cinque stelle sul computer), che dopo 75 secondi va via e poi torna. Di notte ha il faro.
 - Auto per livello: in `garage.js` ogni voce del LISTINO ha il livello da cui si vende. La Toro non si compra: gira col padrone, chiusa (`v.chiusa`), e dal livello 5 si vince con la sfida `EXTRA.toro` in `capitoli.js` (`G.missioni.sfida/avviaSfida`; `stato.memoria.toro`).
 - Prova con foto di tutto questo: `node strumenti/prove/novita.mjs casa|furgone|polizia|anello|telefono|toro cartella [ora|alto]`.
+
+## Gare, sfida di Rocco e rotonda
+- `M.pista(lungo, giro)` in `app/gioco/missioni.js` da' i punti di passaggio: Via Roma, piazza, Corso Gramsci (col giro anche Via Matteotti e Via Cairoli), distributore, rettilineo. La linea la fa `linea()` in `mezzi.js`; `allarga()` la sposta dove c'e' un palo, `spazio()` tiene i rivali lontani dagli ostacoli.
+- Tappe ogni 100 m: prossima verde, le altre gialle, traguardo a scacchi. `R.gara()` in `radar.js` le disegna su radar e mappa.
+- Chi aggiusta la Stoccarda con Gianmarco: `SQUADRA` in `capitoli.js` (nomi, mestieri, battute). `v.scarico = true` = scarico sportivo, rombo piu' basso e forte (`suono.js`).
+- Stoccarda e Toro sopra i 110 km/h si incollano alla strada (`incollata` in `telaio.js`); gli altri mezzi non sono toccati. Prova: `strumenti/prove/tenuta.mjs`. La gara guidata coi tasti: `strumenti/prove/gara.mjs`.
+- La rotonda prima di Sacramento: `app/mondo/rotonda.js` (cordolo), `veri/zona-ro.js` (alberi), `veri/zona-m.js` (cartelli e frecce).

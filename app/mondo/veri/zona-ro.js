@@ -1,0 +1,6 @@
+// Zona RO, la rotonda della statale prima di Sacramento: al centro ulivi e oleandri, niente cespugli sparsi sulle isolette dove ci si confonde. Cartelli in zona-m.js, cordolo in ../rotonda.js.
+const C = [189.5, 1851], giro = (n, r, nome, g, da = 0) => Array.from({ length: n }, (_, i) => { const a = da + i / n * Math.PI * 2; return [nome, +(C[0] + Math.sin(a) * r).toFixed(1), +(C[1] + Math.cos(a) * r).toFixed(1), g + (i % 3) * .06]; });
+export default {
+  alberi: [['ulivo', C[0], C[1], 1.35], ...giro(5, 10, 'ulivo', 1, .4), ...giro(22, 21, 'oleandro', .85)],
+  via: { alberi: [Array.from({ length: 24 }, (_, i) => [C[0] + Math.sin(i / 24 * 6.283) * 62, C[1] + Math.cos(i / 24 * 6.283) * 62])] },
+};
