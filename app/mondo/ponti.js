@@ -17,6 +17,16 @@ function addolcisci(T, rete, max = .135) {
     const P = [], tocca = v.some((q, i) => Math.abs(q - h[i]) > .05); if (!tocca) continue; for (let i = 0; i <= N; i++) { rete.lungo(A, A.l * i / N, o); P.push([o.x, o.z]); } modella(T, P, s => { const f = cl(s / passo, 0, N), i = Math.min(N - 1, f | 0); return v[i] + (v[i + 1] - v[i]) * (f - i); }, A.c / 2 + 3.5, A.c / 2 + 11); n++; }
   return n;
 }
+/** strade fuori paese lisce: la carta delle quote ha un punto ogni 5 metri e qualche gradino, e a 160 all'ora ogni spigolo e' un salto. Le quote si mediano solo lungo la strada, i lati si raccordano. Vicino ai ponti non si tocca niente */
+const fuoriPaese = (x, z) => z > 290 || x > 230 && z > -260; /* a nord c'e' la gravina: li' i dislivelli sono veri */
+function liscia(T, rete, sigma = 13) {
+  const D = new Map(), o = {}, S = T.S, fine = 15, vicino = (x, z, r, f) => { for (let j = Math.max(0, Math.ceil((z - r - T.Z0) / S)); j <= Math.min(T.NZ - 1, (z + r - T.Z0) / S); j++) for (let i = Math.max(0, Math.ceil((x - r - T.X0) / S)); i <= Math.min(T.NX - 1, (x + r - T.X0) / S); i++) { const d = Math.hypot(T.X0 + i * S - x, T.Z0 + j * S - z); if (d <= r) f(j * T.NX + i, d); } };
+  for (const A of rete.archi) { if (A.ponte || A.k === 'pedonale' || A.k === 'vicolo' || A.k === 'autostrada') continue; const N = Math.ceil(A.l / 3), m = A.c / 2; for (let q = 0; q <= N; q++) { rete.lungo(A, A.l * q / N, o); if (fuoriPaese(o.x, o.z)) vicino(o.x, o.z, m + fine, (k, d) => { d = Math.max(0, d - m); if (!(D.get(k) <= d)) D.set(k, d); }); } }
+  const fermo = new Set(); for (const A of rete.archi) if (A.ponte) for (let q = 0; q <= A.l; q += 4) { rete.lungo(A, q, o); vicino(o.x, o.z, 26, k => fermo.add(k)); }
+  const R = Math.ceil(sigma * 2.2 / S), G = []; for (let b = -R; b <= R; b++) for (let a = -R; a <= R; a++) { const d2 = (a * a + b * b) * S * S; if (d2 <= (R * S) ** 2) G.push([b * T.NX + a, Math.exp(-d2 / 2 / sigma / sigma)]); }
+  const H0 = new Map(), nucleo = 5.5, nuove = []; for (const [k, d] of D) if (d <= nucleo) H0.set(k, T.H[k]); for (const [k, d] of D) { if (fermo.has(k)) continue; let q = 0, n = 0; for (const [g, w] of G) { const h = H0.get(k + g); if (h !== undefined) { q += h * w; n += w; } } if (!n) continue; const x = T.X0 + (k % T.NX) * S, z = T.Z0 + Math.floor(k / T.NX) * S, paese = fuoriPaese(x - 40, z) && fuoriPaese(x + 40, z) && fuoriPaese(x, z - 40) && fuoriPaese(x, z + 40) ? 1 : .5, w = (d <= nucleo ? 1 : 1 - liscio((d - nucleo) / (fine - nucleo))) * paese; nuove.push([k, 1.4 * Math.tanh((q / n - T.H[k]) * w / 1.4)]); }
+  let max = 0; for (const [k, d] of nuove) { T.H[k] += d; max = Math.max(max, Math.abs(d)); } return { punti: nuove.length, max: +max.toFixed(2) };
+}
 /** stradeMancanti: tratti di strada veri che la carta regionale non disegna (fuori dal suo riquadro): terreno spianato + nastro d'asfalto */
 function stradeMancanti(T, rete) {
   const L = [], o = {}, NAT = new Set(['natura', 'orto', 'prato', 'campo']); for (const A of rete.archi) { if (A.ponte || A.k === 'pedonale' || A.k === 'vicolo' || A.k === 'autostrada' || A.l < 10) continue; const N = Math.ceil(A.l / 4), P = []; for (let i = 0; i <= N; i++) { rete.lungo(A, A.l * i / N, o); P.push([o.x, o.z, NAT.has(T.tipo(o.x, o.z))]); }
@@ -33,6 +43,7 @@ export async function creaPonti(T, rete) {
   // --- sottopasso dell'autostrada A14 sulla provinciale per la Masseria
   { const A = [[13, 1130.5], [90, 1130.5]].map(([x]) => [x, 1126 + (x - 13) * .09]), via = []; const P = rete.percorso({ x: 60, z: 1060 }, { x: 88, z: 1215 }); for (const p of P) if (!via.length || Math.hypot(p[0] - via.at(-1)[0], p[1] - via.at(-1)[1]) > .5) via.push(p); const s = lunghezze(via), L = s.at(-1), ya = T.quota(...via[0]), yb = T.quota(...via.at(-1)), yp = [T.quota(8, 1123), T.quota(94, 1139)], X = [10, 92];
     modella(T, via, q => { const f = q / L; return ya + (yb - ya) * f - 1.75 * Math.sin(Math.PI * cl((f - .12) / .76, 0, 1)) ** 1.0; }, 15, 33);
+    B.lisce = liscia(T, rete);
     // due impalcati: carreggiata nord e sud, larghe 12,5 m
     for (const lato of [-1, 1]) { const P2 = X.map((x, i) => { const z = 1130.5 + (x - 51) * .0865 + lato * 7.4; return [x, z]; }); opere.push({ tipo: 'strada', p: P2, y: s => yp[0] + (yp[1] - yp[0]) * cl(s / 82, 0, 1) + .06, larga: 12.6, spess: 1.15, pile: [20, 60], strisce: 1, guard: 1, evita: via }); } }
   // --- ponte della strada sulla lama

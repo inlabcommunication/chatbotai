@@ -2,7 +2,7 @@
 import R from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 const TERRA = 1, FERMI = 2, AUTO = 4, OGGETTI = 8, PERSONE = 16, gruppo = (io, con) => (io << 16) | con;
-export const G_TERRA = gruppo(TERRA, 0xffff), G_FERMI = gruppo(FERMI, 0xffff), G_AUTO = gruppo(AUTO, TERRA | FERMI | AUTO | OGGETTI), G_OGGETTI = gruppo(OGGETTI, TERRA | FERMI | AUTO | OGGETTI);
+export const G_TERRA = gruppo(TERRA, 0xffff), G_FERMI = gruppo(FERMI, 0xffff), G_AUTO = gruppo(AUTO, TERRA | FERMI | AUTO | OGGETTI), /** auto con le ruote per terra: il suolo lo sentono le ruote */ G_AUTO_SU = gruppo(AUTO, FERMI | AUTO | OGGETTI), G_OGGETTI = gruppo(OGGETTI, TERRA | FERMI | AUTO | OGGETTI);
 const _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _e = new THREE.Euler();
 export async function creaFisica(citta) {
   await R.init(); const W = new R.World({ x: 0, y: -9.81, z: 0 }); W.timestep = 1 / 60; const coda = new R.EventQueue(true), di = new Map(), T = citta.T, terre = new Map(), F = { R, W, di, urti: [], oggetti: [], passo: 1 / 60, tempo: 0, passi: [] }; let resto = 0;
