@@ -150,6 +150,18 @@ def cappello_a_visiera(colore, banda, visiera=(.012, .012, .014)):
     V, F, U = griglia(17, 5, vis); nuovo('visiera', V, [f for f in F], U, 'head', tipo='cappello', colore=visiera, ruvido=.18)
     def cord(u, v): a = (u - .5) * 2.1; i = (a / (2 * math.pi) * N) % N; r = Rr[round(i) % N] + .004; return (math.sin(a) * r, c.y - math.cos(a) * r, cz + .004 + v * .007 + su(a))
     V, F, U = griglia(17, 2, cord); nuovo('soggolo', V, F, U, 'head', tipo='cappello', colore=(.72, .72, .74), ruvido=.35)
+def casco(colore=(.45, .012, .010), nastro=(.75, .72, .30)):
+    """elmo da vigile del fuoco: calotta, tesa, cresta e nastro rifrangente"""
+    tb = bvh(di('pelle', 'capelli')); cz = O['head'].z + (CODA['head'].z - O['head'].z) * .54; N = 40; cy = O['head'].y - .008; Rr = []
+    for i in range(N):
+        a = 2 * math.pi * i / N; d = Vector((math.sin(a), -math.cos(a), 0)); h = tb.ray_cast(Vector((0, cy, cz)) + d * .3, -d, .3); Rr.append((.3 - h[3] if h[0] else .09) + .016)
+    Rr = [(Rr[i - 2] + Rr[i - 1] + 2 * Rr[i] + Rr[(i + 1) % N] + Rr[(i + 2) % N]) / 6 for i in range(N)]; cima = max(v.co.z for q in di('pelle', 'capelli') for v in q.data.vertices) + .034 - cz
+    def giro(q, h): return lambda u: (lambda a, r: (math.sin(a) * r, cy - math.cos(a) * r, cz + h + .012 * math.cos(a) * (1 if h < .05 else .3)))(2 * math.pi * u, Rr[round(u * N) % N] * q)
+    prof = [(1.10, -.014), (1.11, -.008), (1.03, .002)] + [(1.02 * math.cos(t), .002 + (cima + .004) * math.sin(t)) for t in np.linspace(.08, math.pi / 2 - .01, 9)]
+    V, F, U = griglia(N, len(prof), lambda u, v: giro(*prof[round(v * (len(prof) - 1))])(u), True); nuovo('elmo', V, F, U, 'head', tipo='cappello', colore=colore, ruvido=.28)
+    V, F, U = griglia(N, 2, lambda u, v: giro(1.032, .012 + v * .020)(u), True); nuovo('nastro', V, F, U, 'head', tipo='cappello', colore=nastro, ruvido=.4)
+    def cresta(u, v): t = .25 + u * 2.55; x = (v - .5) * .022; k = 1 - abs(v - .5) * 2; r = Rr[0] if t < math.pi / 2 else Rr[N // 2]; return (x, cy - math.cos(t) * r * 1.02, cz + .002 + (cima + .004) * math.sin(t) + .002 + .011 * k)
+    V, F, U = griglia(16, 5, cresta); nuovo('cresta', V, F, U, 'head', tipo='cappello', colore=colore, ruvido=.3)
 def cappello_cuoco():
     tb = bvh(di('pelle', 'capelli')); cz = O['head'].z + (CODA['head'].z - O['head'].z) * .66; N = 48; cy = O['head'].y - .01; Rr = []
     for i in range(N):
@@ -480,7 +492,7 @@ def collana(largo=.047, alto=.03, giu=.085, colore=ORO, ciondolo=.0075, r=.0011)
     for u in np.linspace(-1, 1, 25): x = largo * u; z = z0 - giu * (1 - abs(u) ** 1.35); h = t.ray_cast(Vector((x, O['spine_03'].y - .4, z)), Vector((0, 1, 0)), .6); P_.append(h[0] + Vector((0, -.0022, 0)) if h[0] else Vector((x, O['spine_03'].y - .08, z)))
     filo('collana', P_, r, colore, 'spine_03', 4)
     if ciondolo: c = P_[12] + Vector((0, -.003, -ciondolo)); V = [c + Vector((0, -.0015, 0))] + [c + Vector((math.cos(q) * ciondolo, 0, math.sin(q) * ciondolo)) for q in np.linspace(0, 2 * math.pi, 13)[:-1]]; nuovo('ciondolo', V, [[0, 1 + i, 1 + (i + 1) % 12] for i in range(12)], None, 'spine_03', colore=colore, ruvido=.3, pieghe=0)
-AZIONI = dict(frangia=frangia, cerchi=cerchi, collana=collana, toppa=toppa, stampa=stampa, bottoni_veri=bottoni_veri, coreana=coreana, chioma=chioma, panto=panto, orecchino=orecchino, goccia=goccia, anello=anello, bracciale=bracciale, cintura=cintura, cappello_a_visiera=cappello_a_visiera, cappello_cuoco=cappello_cuoco, grembiule=grembiule, tasconi=tasconi, orologio=orologio, bandoliera=bandoliera)
+AZIONI = dict(frangia=frangia, cerchi=cerchi, collana=collana, toppa=toppa, stampa=stampa, bottoni_veri=bottoni_veri, coreana=coreana, chioma=chioma, panto=panto, orecchino=orecchino, goccia=goccia, anello=anello, bracciale=bracciale, cintura=cintura, cappello_a_visiera=cappello_a_visiera, cappello_cuoco=cappello_cuoco, casco=casco, grembiule=grembiule, tasconi=tasconi, orologio=orologio, bandoliera=bandoliera)
 QUOTE = {'vita': O['spine_01'].z + .035, 'fianchi': O['pelvis'].z + .06, 'petto': O['spine_03'].z - .06, 'petto_alto': O['spine_03'].z + .035, 'cavallo': O['pelvis'].z - .02, 'sterno': O['spine_03'].z + .085, 'taschino': O['spine_03'].z - .008, 'sterno_giu': O['spine_03'].z + .062, 'ginocchio': O['calf_l'].z - .06}
 for az in C.get('extra', []):
     k = {x: (QUOTE.get(y, y) if isinstance(y, str) and x in ('z', 'alto', 'basso') else y) for x, y in az.items() if x != 'fai'}; n_ = len(parti); AZIONI[az['fai']](**k)

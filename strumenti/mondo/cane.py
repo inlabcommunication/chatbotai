@@ -47,8 +47,9 @@ def campo(P):
         if D is None: D=d; continue
         k=f[5]; h=np.clip(.5+.5*(D-d)/k,0,1); D=D*(1-h)+d*h-k*h*(1-h)
     return D
+LIM=[(-.15,-.012,-.58),(.15,.74,.62)]
 def rete(h):
-    lo=V(-.15,-.012,-.58); hi=V(.15,.74,.62); n=np.ceil((hi-lo)/h).astype(int)+1
+    lo=V(*LIM[0]); hi=V(*LIM[1]); n=np.ceil((hi-lo)/h).astype(int)+1
     ax=[lo[i]+np.arange(n[i])*h for i in range(3)]; G=np.stack(np.meshgrid(*ax,indexing='ij'),-1).reshape(-1,3)
     D=np.concatenate([campo(G[i:i+200000]) for i in range(0,len(G),200000)]).reshape(n)
     # reti di superficie (surface nets): un punto per cella attraversata
@@ -83,11 +84,13 @@ def tinta(P,N):
     # x = quanto e' chiaro sotto (0 dorso, 1 ventre), y = maschera scura del muso e delle zampe, z = 1 tartufo
     ch=np.clip(.5-N[:,1]*.55-(P[:,1]-.40)*2.2,0,1)*(P[:,1]>.0); muso=np.clip((P[:,2]-.50)/.06,0,1)*(P[:,1]>.55); z=(np.linalg.norm((P-V(0,.6205,.581))/V(1.25,1,1),axis=1)<.0145)*1.; piedi=np.clip((.10-P[:,1])/.07,0,1); return np.stack([ch,np.maximum(muso,0),z,piedi],1)
 # l'occhio sta sulla pelle: si cerca lungo una retta che esce dal centro della testa
-d=V(.62,.17,.70); d/=np.linalg.norm(d); t=np.linspace(0,.12,2401); c=V(0,.648,.437)+t[:,None]*d; occhio=c[np.argmax(campo(c)>0)]-d*.0052; print('occhio',occhio.round(4))
-fuori={'occhio':[round(float(v),4) for v in occhio],'ossa':[[n,-1 if p is None else IX[p],list(c)] for n,p,c in OSSA],'livelli':[]}
-for h in (.0128,.025):
-    P,T=rete(h); N=norm(P)
-    for _ in range(2): P-=N*campo(P)[:,None]; N=norm(P)
-    o,w=pelle(P); c=tinta(P,N); b=lambda a,t: base64.b64encode(np.asarray(a).astype(t).tobytes()).decode()
-    fuori['livelli'].append({'n':len(P),'p':b(np.round(P*10000),'<i2'),'v':b(np.round(N*127),'i1'),'o':b(o,'u1'),'w':b(np.round(w*255),'u1'),'c':b(np.round(c*255),'u1'),'i':b(T,'<u2')}); print('punti',len(P),'triangoli',len(T),'limiti',P.min(0).round(3),P.max(0).round(3))
-q=os.path.join(os.path.dirname(os.path.abspath(sys.argv[0])),'../../risorse/animali'); os.makedirs(q,exist_ok=True); json.dump(fuori,open(q+'/cane.json','w'),separators=(',',':')); print(os.path.getsize(q+'/cane.json')//1024,'KB')
+def scrive(nome,centro,verso,colora,passi=(.0128,.025)):
+    d=V(*verso); d/=np.linalg.norm(d); t=np.linspace(0,.16,2401); c=V(*centro)+t[:,None]*d; occhio=c[np.argmax(campo(c)>0)]-d*.0052; print('occhio',occhio.round(4))
+    fuori={'occhio':[round(float(v),4) for v in occhio],'ossa':[[n,-1 if p is None else IX[p],list(c)] for n,p,c in OSSA],'livelli':[]}
+    for h in passi:
+        P,T=rete(h); N=norm(P)
+        for _ in range(2): P-=N*campo(P)[:,None]; N=norm(P)
+        o,w=pelle(P); c=colora(P,N); b=lambda a,t: base64.b64encode(np.asarray(a).astype(t).tobytes()).decode()
+        fuori['livelli'].append({'n':len(P),'p':b(np.round(P*10000),'<i2'),'v':b(np.round(N*127),'i1'),'o':b(o,'u1'),'w':b(np.round(w*255),'u1'),'c':b(np.round(c*255),'u1'),'i':b(T,'<u2')}); print('punti',len(P),'triangoli',len(T),'limiti',P.min(0).round(3),P.max(0).round(3))
+    q=os.path.join(os.path.dirname(os.path.abspath(sys.argv[0])),'../../risorse/animali'); os.makedirs(q,exist_ok=True); json.dump(fuori,open(q+'/'+nome+'.json','w'),separators=(',',':')); print(os.path.getsize(q+'/'+nome+'.json')//1024,'KB')
+if __name__=='__main__': scrive('cane',(0,.648,.437),(.62,.17,.70),tinta)

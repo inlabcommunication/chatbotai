@@ -134,7 +134,7 @@ export class Regia {
   // ---------- attivita, con riserva
   /** un'attivita vera del paese; se il modulo non c'e', una prova di mano (colpi) */
   async attivita(id, o = {}) {
-    this.obiettivo(o.testo || 'Fai la tua parte'); this.critico++; try { for (let g = 0; ; g++) { let r = null; if (!this.prova && G_ha(this.G, id)) { try { r = await this.G.attivita.avvia(id, { missione: true, dati: o.dati }); } catch (e) { console.warn('attivita', id, e.message); } await this.fuori(); } if (!r) r = { riuscita: await this.colpi(o.colpi || 3, o.nome) }; if (r.riuscita !== false) { if (o.abilita) this.G.vita?.esercita?.(o.abilita, 6); return r; } const s = await this.scegli('Non è venuta bene. Riproviamo?', ['Riprova', ...(g > 0 ? ['Va bene così'] : [])]); if (s === 1) return r; } } finally { this.critico--; } }
+    this.obiettivo(o.testo || 'Fai la tua parte'); this.critico++; try { for (let g = 0; ; g++) { let r = null; if (!this.prova && G_ha(this.G, id)) { try { r = await this.G.attivita.avvia(id, { missione: true, dati: o.dati }); } catch (e) { console.warn('attivita', id, e.message); } await this.fuori(); } if (!r) r = { riuscita: await this.colpi(o.colpi || 3, o.nome) }; if (r.riuscita !== false || o.una) { /* una: basta averci giocato, non serve vincere */ if (o.abilita) this.G.vita?.esercita?.(o.abilita, 6); return r; } const s = await this.scegli('Non è venuta bene. Riproviamo?', ['Riprova', ...(g > 0 ? ['Va bene così'] : [])]); if (s === 1) return r; } } finally { this.critico--; } }
   /** se si e' rimasti dentro un locale, si esce in strada */
   async fuori() { if (this.G.interni?.dentro) try { await this.G.interni.esci?.(); } catch { } this.viva(); }
   /** ferma il segno quando la barra e' verde */

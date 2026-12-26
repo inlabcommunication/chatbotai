@@ -245,6 +245,8 @@ for k, p in enumerate(P):
             z = X[:, 2]; hip, kn, an = O['thigh_l'], O['calf_l'], O['foot_l']; cy = np.interp(z, [an[2], kn[2], hip[2]], [an[1], kn[1], hip[1]]); cx = np.interp(z, [an[2], kn[2], hip[2]], [an[0], kn[0], hip[0]]); s = (np.abs(X[:, 1] - cy) < d['largo'] / 2) & (np.abs(X[:, 0]) > cx) & (np.abs(X[:, 0]) < cx + .15) & (z < hip[2] + .12) & (alto[q] == 0)
         elif d['fai'] == 'girocollo': s = (np.abs(X[:, 0]) < .19) & (X[:, 2] < O['neck_01'][2] + d.get('su', .02) + (X[:, 1] - O['neck_01'][1]) * .55)
         elif d['fai'] == 'fascia': s = (X[:, 2] > d['z0']) & (X[:, 2] < d['z1'])
+        elif d['fai'] == 'attorno':  # banda che gira attorno a un pezzo del corpo: osso di partenza e d'arrivo, da..a lungo l'osso, entro 'largo' dal suo asse
+            A_ = np.array(O[d['osso'][0]]); B_ = np.array(O[d['osso'][1]]); D_ = B_ - A_; t_ = ((X - A_) @ D_) / (D_ @ D_); s = (t_ > d['da']) & (t_ < d['a']) & (np.linalg.norm(X - A_ - t_[:, None] * D_, axis=1) < d.get('largo', .11))
         elif d['fai'] == 'bottoni': zz = X[:, 2] / d['passo']; s = np.zeros(len(X), bool); [np.logical_or(s, (np.hypot(X[:, 0] - x, ((zz - np.floor(zz)) - .5) * d['passo']) < .0085) & (X[:, 1] < O['spine_01'][1]) & (X[:, 2] > O['pelvis'][2]) & (X[:, 2] < O['spine_03'][2] + .1), out=s) for x in d['x']]
         elif d['fai'] == 'riga': s = (np.abs(X[:, 0] - d.get('x', 0)) < d['largo'] / 2) & (X[:, 1] < O['spine_01'][1]) & (X[:, 2] > d.get('z0', 0))
         i = np.nonzero(q.ravel())[0][s]; c = col.reshape(-1, 4); lu = lum(c[i])[:, None]; c[i, :3] = lin(d['colore']) * (.75 + .25 * np.clip(lu / max(np.median(lu), .02), 0, 2)) if len(i) else c[i, :3]; ruv.reshape(-1)[i] = d.get('ruvido', .6)
