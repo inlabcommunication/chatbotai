@@ -87,6 +87,55 @@ export const terrazza = {
     f.scatola(1.6, .02, .05, 'luce', { at: [0, H - .02, 0], mat: 'luce', r: 0 });
     return { urto: null, luce: [0, H - .1, 0], colonne: [...Array.from({ length: 21 }, (_, i) => ({ x: -X + i * .3, z: Z, r: .1 })), ...[-X, X].flatMap(x => [-.36, 0, .35, .7].map(z => ({ x, z, r: .1 }))), ...[-X, X].map(x => ({ x, z: -Z, r: .08 })), ...[-2.1, 0, 2.1].map(x => ({ x, z: .56, r: .38 }))] };
   },
+  // --- il Fashion Cafe': scatola di vetro sull'angolo. L'origine e' lo spigolo della casa (x lungo Via Roma, z verso la strada): gira da x -1.65 e z -5.2 fino a x 4.2 e z 1.15
+  veranda_fashion(f) {
+    const X0 = -1.65, X1 = 4.2, Z0 = -5.2, Z1 = 1.15, H = 2.75, c = '#8f8779', fa = '#b9ab98', pt = '#d9cbb4', b = (x0, x1, y0, y1, z0, z1, k, o = {}) => f.scatola(x1 - x0, y1 - y0, z1 - z0, 'liscio', { at: [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], c: k, r: 0, ...o });
+    for (const [x0, x1, z0, z1] of [[X0, 0, Z0, Z1], [0, X1, 0, Z1]]) { b(x0, x1, -.1, .16, z0, z1, pt, { mat: 'stoffa' }); b(x0 - (x0 < 0 ? .06 : 0), x1 + (x1 > 0 ? .06 : 0), H, H + .42, z0 - (z0 < 0 ? .06 : 0), z1 + .06, fa); b(x0, x1, H + .42, H + .46, z0, z1, '#7d766b'); }
+    const m = (x, z) => b(x - .035, x + .035, .16, H, z - .035, z + .035, c), v = (x, z, l, g) => f.carta([x, .16 + (H - .16) / 2, z], l, H - .16, [0, g, 0], null, 'vetro');
+    for (let i = 0; i <= 5; i++) m(X0 + .04 + i * (X1 - X0 - .08) / 5, Z1 - .04); for (let i = 0; i < 5; i++) { const l = (X1 - X0 - .08) / 5; v(X0 + .04 + (i + .5) * l, Z1 - .04, l, 0); }
+    for (let i = 0; i <= 5; i++) m(X0 + .04, Z0 + .04 + i * (Z1 - Z0 - .08) / 5); for (let i = 0; i < 5; i++) { const l = (Z1 - Z0 - .08) / 5; v(X0 + .04, Z0 + .04 + (i + .5) * l, l, PI / 2); }
+    v(X0 / 2, Z0 + .04, -X0, 0); for (const [x0, x1, z0, z1] of [[X0, X1, Z1 - .07, Z1 - .01], [X0 + .01, X0 + .07, Z0, Z1]]) b(x0, x1, .16, .26, z0, z1, c);
+    // riquadri chiari agli spigoli della fascia, cartello nero di taglio verso la via
+    for (const x of [X0 + .45, X1 - .45]) b(x - .32, x + .32, H + .04, H + .38, Z1 + .06, Z1 + .075, '#f4f2ec'); for (const z of [Z0 + .45, Z1 - .5]) b(X0 - .075, X0 - .06, H + .04, H + .38, z - .32, z + .32, '#f4f2ec'); b(X1 + .02, X1 + .1, 2.05, 2.75, .25, 1.05, '#17171a');
+    // dentro: scaffali coi vasi, pianta, lavagna fuori
+    for (const z of [-4.4, -2.6, -.8]) for (const y of [.75, 1.3, 1.85]) { b(-1.35, -.95, y, y + .03, z - .5, z + .5, '#7a5b3d'); for (let i = 0; i < 3; i++) f.tornio([[.05, 0], [.085, .08], [.05, .2], [.06, .24]], 9, 'liscio', { at: [-1.15, y + .03, z - .32 + i * .32], c: ['#e3b92f', '#7fa8a0', '#c96f4a', '#f0ece2'][(i * 3 + Math.round(y * 7 + z * 5) + 40) % 4] }); }
+    for (const z of [-4.92, -3.88, -3.12, -2.08, -1.32, -.28]) b(-1.35, -1.31, .16, 1.9, z - .02, z + .02, '#4a3a2c'); for (const x of [.9, 2.7]) { b(x - .45, x + .45, .86, .9, .35, .85, '#7a5b3d'); b(x - .04, x + .04, .16, .86, .56, .64, '#4a3a2c'); f.palla(.12, 'liscio', { at: [x, 1.02, .6], c: '#4f7a48', scala: [1.4, 1, 1.2] }); }
+    b(X0 + .02, X1 - .02, H - .04, H - .02, Z1 - .5, Z1 - .45, '#fff', { mat: 'luce' }); f.dentro([X0 - .3, 0, Z1 - .2], [0, -.9, 0], () => { b(-.25, .25, .1, .95, -.03, .02, '#6b4a2e'); b(-.2, .2, .16, .9, .02, .03, '#1f2422'); });
+    const col = []; for (let x = X0; x <= X1 + .01; x += .3) col.push({ x, z: Z1 - .08, r: .12 }); for (let z = Z0; z <= Z1; z += .3) col.push({ x: X0 + .08, z, r: .12 }); for (const x of [-1.2, -.8, -.4]) col.push({ x, z: Z0 + .08, r: .12 });
+    return { urto: null, luce: [.5, H - .1, .5], colonne: col };
+  },
+  // --- il Bar Nami': veranda bianca lungo il muro, pannello con le foglie grandi verso la piazzetta, tavolini dentro
+  veranda_nami(f) {
+    const X = 2.8, Z = 1.55, H = 2.75, c = '#f2f2ef', b = (x0, x1, y0, y1, z0, z1, k, mat = 'liscio') => f.scatola(x1 - x0, y1 - y0, z1 - z0, mat, { at: [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], c: k, r: 0 });
+    b(-X, X, -.05, .05, .02, Z, '#a9a49a', 'stoffa'); for (let i = 0; i <= 4; i++) { const x = -X + .05 + i * (2 * X - .1) / 4; b(x - .05, x + .05, .05, H, Z - .1, Z, c); b(x - .04, x + .04, H - .02, H + .1, 0, Z, c); } for (const z of [0, Z - .1]) b(-X, X, H - .02, H + .2, z, z + .1, c); b(-X, X, H + .1, H + .14, 0, Z, '#dfddd6', 'stoffa');
+    for (let i = 0; i < 4; i++) { const l = (2 * X - .1) / 4; f.carta([-X + .05 + (i + .5) * l, 1.4, Z - .05], l, 2.6, [0, 0, 0], null, 'vetro'); } b(-X, X, 1.02, 1.07, Z - .08, Z - .02, c); f.carta([X - .05, 1.4, Z / 2], Z, 2.6, [0, PI / 2, 0], null, 'vetro');
+    // il pannello di testa: verde scuro, foglie di palma e di banano, un fiore
+    b(-X - .05, -X + .01, 1.9, H + .55, .05, Z + .02, '#1d3f3a'); const fo = (z, y, r, g, k, s = .42) => f.palla(r, 'liscio', { at: [-X - .06, y + .4, z], c: k, scala: [.06, s, 1], rot: [g, 0, 0], liv: 1 });
+    for (let i = 0; i < 7; i++) fo(.42 + .2 * Math.cos(i * .52), 1.72 + .2 * Math.sin(i * .52), .22, -i * .52, i % 2 ? '#3f8a5c' : '#5aa873', .28); for (let i = 0; i < 6; i++) fo(1.14 + .2 * Math.cos(i * .6 + .3), 2.2 + .22 * Math.sin(i * .6 + .3), .24, -i * .6 - .3, i % 2 ? '#2f7a63' : '#79b98a', .26); for (let i = 0; i < 5; i++) fo(1.2 + .1 * Math.cos(i * 1.26), 1.62 + .1 * Math.sin(i * 1.26), .09, -i * 1.26, '#e2798a', .55);
+    // scritta a mano sul pannello, coi tubi bianchi
+    const T = (P, dx) => f.tubo(P.map(([a, y]) => [-X - .085, 2.82 + y * .4, .22 + dx + a * .26]), .016, 5, 'liscio', { c: '#ffffff' }); T([[0, 0], [.05, 1], [.7, 0], [.75, 1.05]], 0); T([[.72, .42], [.5, .52], [.3, .3], [.45, .02], [.72, .18]], .22); T([[.74, .55], [.72, .12], [.92, 0]], .22); T([[0, 0], [.05, .5], [.35, .5], [.4, 0], [.42, .5], [.75, .5], [.8, 0]], .5); T([[0, 0], [0, .5]], .8); T([[0, .72], [.25, .95]], .8);
+    for (const x of [-1.6, 0, 1.6]) { b(x - .3, x + .3, .74, .775, .65, 1.25, '#3a3836'); b(x - .03, x + .03, .05, .74, .92, .98, '#6b6966'); for (const s of [-1, 1]) f.dentro([0, .05, 0], [0, 0, 0], () => sediaBianca(f, x + s * .56, .95, s)); } b(-1.5, 1.5, H - .05, H - .03, .7, .76, '#fff', 'luce');
+    return { urto: null, luce: [0, H - .1, .8], colonne: [...Array.from({ length: 20 }, (_, i) => ({ x: -X + i * .295, z: Z - .05, r: .11 })), ...[.4, .75, 1.1].map(z => ({ x: X - .05, z, r: .1 })), ...[-1.6, 0, 1.6].map(x => ({ x, z: .95, r: .38 }))] };
+  },
+  // --- la pedana coi tavoli in piazza davanti al Mixo': telaio bruno piatto, ringhierine, tavoli neri
+  gazebo_bruno(f) {
+    const X = 3.6, Z = 1.5, H = 2.45, c = '#75695b', b = (x0, x1, y0, y1, z0, z1, k = c) => f.scatola(x1 - x0, y1 - y0, z1 - z0, 'liscio', { at: [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], c: k, r: 0 }), px = [-X, -1.2, 1.2, X];
+    for (const x of px) for (const z of [-Z, Z]) b(x - .04, x + .04, 0, H, z - .04, z + .04); for (const z of [-Z, Z]) b(-X - .1, X + .1, H, H + .1, z - .05, z + .05); for (let i = 0; i <= 12; i++) { const x = -X + i * .6; b(x - .025, x + .025, H + .02, H + .1, -Z, Z); }
+    for (const x of [-X, X]) for (const y of [.35, .65, .95]) b(x - .015, x + .015, y, y + .03, -Z, Z); for (const y of [.35, .65, .95]) b(-X, X, y, y + .03, -Z - .015, -Z + .015);
+    for (const x of [-2.4, 0, 2.4]) { b(x - .35, x + .35, .73, .76, -.35, .35, '#2b2c2e'); b(x - .03, x + .03, 0, .73, -.03, .03, '#2b2c2e'); b(x - .22, x + .22, 0, .03, -.22, .22, '#2b2c2e'); for (const s of [-1, 1]) { b(x + s * .66 - .2, x + s * .66 + .2, .44, .47, -.2, .2, '#4a4c4e'); b(x + s * .85 - .015, x + s * .85 + .015, .47, .86, -.2, .2, '#4a4c4e'); for (const u of [-.17, .17]) for (const w of [-.17, .17]) b(x + s * .66 + u - .012, x + s * .66 + u + .012, 0, .44, w - .012, w + .012, '#2b2c2e'); } }
+    return { urto: null, colonne: [...px.flatMap(x => [-Z, Z].map(z => ({ x, z, r: .08 }))), ...[-2.4, 0, 2.4].map(x => ({ x, z: 0, r: .42 })), ...Array.from({ length: 13 }, (_, i) => ({ x: -X + i * .6, z: -Z, r: .08 })), ...[-X, X].flatMap(x => [-.9, -.3, .3, .9].map(z => ({ x, z, r: .08 })))] };
+  },
+  distributore_palline(f) {
+    f.scatola(.46, .95, .4, 'liscio', { at: [0, .475, 0], c: '#c5282c', r: .02 }); f.scatola(.3, .22, .02, 'liscio', { at: [0, .62, .205], c: '#f3f0e6', r: .01 }); f.tornio([[.03, 0], [.03, .03], [0, .03]], 10, 'liscio', { at: [0, .4, .2], rot: [PI / 2, 0, 0], c: '#c9ccce' }); f.scatola(.42, .5, .36, 'liscio', { at: [0, 1.2, 0], c: '#dfe9ec', r: .02 });
+    for (let i = 0; i < 42; i++) f.palla(.042, 'liscio', { at: [-.17 + (i % 6) * .068, .99 + (i / 6 | 0) * .06, .165 + (i % 2) * .02], c: ['#e8c22e', '#d8342f', '#2f7fc4', '#49a856', '#f08a2c', '#e06aa0'][(i * 5 + (i / 6 | 0)) % 6], liv: 0 }); f.scatola(.48, .06, .42, 'liscio', { at: [0, 1.48, 0], c: '#e8c22e', r: .01 }); return sca(.24, .75, .21, { massa: 60 });
+  },
+  macchinina_gettoni(f) {
+    const v = '#3fae4d', b = '#2b5fc0'; f.scatola(.62, .16, .95, 'liscio', { at: [0, .08, 0], c: '#3a3d40', r: .02 }); f.scatola(.2, .16, .3, 'liscio', { at: [0, .22, 0], c: '#55585a', r: 0 }); f.scatola(.62, .28, 1.25, 'liscio', { at: [0, .46, 0], c: v, r: .08 }); f.scatola(.5, .14, .4, 'liscio', { at: [0, .64, .4], c: v, r: .06 }); f.scatola(.56, .34, .1, 'liscio', { at: [0, .74, -.42], c: b, r: .03 }); f.scatola(.4, .08, .36, 'liscio', { at: [0, .62, -.2], c: b, r: .02 });
+    for (const x of [-.32, .32]) for (const z of [-.4, .4]) f.tornio([[0, 0], [.17, 0], [.17, .09], [0, .09]], 14, 'liscio', { at: [x + (x > 0 ? .045 : .045), .4, z], rot: [0, 0, PI / 2], c: '#1d1e20' }); for (const x of [-.2, .2]) f.palla(.075, 'liscio', { at: [x, .66, .6], c: '#f6f3da', liv: 1 }); f.tubo(Array.from({ length: 9 }, (_, i) => [Math.cos(i / 8 * 2 * PI) * .12, .86 + Math.sin(i / 8 * 2 * PI) * .1, .14]), .014, 5, 'liscio', { c: '#1d1e20' });
+    return sca(.36, .45, .64, { massa: 90 });
+  },
+  tappeto_verde(f) { f.scatola(5, .02, 3.2, 'stoffa', { at: [0, .012, 0], c: '#3f7a45', r: 0 }); return { urto: null }; },
+  barile_nero(f) { f.tornio([[0, 0], [.28, 0], [.29, .02], [.28, .28], [.3, .3], [.28, .32], [.28, .58], [.3, .6], [.28, .62], [.28, .87], [.295, .89], [0, .88]], 18, 'liscio', { c: '#1c1d20' }); return cil(.29, .88, { massa: 70 }); },
 };
 /** parapetto della gravina: telaio di tubo con gli angoli tondi e stecche verticali */
 function tabella(f, c) { const t = .07, X = .96, H = 1.08; f.tubo([[-X, 0, 0], [-X, H - t, 0], [-X + t * .3, H - t * .3, 0], [-X + t, H, 0], [X - t, H, 0], [X - t * .3, H - t * .3, 0], [X, H - t, 0], [X, 0, 0]], .032, 6, 'liscio', { c }); f.tubo([[-X, .16, 0], [X, .16, 0]], .024, 6, 'liscio', { c }); f.tubo([[-X, .92, 0], [X, .92, 0]], .024, 6, 'liscio', { c }); for (let i = 1; i < 12; i++) f.scatola(.022, .76, .022, 'liscio', { at: [-X + i * .16, .54, 0], c, r: 0 }); }

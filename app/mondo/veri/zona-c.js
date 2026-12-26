@@ -39,7 +39,7 @@ export default {
     // panche bianche di pietra lungo il gradino e fra i lampioni
     ['fila', 'panca_pietra_lunga', -193, -219.2, -133, -220.4, 7, 180], ['fila', 'panca_pietra_lunga', -84, -221.4, -36, -222.4, 5, 180], ['fila', 'panchina_pietra', -187.6, -208.2, -42.4, -211, 8, 0],
     ['cestino', -178, -219, 0], ['cestino', -143, -219.8, 0], ['cestino', -80, -221, 0], ['cestino', -40, -221.8, 0],
-    ['fontanella', -118, -214.6, 0], ['bacheca', -168, -229.2, 180], ['edicola', -140, -226, 180], ['altalena', -106, -190.5, 0], ['scivolo', -100, -193, 90],
+    ['fontanella', -118, -214.6, 0], ['bacheca', -168, -225, 180], ['edicola', -140, -226, 180], ['altalena', -106, -190.5, 0], ['scivolo', -100, -193, 90],
   ],
   alberi: [['ulivo_antico', -198.2, -198.5, 1], 
     // alberelli tondi: lungo la strada, e in fila fra la pista e il prato
