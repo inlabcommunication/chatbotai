@@ -68,6 +68,11 @@ export function impugna(p, T, u) {
   arto(p, 'braccio', 'r', W, q); const curva = V().crossVectors(d, pal).normalize(); for (const n of DITA) for (const [j, g] of [['01', .55], ['02', .6], ['03', .35]]) { const o = p.ossa.get(`${n}_${j}_r`); if (o) gira(o, Qn().setFromAxisAngle(curva, n === 'thumb' ? g * .25 : g)); }
   return h.localToWorld(M.centro.clone()).distanceTo(T);
 }
+/** una mano (r o l) attorno a qualcosa in T: d = dove vanno le dita, pal = dove guarda il palmo (nel mondo), g = quanto si chiudono 0..1 */
+export function stringi(p, s, T, d, pal, g = 1) {
+  p.g.updateWorldMatrix(true, true); const M = mano(p, s), k = p.g.getWorldScale(V()).y; pal = pal.clone().normalize(); d = d.clone().addScaledVector(pal, -d.dot(pal)).normalize(); const q = verso(p, s, d, pal), W = T.clone().sub(M.centro.clone().multiplyScalar(k).applyQuaternion(q)); arto(p, 'braccio', s, W, q); const curva = V().crossVectors(d, pal).normalize();
+  for (const n of DITA) for (const [j, a] of [['01', .75], ['02', .95], ['03', .6]]) { const o = p.ossa.get(`${n}_${j}_${s}`); if (o) gira(o, Qn().setFromAxisAngle(curva, (n === 'thumb' ? a * .3 : a) * g)); }
+}
 /** movimenti in cui le mani si avvicinano al viso: si controlla solo che non lo attraversino */
 const VICINE = new Set(['beve_seduto', 'beve_piedi', 'telefona', 'ride', 'impaurito', 'prova_occhiali', 'foto', 'telefono_guarda', 'guardia', 'parata']);
 /** dopo ogni movimento, per chi sta vicino */

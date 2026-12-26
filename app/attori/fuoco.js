@@ -8,6 +8,7 @@ export function creaFuoco(G) {
   // ---------- scie: poche righe luminose riusate, spente dopo un attimo
   const N = 10, geo = new THREE.CylinderGeometry(.012, .03, 1, 5, 1, true).translate(0, .5, 0), mat = new THREE.MeshBasicMaterial({ color: '#ffe2a0', transparent: true, opacity: .85, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), scie = []; const D = new V3(), B = new V3();
   function scia(da, a) { let s = scie.find(s => s.t <= 0); if (!s) { if (scie.length >= N) return; s = { m: new THREE.Mesh(geo, mat), t: 0 }; s.m.frustumCulled = false; G.scena.add(s.m); scie.push(s); } D.copy(a).sub(da); const l = D.length() || 1; s.m.position.copy(da); s.m.quaternion.setFromUnitVectors(SU, D.divideScalar(l)); s.m.scale.set(1, l, 1); s.m.visible = true; s.t = .06; }
+  /** la scia di un colpo sparato dal giocatore */ G.fuocoVero = scia;
   const F = {
     colpi: 0, presi: 0,
     /** uno sparo da un punto verso il giocatore. mira 0..1 = quanto spesso va a segno da vicino; torna true se ha preso */

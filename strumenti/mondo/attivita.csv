@@ -34,7 +34,7 @@ MACELLERIA MANISI PAOLO;MACELLERIA;macelleria;Corso Antonio Gramsci;95/101;-139 
 PRINCIPE CARNI;MACELLERIA;macelleria;Via Giosuè Carducci;6;;
 FOCACCERIA CHIELLI;PANIFICIO;panificio;Via Giacomo Matteotti;56;108 -163;1
 PANIFICIO SANTA LUCIA;PANIFICIO;panificio;Via Giulio Cesare;9;-204 -139;1
-FRANTOIO OLEARIO BENVENUTI;FRANTOIO;frantoio;Corso Antonio Gramsci;148;;
+CENTRO SCOMMESSE;SCOMMESSE;giochi;Corso Antonio Gramsci;148;;
 ABBIGLIAMENTO MARIANI;ABBIGLIAMENTO;negozio;Via Roma;23/24;;
 LE SUITE;ABBIGLIAMENTO;negozio;Via Regina Margherita;80;-98 -21;1
 PROPOSTE;ABBIGLIAMENTO DONNA;negozio;Via Mottola;35;-149 -289;1
@@ -53,7 +53,6 @@ TABACCHI N. 1;TABACCHI;tabacchi;Corso Antonio Gramsci;122;-147 121;1
 DI PIERRO;TABACCHI BAR;tabacchi;Corso Antonio Gramsci;21;;
 MURGIANO;FIORAIO;fiori;Corso Antonio Gramsci;16;;
 MONDO CASA;DETERSIVI;negozio;Corso Antonio Gramsci;67;-156 5;1
-PUNTO CASALINGHI;CASALINGHI;negozio;Corso Antonio Gramsci;140;;
 ROAN ELETTRONICA;ELETTRONICA;negozio;Piazza Lorenzo Greco;6;-130 50;
 TECNO POINT;ELETTRONICA;negozio;Via Roma;13;-111 -244;1
 SPEED BIKE;BICICLETTE;negozio;Corso Repubblica;21;-217 -326;1
